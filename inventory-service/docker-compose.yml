@@ -25,9 +25,17 @@ services:
     image: kitchensync/inventory-service:0.0.1
     ports:
       - "8081:8081"
+    # Zelfde dev-keypair als auth-service (root-compose): decodeert met JWT_PUBLIC_KEY_PEM.
+    # Genereer: node tools/generate-dev-jwt-keys.mjs (DEV-ONLY, NOOIT in prod).
+    # NB: pad is relatief aan DEZE compose-file (module-map) — vandaar ../.
+    env_file:
+      - ../tools/dev-jwt-keys/dev-jwt.env
     environment:
       MONGO_HOST: mongo
       MONGO_PORT: "27017"
+      # §8.29: MONGO_URI is het werkende URI-kanaal (rechtstreeks gelezen door
+      # MongoClientUriCustomizer); MONGO_HOST/POR-substitutie bound niet meer.
+      MONGO_URI: "mongodb://mongo:27017/inventory_db"
     depends_on:
       mongo:
         condition: service_healthy

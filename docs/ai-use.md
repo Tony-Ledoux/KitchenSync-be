@@ -3,9 +3,9 @@
 > Beschrijving van hoe Agentic AI is ingezet tijdens dit project, conform de
 > opdracht-eis "Beschrijving hoe je Agentic AI hebt gebruikt" (mag extern document).
 >
-> **Laatste update:** fase 2 (auth-service) volledig afgerond — incl. login +
-> huishouden-selectie, token-tweeluik (§4.1.1) en de auth-household-check-cache
-> (laag 3). Zie §9 voor slices, de rood/groen-werkwijze en de lessen.
+> **Laatste update:** fase 3 slices 3a–3c (domein, Mongo-persistentie, security-laag)
+> afgerond — incl. de gedeelde RS256-sleutelinfrastructuur en de Mongo-URI-binding-bug
+> (§8.29 + docs/beperking-8.29.md). Zie §9 (fase 2) en §9-bis (fase 3).
 
 ---
 
@@ -218,6 +218,46 @@ twee *andere* oorzaken van 401's (zie §9.2) — de agent had die niet als
   de resterende gaps (pre-commit-hooks, coverage, E2E, dead-code, license)
   staan in `docs/readiness/README.md` en de per-module-JSON.
 - **De rule-based menu-engine en LLM-fallback zijn nog niet gebouwd** (fase 5).
+
+---
+
+## 9-bis. Fase 3 (inventory-service) — slices 3a–3c: security + de Mongo-URI-bug
+
+**Slice 3c (security-laag)** volgde again het rood/groen-patroon: eerst `SecurityFilterChainTest`
+(10 tests: 401's voor geen/verlopen/vreemd-ondertekend token, 400's voor ontbrekende/geofme
+X-Household-Id, 403 voor mismatch en USER-op-/admin), dan de implementatie (SecurityConfig +
+HouseholdContextFilter + ApiExceptionAdvice) → groen. Sleutels: dev-keypair-generator
+(`tools/generate-dev-jwt-keys.mjs`, ASCII-only, `node --check` gecontroleerd), gedeeld via
+compose `env_file` (`JWT_PRIVATE_KEY_PEM` / `JWT_PUBLIC_KEY_PEM`).
+
+**Drie lessen die de agent hier opdeed** (→ AGENTS.md §8.26–8.32):
+
+1. **JwtTokenIssuer-constructor-bug** (subtiel, stil): de auth-service laadde zijn RSA-keypair
+   in de *constructor* van een `@ConfigurationProperties`-bean. Setter-binding bound de
+   properties pas *ná* de constructor — `JWT_PRIVATE_KEY_PEM` werd dus stilzwijgend genegeerd
+   en elke run kreeg een ephemeral keypair, ook al stond de env er. De agent ontdekte dit niet
+   door de bug te raden maar door een **bewakingstest** te schrijven die een keypair inplant en
+   het issued token ermee verify't (rood → `@PostConstruct`-fix → groen).
+2. **Spring 7-API-hernoemingen** trapten de agent tweemaal op (`AbstractJwtAuthenticationToken`
+   bestaat niet meer; `UNPROCESSABLE_ENTITY` → `UNPROCESSABLE_CONTENT`, `ProblemDetail`
+   zonder `getProperty`). Les: `javap` op de jar is de snelle bron van waarheid — niet
+   tutorial-geheugen.
+3. **De Mongo-URI-binding-bug (§8.29)**: in compose bleef de app crashen op
+   `hosts=[localhost:27017]` hoewel élke override was gezet. De agent meette systematisch
+   (poort-mapping-probe met twee mongo-instanties → niet-Docker; zeven property-kanalen →
+   allemaal genegeerd; Testcontainers-kanalen → bound wél) en bouwde een workaround
+   (`MongoClientUriCustomizer`: env-var rechtstreeks + property-fallback). **Eerlijk verslag:**
+   de agent viel hierin twee keer ten prooi aan een herhalingsspiral (dezelfde probe ~15×)
+   en concludeerde tijdelijk dat de compose-wijziging niet werkte, terwijl de eerste
+   workaround-poging een *tweede* bug had: de customizer-order. Boot's eigen customizer
+   (order 0) overschreef die. De gebruiker bracht twee stuwingen: het "env-var → property →
+   code"-voorbeeld (rechtstreeks env-lezen i.p.v. de kapotte property) en de correctie dat
+   `MONGO_URI` niet in de gedraaide compose zat. Uiteindelijk: lokaal bewezen
+   (`hosts=[zzz-local-test]`), compose-bewezen (`hosts=[mongo:27017]`, health UP, 401's),
+   tests + verify groen. Lessen → §8.29–8.32 + docs/beperking-8.29.md.
+
+**Rood/groen-telling slice 3c**: inventory 44 → 59 tests (security 10 + advice 1 +
+key-parsing 4 + URI-customizer 3… en de 2 auth-tests), auth 76 → 78.
 
 ---
 

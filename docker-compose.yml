@@ -86,6 +86,11 @@ services:
     image: kitchensync/auth-service:0.0.1
     ports:
       - "8080:8080"
+    # DEV-ONLY JWT-keys (JWT_PRIVATE_KEY_PEM/JWT_PUBLIC_KEY_PEM, RS256): auth tekent,
+    # downstream services (inventory, ...) decoderen met dezelfde public key.
+    # Genereer nieuwe: node tools/generate-dev-jwt-keys.mjs — NOOIT in prod gebruiken.
+    env_file:
+      - tools/dev-jwt-keys/dev-jwt.env
     environment:
       POSTGRES_HOST: postgres
       POSTGRES_PORT: "5432"
@@ -104,9 +109,13 @@ services:
     image: kitchensync/inventory-service:0.0.1
     ports:
       - "8081:8081"
+    # Zelfde dev-keypair als auth-service: inventory decodeert met JWT_PUBLIC_KEY_PEM
+    # (fail-fast bij start als deze ontbreekt — slice 3c). MONGO_URI is de werkende
+    # URI-kanaal in Boot 4.1 (MONGO_HOST/POR-substitutie bound niet — AGENTS §8.29).
+    env_file:
+      - tools/dev-jwt-keys/dev-jwt.env
     environment:
-      MONGO_HOST: mongo
-      MONGO_PORT: "27017"
+      MONGO_URI: mongodb://mongo:27017/inventory_db
     depends_on:
       mongo:
         condition: service_healthy

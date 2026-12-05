@@ -2,6 +2,7 @@ package com.kitchensync.auth.application;
 
 import com.kitchensync.auth.domain.Membership;
 import com.kitchensync.auth.domain.User;
+import jakarta.annotation.PostConstruct;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
@@ -33,10 +34,18 @@ public class JwtTokenIssuer {
   private String publicKeyPem;
   private Duration accessTtl = Duration.ofMinutes(15);
 
-  private final RSAPrivateKey privateKey;
-  private final RSAPublicKey publicKey;
+  private RSAPrivateKey privateKey;
+  private RSAPublicKey publicKey;
 
-  public JwtTokenIssuer() {
+  /**
+   * Sleutels laden gebeurt HIER, niet in de constructor: bij setter-binding van
+   * {@code @ConfigurationProperties} is de constructor al gedraaid vóórdat de properties gebonden
+   * zijn — een constructor-laad/geneareer-actie ziet dan een lege {@code privateKeyPem} en negeert
+   * {@code JWT_PRIVATE_KEY_PEM} stilzwijgend (slice 3c-bug; gedekt door
+   * JwtTokenIssuerKeyConfigTest).
+   */
+  @PostConstruct
+  void initKeys() {
     KeyPair pair = null;
     if (privateKeyPem != null && !privateKeyPem.isBlank()) {
       pair = loadKeyPair();

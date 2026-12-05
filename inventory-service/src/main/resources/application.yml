@@ -3,12 +3,21 @@ spring:
     name: inventory-service
   data:
     mongodb:
-      uri: mongodb://${MONGO_HOST:localhost}:${MONGO_PORT:27017}/inventory_db
+      # Expliciete URI-env (MONGO_URI wint); de ouworieke MONGO_HOST/MONGO_PORT-substitutie
+      # bound in Boot 4.1 niet meer betrouwbaar (AGENTS §8.29) — compose zet MONGO_URI.
+      uri: ${MONGO_URI:mongodb://localhost:27017/inventory_db}
       auto-index-creation: true
   autoconfigure:
     exclude:
       # Test-context: Mongo-health check uitschakelen (geen echte Mongo in unit-test).
       - org.springframework.boot.mongodb.autoconfigure.health.MongoHealthContributorAutoConfiguration
+
+# Gedeelde RS256-public-key van auth-service (slice 3c). Leeg → fail-fast bij start
+# (JwtDecoder-bood); dev-sleutels: node tools/generate-dev-jwt-keys.mjs (compose draait
+# met tools/dev-jwt-keys/dev-jwt.env via env_file).
+inventory:
+  jwt:
+    public-key-pem: ${JWT_PUBLIC_KEY_PEM:}
 
 server:
   port: 8081

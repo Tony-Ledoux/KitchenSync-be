@@ -16,8 +16,9 @@ Thumbs.db
 .DS_Store
 
 # Env / secrets
-.env
+*.env
 *.local
+*.pem
 
 # Build artifacts
 *.jar

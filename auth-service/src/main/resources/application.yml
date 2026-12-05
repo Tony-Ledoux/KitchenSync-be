@@ -19,6 +19,12 @@ server:
 auth:
   cache:
     household-check-ttl-seconds: ${CACHE_TTL_SECONDS:300}
+  # RS256-sleutelpaar (slice 3c): downstream services decoderen met dezelfde public key.
+  # Expliziet via env-placeholder (geen relaxed-binding-gis op AUTH_JWT_*-namen).
+  # Leeg → JwtTokenIssuer genereert een dev-keypair (alleen OK zolang niemand meekijkt).
+  jwt:
+    private-key-pem: ${JWT_PRIVATE_KEY_PEM:}
+    public-key-pem: ${JWT_PUBLIC_KEY_PEM:}
 
 management:
   endpoints:

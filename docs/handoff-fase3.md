@@ -1,7 +1,7 @@
 # Handoff — Fase 3 (inventory-service)
 
 > Live bijgewerkt per afgeronde slice. Doel: een volgende sessie (of mens) kan
-> hier zonder contextverlies verder werken. Laatst bijgewerkt: start fase 3, slice 3a.
+> hier zonder contextverlies verder werken. Laatst bijgewerkt: slice 3c afgerond.
 
 ## State
 
@@ -25,7 +25,7 @@
 |---|---|---|---|
 | 3a | Domein: Product (scope, StorageRule, forbiddenLocations), Item (expiry + herberekening), DiscardedItem; pure domein-tests | ✅ groen (29 tests) | `b5c545d` |
 | 3b | Persistentie: Mongo Testcontainers, repositories (effectieve-catalogus-query, tenant-filter), ArchUnit | ✅ groen (44 tests) | `c82476d` |
-| 3c | Security: RS256-JWT, ROLE_ADMIN, X-Household-Id ↔ hh-claim, RFC-7807 | ⏳ volgende | — |
+| 3c | Security: RS256-JWT, ROLE_ADMIN, X-Household-Id ↔ hh-claim, RFC-7807 | ✅ groen (inv 59 + auth 78 tests; compose+draaiend bewezen) | zie commit hieronder |
 | 3d | Catalogus-API: GET list/detail, POST HOUSEHOLD, submit-for-review, fork | — | — |
 | 3e | Items-API: GET/POST/PATCH/discard, 422 forbidden location | — | — |
 | 3f | Afvalhistoriek + GET /api/waste/summary (stats: totaal/per maand/per categorie) | — | — |
@@ -80,16 +80,46 @@
    in één `andOperator(...)`-samenstelling gooien (ProductRepositoryAdapter.effectiveCriteria).
 8. **MongoTemplate.findOne geeft T terug (nullable), geen Optional** — anders dan de
    MongoRepository-`findById`. Gebruik `Optional.ofNullable(...)` in de adapter.
+9. **Spring Security 7: `AbstractJwtAuthenticationToken` bestaat niet meer** (AGENTS §8.27):
+   voor JWT-authenticatie `instanceof JwtAuthenticationToken` (`getToken()` geërfd).
+10. **Spring 7 ProblemDetail** (AGENTS §8.26): geen `getProperty(String)` — alleen
+    `getProperties()`; `UNPROCESSABLE_ENTITY` deprecated → `UNPROCESSABLE_CONTENT`;
+    `forStatusAndDetail` laat `type` null (serializer voert about:blank in).
+11. **JwtTokenIssuer constructor-laad bug** (AGENTS §8.28): `@ConfigurationProperties`
+    setter-binding bound ná de constructor — de issuer negeerde `JWT_PRIVATE_KEY_PEM`
+    stilzwijgend. Fix: `@PostConstruct initKeys()` + `JwtTokenIssuerKeyConfigTest`.
+12. **Boot 4.1.3 Mongo-URI-binding kapot** (AGENTS §8.29 + docs/beperking-8.29.md): élke
+    externe property-bron voor `spring.data.mongodb.*` wordt genegeerd (gemeten: -D,
+    --args, env, JSON, externe config) — alleen de yml-default wint; tests binden wél.
+    Workaround: `MongoClientUriCustomizer` leest `MONGO_URI` (env) rechtstreeks, met
+    property-fallback voor Testcontainers. **Tweede valkuil erin**: de customizer moet
+    `@Order(LOWEST_PRECEDENCE)` hebben — Boot's eigen `StandardMongoClientSettingsBuilderCustomizer`
+    (order 0) past de kapotte localhost-URI ná een customizer met gelage/hogere order, en
+    overschrijft die dan. Eerdere `@Order(0)`-poging faalde daarom (gemeten, niet aangenomen).
+
+## Sleutel-infrastructuur (slice 3c)
+
+- `tools/generate-dev-jwt-keys.mjs` genereert een DEV-only RS256-keypair naar
+  `tools/dev-jwt-keys/{private,public}.pem` + `dev-jwt.env` (single-line base64-DER,
+  compose-vriendelijk). Compose: auth-service + inventory-service laden `dev-jwt.env`
+  via `env_file` → `JWT_PRIVATE_KEY_PEM` (auth tekent) / `JWT_PUBLIC_KEY_PEM` (inventory
+  decodeert, fail-fast bij ontbreken).
+- Test-default public key staat in test-`application.yml` (niet-vertrouwelijk dev-public-key).
+- **Nog te doen (slice 3g of fase-afsluiting):** api-gateway moet dezelfde publieke key
+  gebruiken voor zijn JWT-filter; compose-entry voor de gateway ontbreekt nog (env_file).
 
 ## Volgende stap
 
-Slice 3c: security-laag — RS256-JWT-decode (public key uit config, sleutels delen met
-auth-service via env), ROLE_ADMIN-claim → ROLE_-authorities, X-Household-Id-header ↔
-hh-claim validatie, ApiExceptionAdvice (RFC-7807) + ForbiddenLocationException→422.
+Slice 3d: catalogus-API — GET /api/catalog/products (lijst, paginatie, zoek/scope-filter),
+GET /api/catalog/products/{ean13} (barcode-scan), POST /api/catalog/products (HOUSEHOLD),
+POST .../{id}/submit-for-review, POST .../{id}/fork. Patroon: use-case in `application`,
+DTO's + mapper, controller in `adapter.in`; household-context komt uit de
+X-Household-Id-header (al gevalideerd door HouseholdContextFilter — slice 3c).
 
 **Ontwerpschuld (bewust opgeschoven):**
 - `Product`-`ean13`-validatie: alleen 13 cijfers, géén check-digit (seeds gebruiken echte
   EAN's maar de domeinlaag blijft per spec simpelijk).
-- `restore()`-methods zijn nodig voor de Mongo-adapter (slice 3b) — die komt dus daarna.
+- `/internal/**` is in SecurityConfig nog permitAll — de X-Internal-Secret-check komt met
+  de interne endpoints (slice 3h).
 
 
