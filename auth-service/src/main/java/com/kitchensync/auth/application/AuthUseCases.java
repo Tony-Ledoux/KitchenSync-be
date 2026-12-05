@@ -15,12 +15,13 @@ import com.kitchensync.auth.application.AuthDtos.UserSummary;
 import com.kitchensync.auth.domain.GlobalRole;
 import com.kitchensync.auth.domain.Household;
 import com.kitchensync.auth.domain.HouseholdRepository;
+import com.kitchensync.auth.domain.Invite;
+import com.kitchensync.auth.domain.InviteRepository;
 import com.kitchensync.auth.domain.MemberRole;
 import com.kitchensync.auth.domain.Membership;
 import com.kitchensync.auth.domain.MembershipRepository;
 import com.kitchensync.auth.domain.User;
 import com.kitchensync.auth.domain.UserRepository;
-import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -35,20 +36,26 @@ public class AuthUseCases {
   private final UserRepository users;
   private final HouseholdRepository households;
   private final MembershipRepository memberships;
+  private final InviteRepository invites;
   private final PasswordEncoder passwordEncoder;
   private final JwtTokenIssuer jwtIssuer;
+  private final InviteMailer inviteMailer;
 
   public AuthUseCases(
       UserRepository users,
       HouseholdRepository households,
       MembershipRepository memberships,
+      InviteRepository invites,
       PasswordEncoder passwordEncoder,
-      JwtTokenIssuer jwtIssuer) {
+      JwtTokenIssuer jwtIssuer,
+      InviteMailer inviteMailer) {
     this.users = users;
     this.households = households;
     this.memberships = memberships;
+    this.invites = invites;
     this.passwordEncoder = passwordEncoder;
     this.jwtIssuer = jwtIssuer;
+    this.inviteMailer = inviteMailer;
   }
 
   // ---------- auth ----------
@@ -170,14 +177,22 @@ public class AuthUseCases {
   public InviteResponse createInvite(
       UUID householdId, UUID requesterId, CreateInviteRequest request) {
     requireRole(householdId, requesterId, MemberRole.OWNER, MemberRole.MEMBER);
-    UUID token = UUID.randomUUID();
-    // Fase 5: notification-service stuurt mail + QR. Nu: token teruggeven voor dev.
+    Invite invite =
+        invites.save(
+            Invite.issue(
+                UUID.randomUUID().toString(),
+                householdId,
+                request.email(),
+                MemberRole.MEMBER,
+                requesterId));
+    // Fase 5: notification-service stuurt de echte mail + QR; nu logging-stub.
+    inviteMailer.send(invite);
     return new InviteResponse(
-        token.toString(),
+        invite.token(),
         householdId.toString(),
-        request.email(),
-        MemberRole.MEMBER.name(),
-        Instant.now().plusSeconds(7 * 24 * 3600).toString());
+        invite.email(),
+        invite.role().name(),
+        invite.expiresAt().toString());
   }
 
   // ---------- leden ----------
