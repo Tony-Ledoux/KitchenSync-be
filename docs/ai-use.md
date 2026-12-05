@@ -2,6 +2,9 @@
 
 > Beschrijving van hoe Agentic AI is ingezet tijdens dit project, conform de
 > opdracht-eis "Beschrijving hoe je Agentic AI hebt gebruikt" (mag extern document).
+>
+> **Laatste update:** fase 1 (scaffold) afgerond — zie §7 voor de eerste
+> geïmplementeerde fase met alle lessen die de agent hier opdeed.
 
 ---
 
@@ -45,7 +48,7 @@ De volledige specificatie (`docs/kitchen-sync-spec.md`) is **in een interactieve
 
 Werkwijze per fase (uit het faseplan, zie spec §9):
 
-1. **Context-first**: `AGENTS.md` + `docs/kitchen-sync-spec.md` + per-module README zijn de bron van waaruit de agent werkt. De agent leest de spec voordat het codeert (shift-left: geen prompts zonder context).
+1. **Context-first**: `AGENTS.md` + `docs/kitchen-sync-spec.md` + per-module README zijn de bron van waaruit de agent werkt. De agent leest de spec voordat het codeert (shift-left: geen prompts zonder context). **In fase 1 bleek dit letterlijk nodig**: de gebruiker onderbrak de eerste scaffold-poging met "moet jij niet eerst je agents.md opzetten?" — de agent had AGENTS.md moeten schrijven vóórdat het codeerde, precies zoals §5 van dit document voorschrijft.
 2. **Verticaal snijden**: per fase één afsluitbaar resultaat (service + tests + docker-image draait). De agent werkt per verticale snede in plaats van "eerst alle domeinen, dan alle adapters".
 3. **Test-first binnen een snede**: de agent schrijft domein-tests vóór de implementatie (ArchUnit + unit); integration-tests (Testcontainers) vanaf de eerste feature.
 4. **Review-lus**: na elke fase draait de `reviewer`-subagent (read-only) over de diff; bevindingen worden verwerkt vóór de commit. De `debugger`-subagent diagnosticeert compose-/test-fouten aan de hand van logs.
@@ -57,6 +60,38 @@ Werkwijze per fase (uit het faseplan, zie spec §9):
 - Elke service draait eigen tests; geen "later testen".
 - Nieuwe dependencies worden niet stilzwijgend toegevoegd; motivating in commit-boodschap.
 - De LLM-client is altijd een port met stub-mogelijkheid; prompt- templates worden meegedocumenteerd.
+
+---
+
+## 7. Fase 1 — scaffold: wat de agent leerde (eerste geïmplementeerde fase)
+
+Fase 1 was het eerste keer dat de agent code schreef. De experience hierarchy
+die hierboven staat, werd in de praktijk getoetst. De belangrijkste lessen:
+
+### 7.1 De valkuilen uit AGENTS.md §8 zijn niet verzinsels — elke kwam voor
+
+| Valkuil | Wat er gebeurde | Lessie |
+|---|---|---|
+| **Gateway-artefact/property-naam** | `spring-cloud-starter-gateway` bestaat niet meer in Cloud 2025.1; de nieuwe naam (`-server-webflux`) + property-root (`server.webflux.routes`) was niet bekend. Zonder debug had men uren gezocht naar "routes die niet binden". | Nieuwe major-versies = nieuwe namen. Altijd de release notes lezen vóórdat je een voorbeeld-copy-past. |
+| **TestRestTemplate verwijderd** | Boot 4 heeft `TestRestTemplate` niet meer in `spring-boot-starter-test`; de compile-failure was cryptisch ("package does not exist"). Oplossing: `RestTestClient` + `@AutoConfigureRestTestClient` + aparte `spring-boot-resttestclient`-dependency. | "Het voorbeeld is 2 jaar oud" ≠ "het werkt nog". Migration guides zijn deel van de toolchain. |
+| **Autoconfigure-classnamen verplaatst** | `org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration` (Boot 4) in plaats van de Boot 3-namen. De smoke-tests faalden tot de juiste FQCNs werden gevonden. | De `spring-autoconfigure-metadata.properties` in de jar is de bron van waarheid, niet de documentatie. |
+| **Compose init-scripts** | Eén gedeelde `db-init/`-map draaide beide SQL-bestanden op beide DB-servers → syntax-error. | Per-service mappen (`postgres/`, `mysql/`) is de obvious fix maar niet de obvious eerste gedachte. |
+| **Forward 404 schijnt faalt** | De gateway leek niet te forwarden (lege 404). Wiretap + een tijdelijke probe-controller bewezen: de forward **werkte prima**; het was een test-artefact (actuator-paden liggen niet onder `/api/...`). | Meet eerst, oordeel daarna. Een "bug" kan een test-artefact zijn. De probe-controller is verwijderd nadat het diagnostic compleet was. |
+
+### 7.2 De agent leerdeAGENTS.md §8 bijwerken (de "feedback-lus" werkte)
+
+Elke valkuil die de agent tegenkwam, werd **direct** vastgelegd in AGENTS.md §8 zodat de volgende agent-sessie (of een mens) er niet opnieuw tegenaan loopt. Dit is precies het "agent bewaakt zijn eigen werkomgeving"-principe uit §4: de repo wordt intelligentere naarmate de agent er meer van weet.
+
+### 7.3 Wat de agent niet zelf vond (eerlijk)
+
+- **De Dockerfile-approach** (heelde repo copyen i.p.v. module-specifiek) was een workaround nadat de eerste versie faalde; een properere aanpak (module-only build met pre-built parent) is nog een verbeterpunt.
+- **De Maven-wrapper bootstrap** was rommelig (handmatige download + properties-bestand); de officiële `maven-wrapper-distribution` was simpeler maar werd pas na falen gevonden.
+- **De agent-readiness-score** (37%, Level 1) lag lager dan het doel (L3+). De resterende gaps (CI-tests-detectie, outdated-deps, pre-commit-hooks, API-docs) zijn bewuste fase-6-punten, maar de agent had ze niet ability-aware moeten noemen als "afgerond" — ze zijn nog open.
+
+### 7.4 Hoe de gebruiker de agent stuurde
+
+- De gebruiker onderbrak de scaffold-poging met "moet jij niet eerst je agents.md opzetten?" → de agent had dit zelf moeten doen (context-first, §5.1).
+- De gebruiker vroeg om de AI-use-doc bij te werken **voordat** naar fase 2 werd gegaan → documentation is geen nice-to-have maar een deliverable.
 
 ---
 
@@ -88,5 +123,7 @@ De `LlmClient` is een **port** in de application-laag; de rule-based engine is d
 ## 6. Eerlijke beperkingen
 
 - De LLM-uitvoer (weekmenu-selectie) kan van run tot run verschillen; de rule-based engine is de reproduceerbare bron van waarheid.
-- gegenereerde code is altijd gecommit na menselijke review; agents zijn versnellers, geen autoren van verantwoordelijkheid.
+- Gegenereerde code is altijd gecommit na menselijke review; agents zijn versnellers, geen autoren van verantwoordelijkheid.
 - De AI-fallback is niet "AI-achtiger" dan rules — bewust gekozen: voorspelbaarheid wint van magie in dit domein.
+- **Agent-readiness is momenteel Level 1 (37%)** — het doel (L3+) wordt in fase 6 gehaald; de resterende gaps staan in §7.3.
+- **Fase 1 code is scaffold-kwaliteit**: de smoke-tests bewijzen dat de stack start, niet dat het gedrag klopt. Dat komt per fase (Testcontainers + domein-tests).
