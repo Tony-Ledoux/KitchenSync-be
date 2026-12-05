@@ -1,8 +1,10 @@
 package com.kitchensync.auth.application;
 
 import com.kitchensync.auth.application.AuthDtos.AcceptInviteRequest;
+import com.kitchensync.auth.application.AuthDtos.CreateDependentRequest;
 import com.kitchensync.auth.application.AuthDtos.CreateHouseholdRequest;
 import com.kitchensync.auth.application.AuthDtos.CreateInviteRequest;
+import com.kitchensync.auth.application.AuthDtos.DependentResponse;
 import com.kitchensync.auth.application.AuthDtos.HouseholdResponse;
 import com.kitchensync.auth.application.AuthDtos.HouseholdSummary;
 import com.kitchensync.auth.application.AuthDtos.InviteResponse;
@@ -12,7 +14,10 @@ import com.kitchensync.auth.application.AuthDtos.MeResponse;
 import com.kitchensync.auth.application.AuthDtos.MemberResponse;
 import com.kitchensync.auth.application.AuthDtos.RegisterRequest;
 import com.kitchensync.auth.application.AuthDtos.SetRoleRequest;
+import com.kitchensync.auth.application.AuthDtos.UpdateDependentRequest;
 import com.kitchensync.auth.application.AuthDtos.UserSummary;
+import com.kitchensync.auth.domain.Dependent;
+import com.kitchensync.auth.domain.DependentRepository;
 import com.kitchensync.auth.domain.GlobalRole;
 import com.kitchensync.auth.domain.Household;
 import com.kitchensync.auth.domain.HouseholdRepository;
@@ -39,6 +44,7 @@ public class AuthUseCases {
   private final HouseholdRepository households;
   private final MembershipRepository memberships;
   private final InviteRepository invites;
+  private final DependentRepository dependents;
   private final PasswordEncoder passwordEncoder;
   private final JwtTokenIssuer jwtIssuer;
   private final InviteMailer inviteMailer;
@@ -48,6 +54,7 @@ public class AuthUseCases {
       HouseholdRepository households,
       MembershipRepository memberships,
       InviteRepository invites,
+      DependentRepository dependents,
       PasswordEncoder passwordEncoder,
       JwtTokenIssuer jwtIssuer,
       InviteMailer inviteMailer) {
@@ -55,6 +62,7 @@ public class AuthUseCases {
     this.households = households;
     this.memberships = memberships;
     this.invites = invites;
+    this.dependents = dependents;
     this.passwordEncoder = passwordEncoder;
     this.jwtIssuer = jwtIssuer;
     this.inviteMailer = inviteMailer;
@@ -275,6 +283,75 @@ public class AuthUseCases {
     return request.displayName() == null || request.displayName().isBlank()
         ? request.email()
         : request.displayName();
+  }
+
+  // ---------- dependents (fase 2d) ----------
+
+  @Transactional
+  public DependentResponse createDependent(
+      UUID householdId, UUID requesterId, CreateDependentRequest request) {
+    requireMembership(householdId, requesterId);
+    Dependent saved =
+        dependents.save(
+            new Dependent(
+                UUID.randomUUID(),
+                householdId,
+                request.name(),
+                request.birthYear(),
+                nullSafe(request.allergens()),
+                nullSafe(request.preferences()),
+                request.notes(),
+                requesterId));
+    return toDependentResponse(saved);
+  }
+
+  @Transactional(readOnly = true)
+  public List<DependentResponse> listDependents(UUID householdId, UUID requesterId) {
+    requireMembership(householdId, requesterId);
+    return dependents.findByHouseholdId(householdId).stream()
+        .map(AuthUseCases::toDependentResponse)
+        .toList();
+  }
+
+  @Transactional
+  public DependentResponse updateDependent(
+      UUID householdId, UUID dependentId, UUID requesterId, UpdateDependentRequest request) {
+    requireMembership(householdId, requesterId);
+    Dependent existing =
+        dependents
+            .findByIdAndHouseholdId(dependentId, householdId)
+            .orElseThrow(
+                () ->
+                    new ApiException("Dependent niet gevonden", ApiException.Code.NOT_FOUND, 404));
+    return toDependentResponse(
+        dependents.save(
+            existing.updateProfile(
+                request.name(),
+                request.birthYear(),
+                nullSafe(request.allergens()),
+                nullSafe(request.preferences()),
+                request.notes())));
+  }
+
+  @Transactional
+  public void deleteDependent(UUID householdId, UUID dependentId, UUID requesterId) {
+    requireMembership(householdId, requesterId);
+    dependents.deleteByIdAndHouseholdId(dependentId, householdId);
+  }
+
+  private static List<String> nullSafe(List<String> values) {
+    return values == null ? List.of() : values;
+  }
+
+  private static DependentResponse toDependentResponse(Dependent d) {
+    return new DependentResponse(
+        d.id(),
+        d.name(),
+        d.birthYear(),
+        d.allergens(),
+        d.preferences(),
+        d.notes(),
+        d.managedByUserId());
   }
 
   // ---------- leden ----------

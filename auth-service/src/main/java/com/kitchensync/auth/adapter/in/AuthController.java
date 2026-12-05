@@ -1,14 +1,17 @@
 package com.kitchensync.auth.adapter.in;
 
 import com.kitchensync.auth.application.AuthDtos.AcceptInviteRequest;
+import com.kitchensync.auth.application.AuthDtos.CreateDependentRequest;
 import com.kitchensync.auth.application.AuthDtos.CreateHouseholdRequest;
 import com.kitchensync.auth.application.AuthDtos.CreateInviteRequest;
+import com.kitchensync.auth.application.AuthDtos.DependentResponse;
 import com.kitchensync.auth.application.AuthDtos.HouseholdResponse;
 import com.kitchensync.auth.application.AuthDtos.HouseholdSummary;
 import com.kitchensync.auth.application.AuthDtos.InviteResponse;
 import com.kitchensync.auth.application.AuthDtos.LoginResponse;
 import com.kitchensync.auth.application.AuthDtos.MeResponse;
 import com.kitchensync.auth.application.AuthDtos.RegisterRequest;
+import com.kitchensync.auth.application.AuthDtos.UpdateDependentRequest;
 import com.kitchensync.auth.application.AuthUseCases;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -30,6 +33,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -157,6 +161,48 @@ public class AuthController {
   @SecurityRequirement(name = "bearerAuth")
   public ResponseEntity<Void> leave(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
     useCases.leaveHousehold(id, UUID.fromString(jwt.getSubject()));
+    return ResponseEntity.noContent().build();
+  }
+
+  // ---------- dependents (fase 2d) ----------
+
+  @PostMapping("/api/households/{id}/dependents")
+  @Operation(summary = "Kind zonder profiel aanmaken")
+  @SecurityRequirement(name = "bearerAuth")
+  public ResponseEntity<DependentResponse> createDependent(
+      @AuthenticationPrincipal Jwt jwt,
+      @PathVariable UUID id,
+      @Valid @RequestBody CreateDependentRequest request) {
+    DependentResponse response =
+        useCases.createDependent(id, UUID.fromString(jwt.getSubject()), request);
+    return ResponseEntity.status(HttpStatus.CREATED).body(response);
+  }
+
+  @GetMapping("/api/households/{id}/dependents")
+  @Operation(summary = "Dependents van dit huishouden")
+  @SecurityRequirement(name = "bearerAuth")
+  public List<DependentResponse> listDependents(
+      @AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+    return useCases.listDependents(id, UUID.fromString(jwt.getSubject()));
+  }
+
+  @PutMapping("/api/households/{id}/dependents/{dependentId}")
+  @Operation(summary = "Dependent-profiel wijzigen")
+  @SecurityRequirement(name = "bearerAuth")
+  public DependentResponse updateDependent(
+      @AuthenticationPrincipal Jwt jwt,
+      @PathVariable UUID id,
+      @PathVariable UUID dependentId,
+      @Valid @RequestBody UpdateDependentRequest request) {
+    return useCases.updateDependent(id, dependentId, UUID.fromString(jwt.getSubject()), request);
+  }
+
+  @DeleteMapping("/api/households/{id}/dependents/{dependentId}")
+  @Operation(summary = "Dependent verwijderen")
+  @SecurityRequirement(name = "bearerAuth")
+  public ResponseEntity<Void> deleteDependent(
+      @AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID dependentId) {
+    useCases.deleteDependent(id, dependentId, UUID.fromString(jwt.getSubject()));
     return ResponseEntity.noContent().build();
   }
 }

@@ -2,8 +2,10 @@ package com.kitchensync.auth.application;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import java.util.List;
 import java.util.UUID;
 
 /** DTO's voor de Identity & Household API (auth-service). */
@@ -73,4 +75,32 @@ public final class AuthDtos {
   /** Admin: rol toekennen. */
   public record SetRoleRequest(
       @NotBlank @Schema(allowableValues = {"USER", "ADMIN"}) String role) {}
+
+  // ---------- dependents (fase 2d) ----------
+
+  /** POST /api/households/{id}/dependents — kind zonder profiel aanmaken. */
+  public record CreateDependentRequest(
+      @NotBlank @Size(max = 100) String name,
+      @Min(1900) Integer birthYear,
+      List<@NotBlank String> allergens,
+      List<@NotBlank String> preferences,
+      @Size(max = 1000) String notes) {}
+
+  /** PUT /api/households/{id}/dependents/{dependentId} — profiel wijzigen. */
+  public record UpdateDependentRequest(
+      @NotBlank @Size(max = 100) String name,
+      @Min(1900) Integer birthYear,
+      List<@NotBlank String> allergens,
+      List<@NotBlank String> preferences,
+      @Size(max = 1000) String notes) {}
+
+  @Schema(description = "Kind zonder account (beheerd door leden)")
+  public record DependentResponse(
+      UUID id,
+      String name,
+      Integer birthYear,
+      List<String> allergens,
+      List<String> preferences,
+      String notes,
+      UUID managedByUserId) {}
 }

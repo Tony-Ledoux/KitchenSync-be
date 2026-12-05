@@ -6,6 +6,63 @@ tags:
 - name: "Auth & Households"
   description: "Registratie, login, huishoudens, uitnodigingen, leden"
 paths:
+  /api/households/{id}/dependents/{dependentId}:
+    put:
+      tags:
+      - "Auth & Households"
+      summary: "Dependent-profiel wijzigen"
+      operationId: "updateDependent"
+      parameters:
+      - name: "id"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      - name: "dependentId"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateDependentRequest"
+        required: true
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DependentResponse"
+      security:
+      - bearerAuth: []
+    delete:
+      tags:
+      - "Auth & Households"
+      summary: "Dependent verwijderen"
+      operationId: "deleteDependent"
+      parameters:
+      - name: "id"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      - name: "dependentId"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      responses:
+        "200":
+          description: "OK"
+      security:
+      - bearerAuth: []
   /invites/accept:
     post:
       tags:
@@ -136,6 +193,57 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/InviteResponse"
+      security:
+      - bearerAuth: []
+  /api/households/{id}/dependents:
+    get:
+      tags:
+      - "Auth & Households"
+      summary: "Dependents van dit huishouden"
+      operationId: "listDependents"
+      parameters:
+      - name: "id"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "array"
+                items:
+                  $ref: "#/components/schemas/DependentResponse"
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - "Auth & Households"
+      summary: "Kind zonder profiel aanmaken"
+      operationId: "createDependent"
+      parameters:
+      - name: "id"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDependentRequest"
+        required: true
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DependentResponse"
       security:
       - bearerAuth: []
   /admin/users/{userId}/role:
@@ -293,6 +401,58 @@ paths:
       - bearerAuth: []
 components:
   schemas:
+    UpdateDependentRequest:
+      type: "object"
+      properties:
+        name:
+          type: "string"
+          maxLength: 100
+          minLength: 0
+        birthYear:
+          type: "integer"
+          format: "int32"
+          minimum: 1900
+        allergens:
+          type: "array"
+          items:
+            type: "string"
+            minLength: 1
+        preferences:
+          type: "array"
+          items:
+            type: "string"
+            minLength: 1
+        notes:
+          type: "string"
+          maxLength: 1000
+          minLength: 0
+      required:
+      - "name"
+    DependentResponse:
+      type: "object"
+      description: "Kind zonder account (beheerd door leden)"
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        name:
+          type: "string"
+        birthYear:
+          type: "integer"
+          format: "int32"
+        allergens:
+          type: "array"
+          items:
+            type: "string"
+        preferences:
+          type: "array"
+          items:
+            type: "string"
+        notes:
+          type: "string"
+        managedByUserId:
+          type: "string"
+          format: "uuid"
     AcceptInviteRequest:
       type: "object"
       properties:
@@ -430,6 +590,33 @@ components:
           type: "string"
         expiresAt:
           type: "string"
+    CreateDependentRequest:
+      type: "object"
+      properties:
+        name:
+          type: "string"
+          maxLength: 100
+          minLength: 0
+        birthYear:
+          type: "integer"
+          format: "int32"
+          minimum: 1900
+        allergens:
+          type: "array"
+          items:
+            type: "string"
+            minLength: 1
+        preferences:
+          type: "array"
+          items:
+            type: "string"
+            minLength: 1
+        notes:
+          type: "string"
+          maxLength: 1000
+          minLength: 0
+      required:
+      - "name"
     SetRoleRequest:
       type: "object"
       properties:
