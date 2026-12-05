@@ -1,0 +1,39 @@
+name: Dependency check
+
+# OWASP dependency-check (spec §11.3): wekelijkse scan naast Dependabot.
+# Niet per-push (NVD-downloads zijn traag zonder API-key) en niet-blokkerend
+# (continue-on-error) — de scan is een vroege waarschuwing, geen gate.
+# Optioneel: repo-secret NVD_API_KEY verhoogt de rate-limit aanzienlijk.
+on:
+  schedule:
+    - cron: "0 6 * * 1" # wekelijks, maandag 06:00 UTC
+  workflow_dispatch:
+
+jobs:
+  dependency-check:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: OWASP dependency-check
+        run: >
+          ./mvnw -B org.owasp:dependency-check-maven:check
+          -DnvdApiKey=${{ secrets.NVD_API_KEY }}
+          -DfailBuildOnCVSS=7
+          -DretireJsAnalyzerEnabled=false
+          -DossindexAnalyzerEnabled=false
+
+      - name: Upload dependency-check report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-check-report
+          path: "**/target/dependency-check-report.html"

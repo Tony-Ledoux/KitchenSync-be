@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   build-test:
@@ -29,6 +30,40 @@ jobs:
           name: test-reports
           path: "**/target/surefire-reports/"
 
+  compose-validate:
+    # Per-service compose-files (module-map) + root-stack: syntax/config-check.
+    # Voorkomt dat een kapotte docker-compose.yml pas opmerkt wordt bij opstarten.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate root compose
+        run: docker compose -f docker-compose.yml config --quiet
+
+      - name: Validate per-service compose files
+        run: |
+          status=0
+          for f in */docker-compose.yml; do
+            echo "::group::$f"
+            if ! docker compose -f "$f" config --quiet; then
+              status=1
+            fi
+            echo "::endgroup::"
+          done
+          exit $status
+
+  # Readiness-gate (spec §6): doel is min-level 3 (fase 6). Nu informational —
+  # de score is momenteel Level 1 (37%, zie docs/ai-use.md §6); een blokkerende
+  # poort op 3 zou elke PR rood maken. TODO fase 6: --min-level 3 + remove continue-on-error.
+  readiness-gate:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Agent readiness check
+        run: npx --yes @kodus/agent-readiness --ci --min-level 1
+
   docker-build:
     needs: build-test
     runs-on: ubuntu-latest
@@ -48,7 +83,16 @@ jobs:
       - name: Build image (${{ matrix.module }})
         run: docker build -f ${{ matrix.module }}/Dockerfile -t kitchensync/${{ matrix.module }}:${{ github.sha }} .
 
-      # Image-push naar registry: pas zinvol zodra Docker Hub/registry-credentials
-      # (DOCKER_USER / DOCKER_PASSWORD secrets) ingesteld zijn.
-      # - name: Push
-      #   run: docker push kitchensync/${{ matrix.module }}:${{ github.sha }}
+      # Image-push alleen op main én alleen als registry-credentials geconfigureerd
+      # zijn (repo secrets DOCKER_USER / DOCKER_PASSWORD). Zonder secrets is dit een
+      # no-op — de workflow faalt er niet op. Tag op main: kitchensync/<module>:main.
+      - name: Docker login
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.DOCKER_USER != ''
+        run: echo "${{ secrets.DOCKER_PASSWORD }}" | docker login -u "${{ secrets.DOCKER_USER }}" --password-stdin
+
+      - name: Tag + push (${{ matrix.module }})
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.DOCKER_USER != ''
+        run: |
+          docker tag kitchensync/${{ matrix.module }}:${{ github.sha }} kitchensync/${{ matrix.module }}:main
+          docker push kitchensync/${{ matrix.module }}:${{ github.sha }}
+          docker push kitchensync/${{ matrix.module }}:main

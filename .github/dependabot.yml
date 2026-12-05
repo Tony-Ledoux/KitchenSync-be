@@ -17,6 +17,14 @@ updates:
     labels:
       - dependencies
 
+  # Compose-files (root-stack + per-service docker-compose.yml in de module-maps)
+  - package-ecosystem: docker-compose
+    directory: "/"
+    schedule:
+      interval: weekly
+    labels:
+      - dependencies
+
   # GitHub Actions zelf
   - package-ecosystem: github-actions
     directory: "/"
