@@ -78,7 +78,7 @@ com.kitchensync.<context>.
 - Naamgeving: kebab-case modules, `PascalCase` klassen, `com.kitchensync.<context>.<laag>`.
 
 ### API / HTTP
-- Gateway-routes: `/public/**` publiek, `/api/**` USER + `X-Household-Id`-header, `/admin/**` USER + `role=ADMIN`-claim, `/internal/**` `X-Internal-Secret` (nooit publiek gerouteerd).
+- **Auth-model**: alle endpoints vereisen een geldig JWT, behalve register/login/invite-accept (geen identificatie bekend) en `/internal/**` (service-to-service, `X-Internal-Secret`).
 - Fouten: RFC-7807-problem+json met `code`, `detail`, `householdId` waar relevant.
 - Caching hoort in `adapter.out` (Caffeine, TTL 300s configurable via `CACHE_TTL_SECONDS`), **nooit in het domein** (spec §5.4).
 
@@ -118,6 +118,12 @@ node tools/seed-generator/generate.mjs
 4. **`latest`-images** zijn verboden: reproduceerbaarheid is een agent-readiness-criterium én voorkomt verrassende major-upgrades.
 5. **Tenant-lek**: elke query buiten de household-scope is een bug. ArchUnit-dekking + een expliciete isolatietest per repository.
 6. **Boot 4.0.x** is OSS-EOL per 31 dec 2026 — wij draaien 4.1.x; bump nooit naar 4.0.x.
+7. **Testcontainers ≤ 1.21.3 faalt tegen Docker Desktop 4.99 / Engine 29** (cryptische 400 op de npipe, "Could not find a valid Docker environment" terwijl `docker info` werkt). Fix: testcontainers 1.21.4+.
+8. **Fase-1 test-`application.yml` exclusen de JPA-autoconfiguraties** (smoke-test zonder DB). Zodra een module Testcontainers/JPA gebruikt, die exclusions weghalen — de "Exclusions"-sectie in de condition-report (`--debug`) is de eerste plek om te kijken.
+9. **springdoc**: `/v3/api-docs.yaml` is een zusterpad van `/v3/api-docs/**` — security-matchers moeten het expliciet noemen ( Anders 401). Boot 4 = Jackson 3: `tools.jackson.*`, YAML met `YAMLMapper`.
+10. **Poort-conflict met vergeten compose-containers**: health-checks "groen" op de verkeerde app (404's op nieuwe endpoints). Controleer met `Get-NetTCPConnection -LocalPort <port>` wélk proces luistert.
+11. **Mockito op JDK 21+**: de inline-mock-maker mag niet meer zelf attachen (deprecation-warning, straks fout). Fix zit in de parent POM: `maven-dependency-plugin:properties` + surefire `-javaagent:${org.mockito:mockito-core:jar}`.
+12. **PowerShell + HTTP-downloads**: `Invoke-WebRequest .Content` is een `byte[]` — opslaan via `[IO.File]::WriteAllBytes`; `Out-File -Encoding utf8NoBOM` bestaat niet in PS 5.1 en een string-write schrijft getallen-reeksen.
 
 ## 9. Waar staat wat?
 

@@ -37,8 +37,8 @@ App (Flutter, apart project)
     ▼
 api-gateway :8084  (Spring Cloud Gateway)
     │  JWT-validatie (RS256) · rate limiting · routing · SSE passthrough
-    │  /public/** → publiek   /api/** → USER-rol vereist
-    │  /admin/** → USER + globalRole=ADMIN   /internal/** → X-Internal-Secret
+    │  alles vereist JWT behalve register/login/accept (geen identificatie bekend)
+    │  /admin/** → USER + role=ADMIN   /internal/** → X-Internal-Secret
     │
     ├──► auth-service :8080           (PostgreSQL)  Identity & Household (+ globalRole)
     ├──► inventory-service :8081      (MongoDB)     Food Catalog + Inventory (+ admin catalogus)
@@ -304,25 +304,27 @@ Geen DB. Ontvangt events via REST en verstuurt:
 
 ## 4. API-Contracten (gateway-routes)
 
-### 4.1 Auth (publiek + USER)
+### 4.1 Auth
 
 | Methode | Pad | Auth | Beschrijving |
 |---|---|---|---|
-| POST | `/auth/register` | publiek | Nieuw account |
-| POST | `/auth/login` | publiek | → JWT (RS256, household-selectie bij multi-household) |
-| GET | `/auth/me` | USER | Huidige user + huishoudens + rollen |
-| POST | `/households` | USER | HH aanmaken → maker = OWNER |
-| GET | `/households` | USER | Waaronder ik lid ben |
-| GET | `/households/{id}` | MEMBER+ | Details |
-| POST | `/households/{id}/invites` | MEMBER+ | `{email, role: MEMBER}` → token, TTL 7d, mail+QR verstuurd |
-| GET | `/households/{id}/invites` | MEMBER+ | Openstaande uitnodigingen |
-| DELETE | `/households/{id}/invites/{token}` | MEMBER+ | Intrekken |
-| DELETE | `/households/{id}/members/{userId}` | OWNER | Lid verwijderen |
-| DELETE | `/households/{id}/members/me` | MEMBER | Zelf vertrekken |
-| GET/PUT | `/households/{id}/preferences` | MEMBER+ | Eigen allergieën/preferenties |
-| POST | `/households/{id}/dependents` | MEMBER+ | Kind zonder profiel aanmaken |
-| PUT/DELETE | `/households/{id}/dependents/{id}` | MEMBER+ | Kind-profiel beheren |
-| POST | `/invites/accept` | publiek | `{token, …}` → account koppelen of registreren → MEMBER |
+| POST | `/auth/register` | open* | Nieuw account |
+| POST | `/auth/login` | open* | → JWT (RS256, household-selectie bij multi-household) |
+| GET | `/auth/me` | JWT | Huidige user + huishoudens + rollen |
+| POST | `/api/households` | JWT | HH aanmaken → maker = OWNER |
+| GET | `/api/households` | JWT | Waaronder ik lid ben |
+| GET | `/api/households/{id}` | JWT (MEMBER+) | Details |
+| POST | `/api/households/{id}/invites` | JWT (MEMBER+) | `{email, role: MEMBER}` → token, TTL 7d, mail+QR verstuurd |
+| GET | `/api/households/{id}/invites` | JWT (MEMBER+) | Openstaande uitnodigingen |
+| DELETE | `/api/households/{id}/invites/{token}` | JWT (MEMBER+) | Intrekken |
+| DELETE | `/api/households/{id}/members/{userId}` | JWT (OWNER) | Lid verwijderen |
+| DELETE | `/api/households/{id}/members/me` | JWT | Zelf vertrekken |
+| GET/PUT | `/api/households/{id}/preferences` | JWT (MEMBER+) | Eigen allergieën/preferenties |
+| POST | `/api/households/{id}/dependents` | JWT (MEMBER+) | Kind zonder profiel aanmaken |
+| PUT/DELETE | `/api/households/{id}/dependents/{id}` | JWT (MEMBER+) | Kind-profiel beheren |
+| POST | `/invites/accept` | open* | `{token, …}` → account koppelen of registreren → MEMBER |
+
+\* "open" = geen JWT vereist omdat er nog geen identificatie bekend is (zie §4.7 auth-model).
 
 ### 4.2 Admin (alleen globalRole=ADMIN, via `/admin/**`)
 
@@ -344,41 +346,41 @@ Geen DB. Ontvangt events via REST en verstuurt:
 
 | Methode | Pad | Beschrijving |
 |---|---|---|
-| GET | `/items` | Voorraad van actief household (filter: `location`, `expiringWithin`) |
-| POST | `/items` | Item toevoegen (EAN → product-regels toepassen) |
-| PATCH | `/items/{id}` | Kwantiteit, locatie (→ verval herberekenen; 422 bij forbidden location) |
-| POST | `/items/{id}/discard` | `{reason}` → afvalhistoriek |
-| GET | `/waste/summary` | Stats: totaal, per maand, per categorie |
-| GET | `/catalog/products` | Effectieve catalogus (GLOBAL + eigen); paginatie, zoekfilter, `scope`-filter |
-| GET | `/catalog/products/{ean13}` | Product + bewaarregels (barcode-scan) |
-| POST | `/catalog/products` | Nieuw **privé** product (`scope=HOUSEHOLD`) |
-| POST | `/catalog/products/{id}/submit-for-review` | `scope=HOUSEHOLD/PENDING → PENDING`; notify ADMIN |
-| POST | `/catalog/products/{id}/fork` | Kopie van GLOBAL entry → eigen `HOUSEHOLD`-entry (`forkedFromProductId`) |
+| GET | `/api/items` | Voorraad van actief household (filter: `location`, `expiringWithin`) |
+| POST | `/api/items` | Item toevoegen (EAN → product-regels toepassen) |
+| PATCH | `/api/items/{id}` | Kwantiteit, locatie (→ verval herberekenen; 422 bij forbidden location) |
+| POST | `/api/items/{id}/discard` | `{reason}` → afvalhistoriek |
+| GET | `/api/waste/summary` | Stats: totaal, per maand, per categorie |
+| GET | `/api/catalog/products` | Effectieve catalogus (GLOBAL + eigen); paginatie, zoekfilter, `scope`-filter |
+| GET | `/api/catalog/products/{ean13}` | Product + bewaarregels (barcode-scan) |
+| POST | `/api/catalog/products` | Nieuw **privé** product (`scope=HOUSEHOLD`) |
+| POST | `/api/catalog/products/{id}/submit-for-review` | `scope=HOUSEHOLD/PENDING → PENDING`; notify ADMIN |
+| POST | `/api/catalog/products/{id}/fork` | Kopie van GLOBAL entry → eigen `HOUSEHOLD`-entry (`forkedFromProductId`) |
 
 ### 4.4 Recipe
 
 | Methode | Pad | Beschrijving |
 |---|---|---|
-| GET | `/recipes` | Effectieve catalogus (GLOBAL + eigen); filter op tag/allergeen/scope |
-| GET | `/recipes/{id}` | Details incl. ingredienten |
-| POST | `/recipes` | Handmatig recept → eigen `HOUSEHOLD`-entry |
-| POST | `/recipes/generate` | AI-generatie → **eigen HOUSEHOLD-entry** (`is_ai_generated=true`); optioneel: `itemIds` als input |
-| POST | `/recipes/{id}/submit-for-review` | Indienen ter goedkeuring (`PENDING`); notify ADMIN |
-| POST | `/recipes/{id}/fork` | Kopie van GLOBAL recept → eigen HOUSEHOLD-entry |
-| GET | `/recipes/available` | **Altijd rule-based**: welk bestaand recept past best bij huidige voorraad (`missingOnly=true`) |
-| POST | `/recipes/{id}/ratings` | Beoordeling |
+| GET | `/api/recipes` | Effectieve catalogus (GLOBAL + eigen); filter op tag/allergeen/scope |
+| GET | `/api/recipes/{id}` | Details incl. ingredienten |
+| POST | `/api/recipes` | Handmatig recept → eigen `HOUSEHOLD`-entry |
+| POST | `/api/recipes/generate` | AI-generatie → **eigen HOUSEHOLD-entry** (`is_ai_generated=true`); optioneel: `itemIds` als input |
+| POST | `/api/recipes/{id}/submit-for-review` | Indienen ter goedkeuring (`PENDING`); notify ADMIN |
+| POST | `/api/recipes/{id}/fork` | Kopie van GLOBAL recept → eigen HOUSEHOLD-entry |
+| GET | `/api/recipes/available` | **Altijd rule-based**: welk bestaand recept past best bij huidige voorraad (`missingOnly=true`) |
+| POST | `/api/recipes/{id}/ratings` | Beoordeling |
 
 ### 4.5 Menu
 
 | Methode | Pad | Beschrijving |
 |---|---|---|
-| POST | `/menus/generate` | Zie payload hieronder |
-| GET | `/menus/next-week` | Actief weekmenu met receptdetails |
-| PATCH | `/menus/{id}/items/{itemId}` | Dag/porties wijzigen |
-| DELETE | `/menus/{id}/items/{itemId}` | Item verwijderen |
+| POST | `/api/menus/generate` | Zie payload hieronder |
+| GET | `/api/menus/next-week` | Actief weekmenu met receptdetails |
+| PATCH | `/api/menus/{id}/items/{itemId}` | Dag/porties wijzigen |
+| DELETE | `/api/menus/{id}/items/{itemId}` | Item verwijderen |
 
 ```json
-POST /menus/generate
+POST /api/menus/generate
 {
   "weekStart": "2026-12-08",
   "presentMemberIds": ["uh-1"],          // volwassen leden, per request
@@ -392,12 +394,12 @@ POST /menus/generate
 
 | Methode | Pad | Beschrijving |
 |---|---|---|
-| POST | `/shopping-lists/generate` | Auto uit dit-weeks menu − voorraad (+ `mustUseItems`) |
-| POST | `/shopping-lists/{id}/items` | Handmatig item |
-| PATCH | `/shopping-lists/{id}/items/{itemId}` | `{checkedOff}` — persist + **SSE-broadcast** |
-| DELETE | `/shopping-lists/{id}/items/{itemId}` | Item verwijderen (SSE-broadcast) |
-| GET | `/shopping-lists/{id}` | Lijst + items (met source-flag) |
-| GET | `/shopping-lists/{id}/stream` | **SSE**: `LIST_ITEM_ADDED/UPDATED/REMOVED`, `LIST_COMPLETED` |
+| POST | `/api/shopping-lists/generate` | Auto uit dit-weeks menu − voorraad (+ `mustUseItems`) |
+| POST | `/api/shopping-lists/{id}/items` | Handmatig item |
+| PATCH | `/api/shopping-lists/{id}/items/{itemId}` | `{checkedOff}` — persist + **SSE-broadcast** |
+| DELETE | `/api/shopping-lists/{id}/items/{itemId}` | Item verwijderen (SSE-broadcast) |
+| GET | `/api/shopping-lists/{id}` | Lijst + items (met source-flag) |
+| GET | `/api/shopping-lists/{id}/stream` | **SSE**: `LIST_ITEM_ADDED/UPDATED/REMOVED`, `LIST_COMPLETED` |
 
 ### 4.7 Interne API's (X-Internal-Secret, niet via gateway)
 
@@ -412,7 +414,14 @@ POST /menus/generate
 | notification | `POST /internal/emails/submission` | Nieuwe/PENDING submit → notify ADMIN; afkeuring → notify submitter |
 | auth | `GET /internal/users/{id}/role` | globalRole-check (indien nodig achter interne route) |
 
-**Gateway-randvoorwaarden**: `/api/**` vereist geldig JWT + `X-Household-Id`-header (gevalideerd tegen token-claims); `/admin/**` vereist geldig JWT **plus** `role=ADMIN`-claim (403 anders); `/internal/**` → `404` van buitenaf; rate limiting: 100 req/min per IP op `/api/**`, 10 req/min op `/auth/login`, 30 req/min op `/admin/**`.
+**Gateway-randvoorwaarden**:
+
+- **Auth-model**: alle endpoints vereisen een geldig JWT (RS256, bearer), behalve:
+  - endpoints zonder bekende identificatie — `POST /auth/register`, `POST /auth/login`, `POST /invites/accept` — (de enige open poorten; er is nog geen account/hect);
+  - `/internal/**` (service-to-service via `X-Internal-Secret`; van buitenaf → `404`).
+- **`/admin/**`**: vereist geldig JWT **plus** `role=ADMIN`-claim (403 anders) — rolcheck bovenop de JWT-check.
+- **Huishouden-context**: mutaties/queries binnen een huishouden vragen `X-Household-Id` (gevalideerd tegen de token-claims van de user).
+- **Rate limiting**: 100 req/min per IP op `/api/**`, 10 req/min op `/auth/login`, 30 req/min op `/admin/**`.
 
 ---
 

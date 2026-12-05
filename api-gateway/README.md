@@ -4,7 +4,7 @@
 
 - **Poort:** 8084 (publiek entrypoint)
 - **Stack:** Spring Cloud Gateway Server WebFlux (Cloud 2025.1)
-- **Route-mapping:** spec §4; rollen: `/public/**` publiek, `/api/**` USER + household-header, `/admin/**` USER + ADMIN-claim
+- **Route-mapping:** spec §4; auth-model: alles vereist JWT behalve register/login/invite-accept (geen identificatie bekend); `/admin/**` USER + ADMIN-claim; `/internal/**` → 404 van buitenaf
 - **Rate limiting:** 100 req/min `/api/**`, 30 req/min `/admin/**`, 10 req/min `/auth/login` (RequestRateLimiter, fase 5)
 - **Tests:** context + health smoke test; router-integratietests (fase 5)
 

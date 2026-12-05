@@ -13,6 +13,7 @@
 | Fase | Tool / Agent | Rol |
 |---|---|---|
 | **Ontwerp & specificatie** | OpenCode-agent (deze workspace), model via lokale LLM-router | Interactief ontwerp: requirements-analyse, domeinmodel, DDD-architectuur, API-contracten. Zie §2 |
+| **OpenAPI-ontwerp (fase 2-voorbereiding)** | OpenCode-agent | Code-first Keuze (springdoc 3.x, per-service docs, OpenAPI 3.1, snapshot-validatie); auth-model vastgelegd (JWT overal behalve register/login/accept + /internal). Zie `docs/openapi/README.md` |
 | **Implementatie** | OpenCode-agent (build-mode) | Scaffold genereren, services uitbouwen, tests schrijven, docker-compose, CI-workflows. Zie §3 |
 | **Review & debugging** | Subagent-types: `reviewer`, `debugger` | Code-review na wijzigingen; fouten diagnosticeren op basis van logs |
 | **Verkenning** | Subagent-type `explore` + `grep`/`glob`/`project-rag` | Codebase oriëntatie bij bestaande code (bijv. het voorbeeld-POC) |
@@ -64,7 +65,6 @@ Werkwijze per fase (uit het faseplan, zie spec §9):
 ---
 
 ## 7. Fase 1 — scaffold: wat de agent leerde (eerste geïmplementeerde fase)
-
 Fase 1 was het eerste keer dat de agent code schreef. De experience hierarchy
 die hierboven staat, werd in de praktijk getoetst. De belangrijkste lessen:
 
@@ -92,6 +92,34 @@ Elke valkuil die de agent tegenkwam, werd **direct** vastgelegd in AGENTS.md §8
 
 - De gebruiker onderbrak de scaffold-poging met "moet jij niet eerst je agents.md opzetten?" → de agent had dit zelf moeten doen (context-first, §5.1).
 - De gebruiker vroeg om de AI-use-doc bij te werken **voordat** naar fase 2 werd gegaan → documentation is geen nice-to-have maar een deliverable.
+
+---
+
+## 8. OpenAPI-ontwerp + auth-service-fundering (vóór fase 2)
+
+De gebruiker wilde vóór de start van fase 2 eerst nadenken over de OpenAPI-spec. De agent deed onderzoek (springdoc-compatibiliteit met Boot 4.1 → 3.x) en stelde keuzes voor via de question-tool; de gebruiker stuurde aan:
+
+1. **Aanpak**: code-first met springdoc (niet spec-first) — de gebruiker koos dit.
+2. **Scope**: per-service documenten, gecommit in `docs/openapi/`.
+3. **Formaat**: OpenAPI 3.1, volledig (schema's, security schemes, RFC-7807-errors).
+4. **Validatie**: snapshot-test per service in `mvn verify` (drift-detectie).
+5. **Auth-model** (corrigeerde het agent-ontwerp): *"geen /public nodig — alles is publiek behalve intern en admin"* en later verpreciseerd: *"alle paden vereisen JWT behalve /internal en paden waar geen identificatie gekend is (accept-invite, register, login)"*. De agent had oorspronkelijk een `/public/**`-zone ontworpen; de gebruiker stuurde dit bij naar een eenvoudiger model. Dit werd verwerkt in spec §2.1/§4.1-§4.7, AGENTS.md, gateway-config en alle module-README's.
+
+**Uitgevoerd** (docs/openapi/README.md = beslisdocument):
+
+- springdoc 3.2.1 toegevoegd (parent `dependencyManagement`, API-starter + UI-starter runtime; `SPRINGDOC_ENABLED`-vlag).
+- Auth-service-fundering: domein (User/Household/Membership + repository-ports), DTO's, use-cases, controllers (`/auth/**`, `/api/households/**`, `/admin/**`), SecurityConfig (JWT-plich behalve register/login/accept; `/admin/**` = ROLE_ADMIN), JWT-issuer (RS256, eigen public key als decoder), seed-admin-runner, RFC-7807-advice.
+- Snapshot-test `OpenApiSnapshotTest` + eerste `docs/openapi/auth-service.yaml` — groen in `mvn verify`.
+- Mockito-javaagent-fix (de gebruiker bracht de officiële JDK 21+-oplossing aan: mockito-core als expliciete `-javaagent` via `maven-dependency-plugin:properties` + surefire `argLine`).
+
+**Nieuwe valkuilen** (→ AGENTS.md §8):
+
+- Testcontainers 1.21.3 faalt tegen Docker Desktop 4.99 (Docker Engine 29) met een cryptische 400-op de npipe; 1.21.4 lost dit.
+- Het fase-1 test-`application.yml` exclusen de JPA-autoconfiguraties (smoke-test zonder DB). Zodra Testcontainers binnengaat, móét die exclusion weg — de condition-report "Exclusions"-sectie was de clue.
+- `/v3/api-docs.yaml` is een *zusterpad* van `/v3/api-docs/**` — het security-permissie-patroon dekt dit niet (401). Expliciet benoemen.
+- Poort 8080 was bezet door een vergeten compose-container: health-checks "groen" op de verkeerde app, docs-404's. Altijd controleren wélk proces luistert (`Get-NetTCPConnection`).
+- PowerShell: `Invoke-WebRequest .Content` is een `byte[]` — naar bestand via `[IO.File]::WriteAllBytes`, niet `Out-File -Encoding utf8NoBOM` (bestaat niet in PS 5.1) en niet als string (schrijft getallen-reeks).
+- Boot 4 = Jackson 3 (`tools.jackson`): `com.fasterxml.jackson`-imports falen; YAML-snapshots lezen met `YAMLMapper`.
 
 ---
 

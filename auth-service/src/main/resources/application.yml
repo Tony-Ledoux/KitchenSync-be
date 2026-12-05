@@ -22,3 +22,14 @@ management:
     health:
       probes:
         enabled: true
+
+# OpenAPI (code-first, zie docs/openapi/README.md): docs zijn de bron van waarheid
+# voor het API-contract; gegenereerd uit controllers + @Schema-annotaties.
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+    enabled: ${SPRINGDOC_ENABLED:true}
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: ${SPRINGDOC_ENABLED:true}
+    operations-sorter: method

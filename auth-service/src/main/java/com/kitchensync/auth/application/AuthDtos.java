@@ -1,0 +1,76 @@
+package com.kitchensync.auth.application;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import java.util.UUID;
+
+/** DTO's voor de Identity & Household API (auth-service). */
+public final class AuthDtos {
+
+  private AuthDtos() {}
+
+  /** POST /auth/register — open endpoint (geen identificatie bekend). */
+  public record RegisterRequest(
+      @NotBlank @Email @Schema(example = "jan@kitchensync.be") String email,
+      @NotBlank @Size(min = 8) @Schema(example = "welkom08!") String password,
+      @NotBlank @Schema(example = "Jan Peeters") String displayName) {}
+
+  /** POST /auth/login — open endpoint. */
+  public record LoginRequest(@NotBlank @Email String email, @NotBlank String password) {}
+
+  /** Antwoord op login: JWT + huishouden-selectie bij multi-household. */
+  @Schema(description = "JWT + huishouden-selectie bij multi-household")
+  public record LoginResponse(
+      @Schema(description = "RS256 bearer-token") String accessToken,
+      @Schema(description = "Token-type, altijd Bearer") String tokenType,
+      UUID householdId,
+      String householdName,
+      String role) {}
+
+  /** GET /auth/me — huidige user + huishoudens + rollen. */
+  @Schema(description = "Huidige user met huishoudens en rollen")
+  public record MeResponse(
+      UUID id,
+      String email,
+      String displayName,
+      @Schema(description = "USER of ADMIN (globalRole)") String globalRole,
+      java.util.List<HouseholdSummary> households) {}
+
+  @Schema(description = "Samenvatting van een huishouden waar de user lid van is")
+  public record HouseholdSummary(UUID id, String name, String role) {}
+
+  /** POST /api/households — maker wordt OWNER. */
+  public record CreateHouseholdRequest(@NotBlank @Size(max = 100) String name) {}
+
+  /** Details van een huishouden. */
+  @Schema(description = "Huishouden-details")
+  public record HouseholdResponse(
+      UUID id, String name, String createdAt, java.util.List<MemberResponse> members) {}
+
+  @Schema(description = "Lid van een huishouden")
+  public record MemberResponse(UUID userId, String displayName, String email, String role) {}
+
+  /** POST /api/households/{id}/invites — token, TTL 7d, mail+QR verstuurd. */
+  public record CreateInviteRequest(@NotBlank @Email String email) {}
+
+  @Schema(description = "Uitnodiging die verstuurd is")
+  public record InviteResponse(
+      String token, String householdId, String email, String role, String expiresAt) {}
+
+  /** POST /invites/accept — open endpoint (geen account bekend bij aanname van token). */
+  public record AcceptInviteRequest(
+      @NotBlank String token,
+      @NotBlank @Email String email,
+      @NotBlank @Size(min = 8) String password,
+      String displayName) {}
+
+  /** Admin: gebruikerslijst. */
+  @Schema(description = "Gebruiker (admin-overzicht)")
+  public record UserSummary(UUID id, String email, String displayName, String globalRole) {}
+
+  /** Admin: rol toekennen. */
+  public record SetRoleRequest(
+      @NotBlank @Schema(allowableValues = {"USER", "ADMIN"}) String role) {}
+}

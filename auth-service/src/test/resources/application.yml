@@ -1,13 +1,11 @@
-﻿# Fase 1 smoke test: context laadt zonder databank (autoconfigure-classnamen per Boot 4)
+﻿# Test-config: Testcontainers PostgreSQL levert de datasource (zie @DynamicPropertySource
+# in de testklassen). Geen autoconfigure-excludes — de app draait in tests met echte DB.
 spring:
   application:
     name: auth-service-test
-  autoconfigure:
-    exclude:
-      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
-      - org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration
-      - org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration
-      - org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration
+  jpa:
+    hibernate:
+      ddl-auto: create-drop # tests: schema uit entities; prod gebruikt validate + migraties
 
 server:
   port: 0

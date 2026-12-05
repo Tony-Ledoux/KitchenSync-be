@@ -1,0 +1,395 @@
+openapi: 3.1.0
+info:
+  title: KitchenSync auth-service
+  version: 0.0.1
+servers:
+- url: http://localhost:8090
+  description: Generated server url
+tags:
+- name: Admin
+  description: Gebruikersbeheer (alleen globalRole=ADMIN)
+- name: Auth & Households
+  description: "Registratie, login, huishoudens, uitnodigingen, leden"
+paths:
+  /auth/register:
+    post:
+      tags:
+      - Auth & Households
+      summary: Nieuw account registreren
+      operationId: register
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+        required: true
+      responses:
+        "201":
+          description: Account aangemaakt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "409":
+          description: Email al in gebruik
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+  /api/households:
+    get:
+      tags:
+      - Auth & Households
+      summary: Huishoudens waar ik lid van ben
+      operationId: myHouseholds
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HouseholdSummary"
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Auth & Households
+      summary: Huishouden aanmaken (maker = OWNER)
+      operationId: createHousehold
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateHouseholdRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HouseholdResponse"
+      security:
+      - bearerAuth: []
+  /api/households/{id}/invites:
+    post:
+      tags:
+      - Auth & Households
+      summary: "Uitnodiging versturen (token, TTL 7d)"
+      operationId: createInvite
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateInviteRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InviteResponse"
+      security:
+      - bearerAuth: []
+  /admin/users/{userId}/role:
+    post:
+      tags:
+      - Admin
+      summary: Rol toekennen (USER | ADMIN)
+      operationId: setRole
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetRoleRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserSummary"
+      security:
+      - bearerAuth: []
+  /auth/me:
+    get:
+      tags:
+      - Auth & Households
+      summary: Huidige user + huishoudens + rollen
+      operationId: me
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+        "401":
+          description: Geen/ongeldig token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+      security:
+      - bearerAuth: []
+  /api/households/{id}:
+    get:
+      tags:
+      - Auth & Households
+      summary: Huishouden-details
+      operationId: household
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HouseholdResponse"
+      security:
+      - bearerAuth: []
+  /admin/users:
+    get:
+      tags:
+      - Admin
+      summary: Alle gebruikers
+      operationId: allUsers
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserSummary"
+      security:
+      - bearerAuth: []
+  /api/households/{id}/members/{userId}:
+    delete:
+      tags:
+      - Auth & Households
+      summary: Lid verwijderen (OWNER)
+      operationId: removeMember
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+      security:
+      - bearerAuth: []
+  /api/households/{id}/members/me:
+    delete:
+      tags:
+      - Auth & Households
+      summary: Zelf het huishouden verlaten
+      operationId: leave
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+      security:
+      - bearerAuth: []
+components:
+  schemas:
+    RegisterRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          example: jan@kitchensync.be
+          minLength: 1
+        password:
+          type: string
+          example: welkom08!
+          maxLength: 2147483647
+          minLength: 8
+        displayName:
+          type: string
+          example: Jan Peeters
+          minLength: 1
+      required:
+      - displayName
+      - email
+      - password
+    ProblemDetail:
+      type: object
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri
+        properties:
+          type: object
+          additionalProperties: {}
+    CreateHouseholdRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          minLength: 0
+      required:
+      - name
+    HouseholdResponse:
+      type: object
+      description: Huishouden-details
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        createdAt:
+          type: string
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/MemberResponse"
+    MemberResponse:
+      type: object
+      description: Lid van een huishouden
+      properties:
+        userId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+    CreateInviteRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+      required:
+      - email
+    InviteResponse:
+      type: object
+      description: Uitnodiging die verstuurd is
+      properties:
+        token:
+          type: string
+        householdId:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+        expiresAt:
+          type: string
+    SetRoleRequest:
+      type: object
+      properties:
+        role:
+          type: string
+          enum:
+          - USER
+          - ADMIN
+          minLength: 1
+      required:
+      - role
+    UserSummary:
+      type: object
+      description: Gebruiker (admin-overzicht)
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        displayName:
+          type: string
+        globalRole:
+          type: string
+    HouseholdSummary:
+      type: object
+      description: Samenvatting van een huishouden waar de user lid van is
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        role:
+          type: string
+    MeResponse:
+      type: object
+      description: Huidige user met huishoudens en rollen
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        displayName:
+          type: string
+        globalRole:
+          type: string
+          description: USER of ADMIN (globalRole)
+        households:
+          type: array
+          items:
+            $ref: "#/components/schemas/HouseholdSummary"
+  securitySchemes:
+    bearerAuth:
+      type: http
+      description: RS256 bearer-token uit POST /auth/login. Vereist voor alle endpoints
+        behalve register/login/invite-accept.
+      scheme: bearer
+      bearerFormat: JWT

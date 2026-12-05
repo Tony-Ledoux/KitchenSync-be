@@ -1,0 +1,134 @@
+package com.kitchensync.auth.adapter.in;
+
+import com.kitchensync.auth.application.AuthDtos.CreateHouseholdRequest;
+import com.kitchensync.auth.application.AuthDtos.CreateInviteRequest;
+import com.kitchensync.auth.application.AuthDtos.HouseholdResponse;
+import com.kitchensync.auth.application.AuthDtos.HouseholdSummary;
+import com.kitchensync.auth.application.AuthDtos.InviteResponse;
+import com.kitchensync.auth.application.AuthDtos.MeResponse;
+import com.kitchensync.auth.application.AuthDtos.RegisterRequest;
+import com.kitchensync.auth.application.AuthUseCases;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** REST-controllers voor Identity & Household (publieke + USER-routes). */
+@RestController
+@RequestMapping(produces = MediaType.APPLICATION_JSON_VALUE)
+@Tag(
+    name = "Auth & Households",
+    description = "Registratie, login, huishoudens, uitnodigingen, leden")
+public class AuthController {
+
+  private final AuthUseCases useCases;
+
+  public AuthController(AuthUseCases useCases) {
+    this.useCases = useCases;
+  }
+
+  // ---------- open endpoints (geen JWT — geen identificatie bekend) ----------
+
+  @PostMapping("/auth/register")
+  @Operation(
+      summary = "Nieuw account registreren",
+      security = {})
+  @ApiResponses({
+    @ApiResponse(responseCode = "201", description = "Account aangemaakt"),
+    @ApiResponse(
+        responseCode = "409",
+        description = "Email al in gebruik",
+        content =
+            @Content(
+                mediaType = "application/problem+json",
+                schema = @Schema(implementation = ProblemDetail.class)))
+  })
+  public ResponseEntity<ProblemDetail> register(@Valid @RequestBody RegisterRequest request) {
+    useCases.register(request);
+    return ResponseEntity.status(HttpStatus.CREATED).build();
+  }
+
+  // ---------- JWT endpoints ----------
+
+  @GetMapping("/auth/me")
+  @Operation(summary = "Huidige user + huishoudens + rollen")
+  @SecurityRequirement(name = "bearerAuth")
+  @ApiResponses({
+    @ApiResponse(responseCode = "200", description = "OK"),
+    @ApiResponse(responseCode = "401", description = "Geen/ongeldig token")
+  })
+  public MeResponse me(@AuthenticationPrincipal Jwt jwt) {
+    return useCases.me(UUID.fromString(jwt.getSubject()));
+  }
+
+  @PostMapping("/api/households")
+  @Operation(summary = "Huishouden aanmaken (maker = OWNER)")
+  @SecurityRequirement(name = "bearerAuth")
+  public ResponseEntity<HouseholdResponse> createHousehold(
+      @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateHouseholdRequest request) {
+    HouseholdResponse response =
+        useCases.createHousehold(UUID.fromString(jwt.getSubject()), request);
+    return ResponseEntity.status(HttpStatus.CREATED).body(response);
+  }
+
+  @GetMapping("/api/households")
+  @Operation(summary = "Huishoudens waar ik lid van ben")
+  @SecurityRequirement(name = "bearerAuth")
+  public List<HouseholdSummary> myHouseholds(@AuthenticationPrincipal Jwt jwt) {
+    return useCases.myHouseholds(UUID.fromString(jwt.getSubject()));
+  }
+
+  @GetMapping("/api/households/{id}")
+  @Operation(summary = "Huishouden-details")
+  @SecurityRequirement(name = "bearerAuth")
+  public HouseholdResponse household(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+    return useCases.household(id, UUID.fromString(jwt.getSubject()));
+  }
+
+  @PostMapping("/api/households/{id}/invites")
+  @Operation(summary = "Uitnodiging versturen (token, TTL 7d)")
+  @SecurityRequirement(name = "bearerAuth")
+  public ResponseEntity<InviteResponse> createInvite(
+      @AuthenticationPrincipal Jwt jwt,
+      @PathVariable UUID id,
+      @Valid @RequestBody CreateInviteRequest request) {
+    InviteResponse response = useCases.createInvite(id, UUID.fromString(jwt.getSubject()), request);
+    return ResponseEntity.status(HttpStatus.CREATED).body(response);
+  }
+
+  @DeleteMapping("/api/households/{id}/members/{userId}")
+  @Operation(summary = "Lid verwijderen (OWNER)")
+  @SecurityRequirement(name = "bearerAuth")
+  public ResponseEntity<Void> removeMember(
+      @AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID userId) {
+    useCases.removeMember(id, UUID.fromString(jwt.getSubject()), userId);
+    return ResponseEntity.noContent().build();
+  }
+
+  @DeleteMapping("/api/households/{id}/members/me")
+  @Operation(summary = "Zelf het huishouden verlaten")
+  @SecurityRequirement(name = "bearerAuth")
+  public ResponseEntity<Void> leave(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+    useCases.leaveHousehold(id, UUID.fromString(jwt.getSubject()));
+    return ResponseEntity.noContent().build();
+  }
+}

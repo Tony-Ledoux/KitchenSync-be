@@ -10,12 +10,13 @@ spring:
             # Fase 1: basis-routes; echte filters (JWT, rate limiting) komen in fase 5.
             # URI = service-hostname (compose-netwerk); lokaal draaien? override via
             # <SERVICE>_BASEURL met volledig http://host:port (compose zet dat).
-            # Het publieke pad is identiek aan het service-pad (geen RewritePath nodig):
-            # gateway /api/auth/** -> auth-service /api/auth/**.
+            # Het pad is identiek aan het service-pad (geen RewritePath nodig).
+            # Auth-model: alles vereist JWT behalve register/login/invite-accept
+            # (geen identificatie bekend) en /internal/** (X-Internal-Secret).
             - id: auth-service
               uri: ${AUTH_SERVICE_BASEURL:http://auth-service:8080}
               predicates:
-                - Path=/public/auth/**,/api/auth/**
+                - Path=/auth/**,/api/auth/**,/api/households/**,/api/invites/**,/api/dependents/**
             - id: inventory-service
               uri: ${INVENTORY_SERVICE_BASEURL:http://inventory-service:8081}
               predicates:
