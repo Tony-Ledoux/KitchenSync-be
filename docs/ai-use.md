@@ -3,8 +3,9 @@
 > Beschrijving van hoe Agentic AI is ingezet tijdens dit project, conform de
 > opdracht-eis "Beschrijving hoe je Agentic AI hebt gebruikt" (mag extern document).
 >
-> **Laatste update:** fase 2 (auth-service) afgerond — zie §9 voor de
-> slice-afbakening, de rood/groen-werkwijze en de lessen uit deze fase.
+> **Laatste update:** fase 2 (auth-service) volledig afgerond — incl. login +
+> huishouden-selectie, token-tweeluik (§4.1.1) en de auth-household-check-cache
+> (laag 3). Zie §9 voor slices, de rood/groen-werkwijze en de lessen.
 
 ---
 
@@ -135,10 +136,15 @@ Elke slice was één afsluitbare eenheid met een commit.
 | 2b | Invite-domein + persistentie + `InviteMailer`-port | `500ea52` | 11 |
 | 2c | Invite-lijst, revoke, accept-flow | `77c6bb8` | 9 |
 | 2d | Dependents CRUD | `0a25175` | 10 |
-| 2e | Member-preferences GET/PUT | *(deze commit)* | 6 |
+| 2e | Member-preferences GET/PUT | `84ee4aa` | 6 |
+| 2f | Login + huishouden-selectie (409 + lijst) | `a825b7e` | 7 |
+| 2f' | Token-tweeluik (access 15m + refresh 30d, rotatie, logout, sweep) | `a825b7e` | 11 |
+| 2g | Auth-household-check-cache (Caffeine, laag 3) | `3e9369d` | 8 |
+| — | ArchUnit ArchitectureTest (eerlijke gap gedicht) | `88eec9c` | 3 |
+| — | Readiness-aggregaat per module + mediaan | `6fdd2b3` | — |
 
-**Totaal: 44 tests groen** in `mvn verify` (domein + ArchUnit + Testcontainers
-PostgreSQL + OpenAPI-snapshot).
+**Totaal: 76 tests groen** in `mvn verify` (domein + ArchUnit + Testcontainers
+PostgreSQL + cache spy-tests + OpenAPI-snapshot).
 
 ### 9.1 Rood/groen in de praktijk
 
@@ -190,19 +196,28 @@ twee *andere* oorzaken van 401's (zie §9.2) — de agent had die niet als
   onderbrak de gebruiker het fasewerk met een infrastructurele zorg. De agent
   stopte daarvoor even en leverde aparte commits — infrastructurele wijzigingen
   hoorden niet vermengd met feature-slices te worden.
+- **Readiness per subfolder** ("de agent readyness moet per subfolder gebeuren.
+  De root moet een aggregaat van alle uitkomsten zijn; score is de mediaan"):
+  de bestaande gate mat de root als één project. De agent bouwde
+  `tools/readiness/aggregate.mjs` (per module evalueren → mediaan-aggregaat),
+  een aparte workflow en documentatie — weer een infrastructurele wijziging,
+  apart gecommit van de feature-slices.
+- **Bootstrap-gat (chicken-and-egg)**: tijdens de e2e-verificatie bleek een
+  verse user *geen* token te krijgen en dus ook geen huishouden aan te kunnen
+  maken. De agent onderbrak de verificatie, benoemde het gat expliciet en
+  liet de gebruiker kiezen (token zonder hh-claim vs. open hh-endpoint vs.
+  seed-hh). Dit is voorbeeld van "niet doorzetten tot het groen is": een
+  fundamenteel ontwerpgat hoort bij de gebruiker te worden voorgelegd, niet
+  stilzwijgend opgelost.
 
 ### 9.4 Wat de agent nog niet gedaan heeft (eerlijk)
 
-- **Slice 2f (login household-selectie), 2f' (token-tweeluik) en 2g
-  (auth-household-check-cache, laag 3) zijn nog open.** De spec beschrijft ze
-  al (§4.1.1), de code niet.
-- **`docs/ubiquitous-language.md` bestaat nog niet** (AGENTS.md §9 zegt "fase 2")
-  — dit is een open belofte uit fase 1.
 - **Invite-mail is een logging-stub** (`LoggingInviteMailer`); de echte mail +
   QR komt in fase 5 via notification-service. Bewust, en in de code gemeld.
-- **De Docker-images van fase 2 zijn niet als stack geverifieerd** — alleen de
-  auth-service standalone-compose is gelopen (`{"status":"UP"}`); de volledige
-  compose met de nieuwe Flyway-migratie nog niet.
+- **De readiness-mediaan is nog Level 1 (17%)** — de L3+-doelgate is fase 6;
+  de resterende gaps (pre-commit-hooks, coverage, E2E, dead-code, license)
+  staan in `docs/readiness/README.md` en de per-module-JSON.
+- **De rule-based menu-engine en LLM-fallback zijn nog niet gebouwd** (fase 5).
 
 ---
 
@@ -214,7 +229,10 @@ De repo is ingericht zodat **elke AI-agent** (deze of een andere) er effectief m
 - Per-module README: responsibility, poort, dependencies, testcommando's.
 - `CONTRIBUTING.md` + `.editorconfig` + Spotless (formatter) → consistente stijl.
 - ArchUnit-tests → machine-afdwingbare architectuur (niet alleen conventie).
-- CI-gate `@kodus/agent-readiness --ci --min-level 3` → de agent bewaakt zijn eigen werkomgeving.
+- **Readiness-meting**: per subfolder evalueren met `@kodus/agent-readiness`;
+  de root is een aggregaat met **mediaan** als score (gebruikersbeslissing).
+  Script: `tools/readiness/aggregate.mjs` → `docs/readiness/`; workflow:
+  `.github/workflows/readiness.yml` (informational; L3+-gate fase 6).
 
 ---
 
@@ -236,9 +254,13 @@ De `LlmClient` is een **port** in de application-laag; de rule-based engine is d
 - De LLM-uitvoer (weekmenu-selectie) kan van run tot run verschillen; de rule-based engine is de reproduceerbare bron van waarheid.
 - Gegenereerde code is altijd gecommit na menselijke review; agents zijn versnellers, geen autoren van verantwoordelijkheid.
 - De AI-fallback is niet "AI-achtiger" dan rules — bewust gekozen: voorspelbaarheid wint van magie in dit domein.
-- **Agent-readiness is momenteel Level 1 (37%)** — het doel (L3+) wordt in fase 6 gehaald; de resterende gaps staan in §7.3.
-- **Fase 1 code was scaffold-kwaliteit**: de smoke-tests bewijzen dat de stack start, niet dat het gedrag klopt. Dat komt per fase (Testcontainers + domein-tests).
-- **Fase 2 is deels**: auth-service heeft nu werkende users/households/rollen, invites (incl. accept-flow), dependents en preferences — 44 tests groen. **Login-household-selectie, het token-tweeluik (§4.1.1) en de auth-check-cache (laag 3) zijn nog open**; de spec staat vooruit op het ontwerp.
-- **`docs/ubiquitous-language.md` ontbreekt** — belofte uit fase 1 (AGENTS.md §9), nog niet ingelost.
-- **Invite-mail is een dev-stub** (logging); mail + QR komt in fase 5 via notification-service.
-- **De volledige compose-stack is met de fase-2-migratie nog niet gelopen** — alleen auth-service standalone is geverifieerd.
+- **Agent-readiness is momenteel Level 1 (mediaan 17% over 7 modules)** — het
+  doel (L3+) wordt in fase 6 gehaald; de resterende gaps staan in
+  `docs/readiness/README.md` + §7.3. De meting zelf is een aggregaat: per
+  subfolder evalueren, root = mediaan (gebruikersbeslissing).
+- **Fase 2 is afgerond**: users/households/rollen, invites (incl. accept-flow),
+  dependents, preferences, login met hh-selectie, token-tweeluik (§4.1.1:
+  access 15m + refresh 30d met rotatie) en de auth-check-cache (laag 3) —
+  76 tests groen; de volledige compose-stack draait met Flyway V1+V2.
+- **Invite-mail is een dev-stub** (logging); mail + QR komt in fase 5 via
+  notification-service.

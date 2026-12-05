@@ -130,13 +130,19 @@ node tools/seed-generator/generate.mjs
 16. **Stale compile na spotless/edit**: een `java.lang.Error: Unresolved compilation problem` in een 500/401-spoor is vaak een verouderde class, niet een autorisatie-bug. Eerste refuge: `clean test`. (Ook: spotless verwijdert "unused" imports — een later toegevoegde regel die `Instant` opnieuw gebruikt faalt dan op compile.)
 17. **`@Convert` werkt alleen op het échte veldtype**: een `AttributeConverter<List<String>, String` op een `String`-veld is een passthrough. Entity-veld moet `List<String>` zijn.
 18. **Surefire-argLine overschrijft losse `-D`-properties niet voor profile-flags**: een Maven-profile die een system property doorzet, moet dat via surefire `<systemPropertyVariables>` doen — niet via `<properties>`.
+19. **`@kodus/agent-readiness` hangt zonder `--no-web`**: de CLI start een web-dashboard en blokkeert (ook in `--format json`-scripts; CI-commands sterven op een timeout). Altijd `--no-web` meegeven in scripts/workflows.
+20. **Node-scripts met `#`-header commentaren parseren niet** (ESM): `# Agent-readiness …` op regel 1 = `SyntaxError: Invalid or unexpected token`. Gebruik `//`. Bijkomend: verzonken niet-ASCII (…, —, §, ') in `.mjs`-bestanden gaf dezelfde cryptische fout — houd tool-scripts ASCII-only of controleer met `node --check`.
+21. **Mockito: `spy()` mag niet op een mock** ("Please don't pass mock here"): spy een échte instantie of tel simpelweg de calls op de mock zelf (`verify(mock, times(n))`) — voor cache-bewijs is dat identiek.
+22. **Gateway-route-predicates moeten spec-paden dírect dekken**: `/invites/accept` (spec §4.1) viel buiten `/api/invites/**` — de open poort was dus onbereikbaar via de gateway. Nieuwe endpoints: predicate ↔ controller-pad letterlijk vergelijken.
+23. **JAVA_HOME kan op JDK 17 staan terwijl het project JDK 21 vereist**: de wrapper faalt dan met "JAVA_HOME is set to an invalid directory" of compile-errors. Zet per shell: `$env:JAVA_HOME="C:\Program Files\Eclipse Adoptium\jdk-21…"`.
+24. **Expiry-tests checken op het verkeerde moment**: `isUsableAt(issueMoment)` is true ook al is het token intussen verlopen — assert tegen `Instant.now()`, niet tegen het issue-moment.
 
 ## 9. Waar staat wat?
 
 | Vraag | Antwoord in |
 |---|---|
 | Gedrag, API-contracten, datamodellen, seeds | `docs/kitchen-sync-spec.md` |
-| Domeintermen (ubiquitous language) | `docs/ubiquitous-language.md` (nog te schrijven, fase 2) |
+| Domeintermen (ubiquitous language) | `docs/ubiquitous-language.md` |
 | AI-gebruik in dit project | `docs/ai-use.md` — **verplicht bij te werken na elke fase** (§5.6) |
 | Databronnen + licenties | `docs/seed-attribution.md` (fase 1/3) |
 | Per-module verantwoordelijkheid | `README.md` per module |
