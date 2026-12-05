@@ -1,0 +1,41 @@
+# recipe-service — standalone compose voor lokale service-tests (fase 4+).
+# Gebruik: docker compose up --build   (binnen deze module-map)
+#
+# ⚠ Poort 8082 is hetzelfde als in de root-compose: draai NIET tegelijk de
+#   volledige stack (AGENTS.md §8.10).
+name: kitchensync-recipe
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-devonly-not-for-prod}
+    ports:
+      - "3306:3306"
+    volumes:
+      - recipe_mysql_data:/var/lib/mysql
+      - ../tools/db-init/mysql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-devonly-not-for-prod}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  recipe-service:
+    build:
+      context: ..
+      dockerfile: recipe-service/Dockerfile
+    image: kitchensync/recipe-service:0.0.1
+    ports:
+      - "8082:8082"
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_USER: ${MYSQL_USER:-kitchensync}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-devonly-not-for-prod}
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+volumes:
+  recipe_mysql_data:

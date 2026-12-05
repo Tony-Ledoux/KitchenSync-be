@@ -1,0 +1,42 @@
+# shopping-list-service — standalone compose voor lokale service-tests (fase 5+).
+# Gebruik: docker compose up --build   (binnen deze module-map)
+#
+# ⚠ Poort 8085 is hetzelfde als in de root-compose: draai NIET tegelijk de
+#   volledige stack (AGENTS.md §8.10).
+name: kitchensync-shopping
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-kitchensync}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devonly-not-for-prod}
+    ports:
+      - "5432:5432"
+    volumes:
+      - shopping_postgres_data:/var/lib/postgresql
+      - ../tools/db-init/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kitchensync}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  shopping-list-service:
+    build:
+      context: ..
+      dockerfile: shopping-list-service/Dockerfile
+    image: kitchensync/shopping-list-service:0.0.1
+    ports:
+      - "8085:8085"
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER:-kitchensync}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devonly-not-for-prod}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  shopping_postgres_data:

@@ -1,0 +1,33 @@
+# notification-service — standalone compose voor lokale service-tests (fase 5+).
+# Gebruik: docker compose up --build   (binnen deze module-map)
+#
+# ⚠ Poort 8086 is hetzelfde als in de root-compose: draai NIET tegelijk de
+#   volledige stack (AGENTS.md §8.10).
+# Mailpit-UI: http://localhost:8025 (vangt alle uitgaande mail af — dev-only).
+name: kitchensync-notification
+
+services:
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "8025:8025" # web UI
+      - "1025:1025" # SMTP
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  notification-service:
+    build:
+      context: ..
+      dockerfile: notification-service/Dockerfile
+    image: kitchensync/notification-service:0.0.1
+    ports:
+      - "8086:8086"
+    environment:
+      MAIL_HOST: mailpit
+      MAIL_PORT: "1025"
+    depends_on:
+      mailpit:
+        condition: service_started

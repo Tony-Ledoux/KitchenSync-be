@@ -1,0 +1,45 @@
+# auth-service — standalone compose voor lokale service-tests (fase 2+).
+# Gebruik: docker compose up --build   (binnen deze module-map)
+#
+# ⚠ Poort 8080 is hetzelfde als in de root-compose: draai NIET tegelijk de
+#   volledige stack (AGENTS.md §8.10 — health-checks "groen" op de verkeerde app).
+# Eigen compose-project + volume, zodat een eerdere stack-start niet meeveruilt.
+name: kitchensync-auth
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-kitchensync}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devonly-not-for-prod}
+    ports:
+      - "5432:5432"
+    volumes:
+      - auth_postgres_data:/var/lib/postgresql
+      - ../tools/db-init/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kitchensync}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  auth-service:
+    build:
+      context: ..
+      dockerfile: auth-service/Dockerfile
+    image: kitchensync/auth-service:0.0.1
+    ports:
+      - "8080:8080"
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER:-kitchensync}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devonly-not-for-prod}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@kitchensync.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change-me}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  auth_postgres_data:

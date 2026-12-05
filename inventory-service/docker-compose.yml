@@ -1,0 +1,36 @@
+# inventory-service — standalone compose voor lokale service-tests (fase 3+).
+# Gebruik: docker compose up --build   (binnen deze module-map)
+#
+# ⚠ Poort 8081 is hetzelfde als in de root-compose: draai NIET tegelijk de
+#   volledige stack (AGENTS.md §8.10).
+name: kitchensync-inventory
+
+services:
+  mongo:
+    image: mongo:8.0
+    ports:
+      - "27017:27017"
+    volumes:
+      - inventory_mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  inventory-service:
+    build:
+      context: ..
+      dockerfile: inventory-service/Dockerfile
+    image: kitchensync/inventory-service:0.0.1
+    ports:
+      - "8081:8081"
+    environment:
+      MONGO_HOST: mongo
+      MONGO_PORT: "27017"
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  inventory_mongo_data:
