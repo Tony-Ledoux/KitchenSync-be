@@ -93,8 +93,11 @@ public class AuthUseCases {
                 passwordEncoder.encode(request.password()),
                 request.displayName(),
                 GlobalRole.USER));
-    // Nieuwe user heeft nog geen huishouden: login zonder tokens (admin/seed-admin idem).
-    return noHouseholdLogin(user);
+    // Bootstrap: verse user heeft nog geen huishouden maar krijgt wél een token
+    // (zonder hh-claim) zodat die zijn eerste huishouden kan aanmaken.
+    JwtTokenIssuer.Token token = jwtIssuer.issueWithoutHousehold(user);
+    return new LoginResponse(
+        token.value(), "Bearer", null, null, null, null, user.globalRole().name());
   }
 
   /**
@@ -116,7 +119,11 @@ public class AuthUseCases {
     }
     List<Membership> mine = memberships.findByUserId(user.id());
     if (mine.isEmpty()) {
-      return noHouseholdLogin(user);
+      // User zonder huishouden (admin/seed-admin/verse registratie): token zonder hh-claim —
+      // de bootstrap-flow laat die gebruiker zijn eerste huishouden aanmaken.
+      JwtTokenIssuer.Token token = jwtIssuer.issueWithoutHousehold(user);
+      return new LoginResponse(
+          token.value(), "Bearer", null, null, null, null, user.globalRole().name());
     }
     Membership membership = selectMembership(mine, request.householdId());
     return issueTokens(user, membership);
@@ -163,10 +170,6 @@ public class AuthUseCases {
         household.id(),
         household.name(),
         membership.role().name());
-  }
-
-  private static LoginResponse noHouseholdLogin(User user) {
-    return new LoginResponse(null, "Bearer", null, null, null, null, user.globalRole().name());
   }
 
   /**

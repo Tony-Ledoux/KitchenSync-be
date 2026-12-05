@@ -75,6 +75,32 @@ public class JwtTokenIssuer {
     return new Token(header + "." + payload + "." + signature, exp);
   }
 
+  /**
+   * Token voor een user zonder huishouden (verse registratie, admin/seed-admin): hh/hhRole-claims
+   * ontbreken. Toereikbaar om een eerste huishouden aan te maken (POST /api/households) — de
+   * bootstrap-flow (geen chicken-and-egg).
+   */
+  public Token issueWithoutHousehold(User user) {
+    Instant now = Instant.now();
+    Instant exp = now.plus(accessTtl);
+    String header = base64Url("{\"alg\":\"" + ALG + "\",\"typ\":\"JWT\"}");
+    String payload =
+        base64Url(
+            "{\"sub\":\""
+                + user.id()
+                + "\",\"email\":\""
+                + user.email()
+                + "\",\"role\":\""
+                + user.globalRole().name()
+                + "\",\"iat\":"
+                + now.getEpochSecond()
+                + ",\"exp\":"
+                + exp.getEpochSecond()
+                + "}");
+    String signature = sign(header + "." + payload);
+    return new Token(header + "." + payload + "." + signature, exp);
+  }
+
   public RSAPublicKey publicKey() {
     return publicKey;
   }

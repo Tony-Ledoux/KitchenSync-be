@@ -200,10 +200,13 @@ class LoginFlowTest {
   }
 
   @Test
-  void userWithoutHouseholdLogsInWithoutToken() {
+  void userWithoutHouseholdGetsTokenWithoutHouseholdClaim() {
+    // Bootstrap-flow: verse user logt in met een token (geen hh-claim) zodat die
+    // zijn eerste huishouden kan aanmaken — POST /api/households vereist JWT.
     LoginResponse response = login(new LoginRequest(emailOf(userId), "welkom08!", null));
 
-    assertThat(response.accessToken()).isNull();
+    assertThat(response.accessToken()).isNotBlank();
+    assertThat(response.refreshToken()).isNull();
     assertThat(response.householdId()).isNull();
     assertThat(response.role()).isEqualTo(GlobalRole.USER.name());
   }

@@ -28,7 +28,7 @@ public class CachedHouseholdCheckAdapter implements MembershipRepository {
 
   public CachedHouseholdCheckAdapter(
       @Qualifier("springDataMembershipRepository") MembershipRepository delegate,
-      @Value("${CACHE_TTL_SECONDS:300}") long ttlSeconds) {
+      @Value("${auth.cache.household-check-ttl-seconds:300}") long ttlSeconds) {
     this.delegate = delegate;
     this.cache =
         Caffeine.newBuilder()

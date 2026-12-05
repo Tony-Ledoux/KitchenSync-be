@@ -14,8 +14,11 @@ server:
   port: 8080
 
 # Caching (spec §5.4): auth-household-check-cache (laag 3), Caffeine in-process.
-# TTL 300s default; per-laag in-/uitschakelbaar. NOOIT in het domein cachen.
-CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS:300}
+# Default TTL 300s. De env-var CACHE_TTL_SECONDS wint van deze default
+# (relaxed binding); NOOIT in het domein cachen.
+auth:
+  cache:
+    household-check-ttl-seconds: ${CACHE_TTL_SECONDS:300}
 
 management:
   endpoints:
