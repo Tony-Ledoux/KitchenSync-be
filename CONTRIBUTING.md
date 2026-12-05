@@ -14,6 +14,7 @@ Dit project is een schoolopdracht met een strak afgebakend ontwerp. Voor wijzigu
 2. **Architectuurwijzigingen**: eerst de spec aanpassen (versinghogen in de header + beslissingslog §10), dan code. De spec is leidend.
 3. **Testen**: `.\mvnw.cmd verify` moet groen zijn vóór elke commit. Nieuw gedrag = nieuwe tests (domein + integratie, spec §6). "Later testen" is niet toegestaan.
 4. **Formatteren**: `.\mvnw.cmd spotless:apply` voor de commit.
+5. **Fase-afsluiting** (agents en mensen): `docs/ai-use.md` verplicht bijwerken vóór de fase-commit + AGENTS.md §10-checklist. Zie [`AGENTS.md`](AGENTS.md) §5.6 — de gebruiker hoeft dit niet te herinneren.
 
 ## Vaste keuzes (niet zomaar herzien)
 

@@ -63,6 +63,11 @@ com.kitchensync.<context>.
 3. **Eén fase = één afsluitbaar resultaat**: service bouwt, test groen, docker-image draait.
 4. **Na elke fase**: `mvn verify` (tests + ArchUnit + spotless:check) vóór commit; review van de diff.
 5. **Geen blinde trust op eigen output**: new dependencies worden niet stilzwijgend toegevoegd (motivering in commit-boodschap); Lombok/Boot/Gateway-versions volgen de BOM.
+6. **VERPLICHT — werk `docs/ai-use.md` bij vóór de fase-commit** (geen uitzonderingen, de gebruiker hoeft dit niet te herinneren):
+   - Voeg een sectie toe/aanpassen voor de afgeronde fase: wat de agent deed, welke valkuilen/leses opdeden (→ook AGENTS.md §8 aanvullen), welke keuzes de gebruiker stuurde.
+   - Werk §6 (eerlijke beperkingen) bij als de status wijzigt (bijv. readiness-score, "nog open"-items).
+   - De commit-boodschap van de fase bevat beide: code + ai-use-update.
+   - Reden: dit project is een schoolopdracht waarbij "beschrijving agentic AI-gebruik" een afleverbareis is; het document moet live meegroeiën, niet achteraf reconstruction.
 
 ## 6. Conventies
 
@@ -120,6 +125,17 @@ node tools/seed-generator/generate.mjs
 |---|---|
 | Gedrag, API-contracten, datamodellen, seeds | `docs/kitchen-sync-spec.md` |
 | Domeintermen (ubiquitous language) | `docs/ubiquitous-language.md` (nog te schrijven, fase 2) |
-| AI-gebruik in dit project | `docs/ai-use.md` |
+| AI-gebruik in dit project | `docs/ai-use.md` — **verplicht bij te werken na elke fase** (§5.6) |
 | Databronnen + licenties | `docs/seed-attribution.md` (fase 1/3) |
 | Per-module verantwoordelijkheid | `README.md` per module |
+
+## 10. Fase-afsluiting (checklist — niet overslaan)
+
+Voor je een fase als "afgerond" meldt:
+
+1. `mvn verify` groen (tests + ArchUnit + spotless)
+2. Docker-images bouwen + compose-stack draait (ind van toepassing)
+3. **`docs/ai-use.md` bijgewerkt** (§5.6): fase-sectie + eventueel §6-beperkingen
+4. **AGENTS.md §8** aangevuld met nieuwe valkuilen/leses
+5. Diff gecommit (code + ai-use + eventueel AGENTS.md in één commit)
+6. Kort rapporteren wat er state is + wat de volgende fase is
