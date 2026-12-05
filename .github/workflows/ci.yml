@@ -11,7 +11,7 @@ jobs:
   build-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -35,7 +35,7 @@ jobs:
     # Voorkomt dat een kapotte docker-compose.yml pas opmerkt wordt bij opstarten.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Validate root compose
         run: docker compose -f docker-compose.yml config --quiet
@@ -59,7 +59,7 @@ jobs:
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Agent readiness check
         run: npx --yes @kodus/agent-readiness --ci --min-level 1
@@ -82,7 +82,7 @@ jobs:
           - shopping-list-service
           - notification-service
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # GHCR-eisen: repository-naam moet lowercase zijn; de owner loweren we hier.
       - name: Compute image name
