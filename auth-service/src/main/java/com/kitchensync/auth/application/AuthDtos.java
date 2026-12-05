@@ -103,4 +103,20 @@ public final class AuthDtos {
       List<String> preferences,
       String notes,
       UUID managedByUserId) {}
+
+  // ---------- member-preferences (fase 2e) ----------
+
+  /** PUT /api/households/{id}/preferences — eigen profiel upserten. */
+  public record UpsertMemberPreferencesRequest(
+      List<@NotBlank String> allergens,
+      List<@NotBlank String> preferences,
+      List<@NotBlank String> dislikes) {}
+
+  @Schema(description = "Eigen dieetprofiel van een lid binnen het huishouden")
+  public record MemberPreferencesResponse(
+      UUID userId,
+      UUID householdId,
+      List<String> allergens,
+      List<String> preferences,
+      List<String> dislikes) {}
 }

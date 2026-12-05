@@ -6,6 +6,55 @@ tags:
 - name: "Auth & Households"
   description: "Registratie, login, huishoudens, uitnodigingen, leden"
 paths:
+  /api/households/{id}/preferences:
+    get:
+      tags:
+      - "Auth & Households"
+      summary: "Eigen dieetprofiel (allergenen/preferenties/dislikes)"
+      operationId: "myPreferences"
+      parameters:
+      - name: "id"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemberPreferencesResponse"
+      security:
+      - bearerAuth: []
+    put:
+      tags:
+      - "Auth & Households"
+      summary: "Eigen dieetprofiel aanmaken of overschrijven"
+      operationId: "upsertMyPreferences"
+      parameters:
+      - name: "id"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpsertMemberPreferencesRequest"
+        required: true
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemberPreferencesResponse"
+      security:
+      - bearerAuth: []
   /api/households/{id}/dependents/{dependentId}:
     put:
       tags:
@@ -401,6 +450,46 @@ paths:
       - bearerAuth: []
 components:
   schemas:
+    UpsertMemberPreferencesRequest:
+      type: "object"
+      properties:
+        allergens:
+          type: "array"
+          items:
+            type: "string"
+            minLength: 1
+        preferences:
+          type: "array"
+          items:
+            type: "string"
+            minLength: 1
+        dislikes:
+          type: "array"
+          items:
+            type: "string"
+            minLength: 1
+    MemberPreferencesResponse:
+      type: "object"
+      description: "Eigen dieetprofiel van een lid binnen het huishouden"
+      properties:
+        userId:
+          type: "string"
+          format: "uuid"
+        householdId:
+          type: "string"
+          format: "uuid"
+        allergens:
+          type: "array"
+          items:
+            type: "string"
+        preferences:
+          type: "array"
+          items:
+            type: "string"
+        dislikes:
+          type: "array"
+          items:
+            type: "string"
     UpdateDependentRequest:
       type: "object"
       properties:

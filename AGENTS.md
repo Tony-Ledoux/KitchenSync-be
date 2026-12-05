@@ -124,6 +124,12 @@ node tools/seed-generator/generate.mjs
 10. **Poort-conflict met vergeten compose-containers**: health-checks "groen" op de verkeerde app (404's op nieuwe endpoints). Controleer met `Get-NetTCPConnection -LocalPort <port>` wélk proces luistert.
 11. **Mockito op JDK 21+**: de inline-mock-maker mag niet meer zelf attachen (deprecation-warning, straks fout). Fix zit in de parent POM: `maven-dependency-plugin:properties` + surefire `-javaagent:${org.mockito:mockito-core:jar}`.
 12. **PowerShell + HTTP-downloads**: `Invoke-WebRequest .Content` is een `byte[]` — opslaan via `[IO.File]::WriteAllBytes`; `Out-File -Encoding utf8NoBOM` bestaat niet in PS 5.1 en een string-write schrijft getallen-reeksen.
+13. **Boot 4: Flyway-autoconfiguration zit in `spring-boot-flyway`**, niet in `flyway-core` — alleen `flyway-core` toevoegen doet *stil niets* (geen migratie, geen fout). Plus: Flyway 10+ splitst DB-support in aparte modules (`flyway-database-postgresql`).
+14. **Boot 4 RestTestClient-API is smaller dan MockMvc-gevoel**: geen `expectBodyList(Class)` (gebruik `expectBody(ParameterizedTypeReference)`) en geen `isConflict()` (gebruik `isEqualTo(HttpStatus.CONFLICT)`). De jar met de interface zit in `spring-test` — `javap` is de snelle bron van waarheid.
+15. **RestTestClient stuurt de Authorization-header ongewijzigd**: zelf `"Bearer " + token` zetten; een kaal token geeft een still 401 ("did not find bearer token" in de security-DEBUG-log — de wiretap toont de header zónder prefix).
+16. **Stale compile na spotless/edit**: een `java.lang.Error: Unresolved compilation problem` in een 500/401-spoor is vaak een verouderde class, niet een autorisatie-bug. Eerste refuge: `clean test`. (Ook: spotless verwijdert "unused" imports — een later toegevoegde regel die `Instant` opnieuw gebruikt faalt dan op compile.)
+17. **`@Convert` werkt alleen op het échte veldtype**: een `AttributeConverter<List<String>, String` op een `String`-veld is een passthrough. Entity-veld moet `List<String>` zijn.
+18. **Surefire-argLine overschrijft losse `-D`-properties niet voor profile-flags**: een Maven-profile die een system property doorzet, moet dat via surefire `<systemPropertyVariables>` doen — niet via `<properties>`.
 
 ## 9. Waar staat wat?
 

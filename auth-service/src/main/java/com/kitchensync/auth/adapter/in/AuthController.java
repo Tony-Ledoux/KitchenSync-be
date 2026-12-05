@@ -10,8 +10,10 @@ import com.kitchensync.auth.application.AuthDtos.HouseholdSummary;
 import com.kitchensync.auth.application.AuthDtos.InviteResponse;
 import com.kitchensync.auth.application.AuthDtos.LoginResponse;
 import com.kitchensync.auth.application.AuthDtos.MeResponse;
+import com.kitchensync.auth.application.AuthDtos.MemberPreferencesResponse;
 import com.kitchensync.auth.application.AuthDtos.RegisterRequest;
 import com.kitchensync.auth.application.AuthDtos.UpdateDependentRequest;
+import com.kitchensync.auth.application.AuthDtos.UpsertMemberPreferencesRequest;
 import com.kitchensync.auth.application.AuthUseCases;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -204,5 +206,25 @@ public class AuthController {
       @AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID dependentId) {
     useCases.deleteDependent(id, dependentId, UUID.fromString(jwt.getSubject()));
     return ResponseEntity.noContent().build();
+  }
+
+  // ---------- member-preferences (fase 2e) ----------
+
+  @GetMapping("/api/households/{id}/preferences")
+  @Operation(summary = "Eigen dieetprofiel (allergenen/preferenties/dislikes)")
+  @SecurityRequirement(name = "bearerAuth")
+  public MemberPreferencesResponse myPreferences(
+      @AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+    return useCases.myPreferences(id, UUID.fromString(jwt.getSubject()));
+  }
+
+  @PutMapping("/api/households/{id}/preferences")
+  @Operation(summary = "Eigen dieetprofiel aanmaken of overschrijven")
+  @SecurityRequirement(name = "bearerAuth")
+  public MemberPreferencesResponse upsertMyPreferences(
+      @AuthenticationPrincipal Jwt jwt,
+      @PathVariable UUID id,
+      @Valid @RequestBody UpsertMemberPreferencesRequest request) {
+    return useCases.upsertMyPreferences(id, UUID.fromString(jwt.getSubject()), request);
   }
 }

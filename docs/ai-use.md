@@ -3,8 +3,8 @@
 > Beschrijving van hoe Agentic AI is ingezet tijdens dit project, conform de
 > opdracht-eis "Beschrijving hoe je Agentic AI hebt gebruikt" (mag extern document).
 >
-> **Laatste update:** fase 1 (scaffold) afgerond — zie §7 voor de eerste
-> geïmplementeerde fase met alle lessen die de agent hier opdeed.
+> **Laatste update:** fase 2 (auth-service) afgerond — zie §9 voor de
+> slice-afbakening, de rood/groen-werkwijze en de lessen uit deze fase.
 
 ---
 
@@ -123,6 +123,89 @@ De gebruiker wilde vóór de start van fase 2 eerst nadenken over de OpenAPI-spe
 
 ---
 
+## 9. Fase 2 — auth-service: slices, rood/groen en lessen
+
+Fase 2 is bewust in **kleine slices** opgebroken (de gebruiker stuurde aan:
+"Breek dit op in kleinere stukken, schrijf testen eerst rood/groen principe").
+Elke slice was één afsluitbare eenheid met een commit.
+
+| Slice | Leverbaar | Commit | Tests |
+|---|---|---|---|
+| 2a | Flyway + V1-schema (alle 6 tabellen §3.2) | `a14d5f4` | 3 |
+| 2b | Invite-domein + persistentie + `InviteMailer`-port | `500ea52` | 11 |
+| 2c | Invite-lijst, revoke, accept-flow | `77c6bb8` | 9 |
+| 2d | Dependents CRUD | `0a25175` | 10 |
+| 2e | Member-preferences GET/PUT | *(deze commit)* | 6 |
+
+**Totaal: 44 tests groen** in `mvn verify` (domein + ArchUnit + Testcontainers
+PostgreSQL + OpenAPI-snapshot).
+
+### 9.1 Rood/groen in de praktijk
+
+De agent schreef per slice eerst de falende test en liep die expliciet rood:
+
+- 2b: `InviteTest` faalde op *compile* ("cannot find symbol: class Invite") —
+  het zwakste maar duidelijkste rode signaal.
+- 2c: `InviteFlowTest` (9 HTTP-tests) faalde op 401/404/405 — de endpoints
+  bestonden nog niet. Dit is het waardevolste rode: het bewijst dat de test
+  het gedrag *peilt* en niet merely de implementatie beschrijft.
+- 2d/2e: zelfde patroon (compile-rood → domein → adapter → use-case → endpoint).
+
+Eén les: rood is niet altijd één kleur. Bij 2c waren er na de eerste fix nog
+twee *andere* oorzaken van 401's (zie §9.2) — de agent had die niet als
+"de test is fout" mogen afdoen.
+
+### 9.2 Valkuilen die de agent in fase 2 opdeed (→ AGENTS.md §8.13-§8.18)
+
+1. **Flyway-autoconfiguration in `spring-boot-flyway`** — `flyway-core` alleen
+   doet stil niets: geen migratie, geen fout, alleen een Hibernate-validation-
+   failure erna. Dit kostte een volledige testcyclus om te diagnosticeren.
+2. **Boot 4 RestTestClient is smaller** dan MockMvc-gevoel: geen
+   `expectBodyList(Class)`, geen `isConflict()`. De agent had dit niet uit
+   het hoofd gemoeten raden; `javap` op de `spring-test`-jar was de snelle
+   bron van waarheid (en hoort bij "geen blinde trust op eigen output").
+3. **Authorization-header requires "Bearer "-prefix** — een kaal token geeft
+   een *stille* 401. De wiretap (`> Authorization: [eyJhbGci...]`) was de clue;
+   de security-DEBUG-log ("did not find bearer token") was de tweede.
+4. **Stale compile** gaf `java.lang.Error: Unresolved compilation problem` in
+   een 500-spoor — dat zag eruit als een autorisatieprobleem en was het niet.
+   `clean test` was de refuge. Bijkomend: spotless verwijdert "unused" imports,
+   waarna een later toegevoegde regel die `Instant` opnieuw gebruikt faalt.
+5. **`@Convert` op een `String`-veld is een passthrough** — het veld moet al
+   `List<String>` zijn wil de JSON-list-converter werken.
+6. **Surefire-argLine vs. Maven-profile-properties**: een profile die
+   `openapi.generate=true` doorzet, moet dat via
+   `<systemPropertyVariables>` doen.
+
+### 9.3 Bijzoning: de gebruiker stuurde twee keer bij
+
+- **Refresh-tokens** ("ik mis precies nog refreshtokens … korte TTL +
+  revokable refresh-token met langere TTL"): dit was *niet* in de spec en de
+  agent had het niet ontworpen. De agent legde het ontwerp vast vóórdat er code
+  kwam (spec §4.1.1 token-tweeluik + §10 beslissingslog), met de gebruiker die
+  TTL/rotatie koos via de question-tool. Dit is het beste voorbeeld van de
+  feedback-lus uit §2: een observatie van de gebruiker werd een gemeten,
+  getest ontwerp in plaats van "ja, toevoegen".
+- **Per-service compose** + **GHCR** + **workflows afmaken**: drie keer
+  onderbrak de gebruiker het fasewerk met een infrastructurele zorg. De agent
+  stopte daarvoor even en leverde aparte commits — infrastructurele wijzigingen
+  hoorden niet vermengd met feature-slices te worden.
+
+### 9.4 Wat de agent nog niet gedaan heeft (eerlijk)
+
+- **Slice 2f (login household-selectie), 2f' (token-tweeluik) en 2g
+  (auth-household-check-cache, laag 3) zijn nog open.** De spec beschrijft ze
+  al (§4.1.1), de code niet.
+- **`docs/ubiquitous-language.md` bestaat nog niet** (AGENTS.md §9 zegt "fase 2")
+  — dit is een open belofte uit fase 1.
+- **Invite-mail is een logging-stub** (`LoggingInviteMailer`); de echte mail +
+  QR komt in fase 5 via notification-service. Bewust, en in de code gemeld.
+- **De Docker-images van fase 2 zijn niet als stack geverifieerd** — alleen de
+  auth-service standalone-compose is gelopen (`{"status":"UP"}`); de volledige
+  compose met de nieuwe Flyway-migratie nog niet.
+
+---
+
 ## 4. Kwaliteitsgarde (agent readiness)
 
 De repo is ingericht zodat **elke AI-agent** (deze of een andere) er effectief mee kan werken — met als doel een L3+ score op de Kodus Agent Readiness-schaal:
@@ -154,4 +237,8 @@ De `LlmClient` is een **port** in de application-laag; de rule-based engine is d
 - Gegenereerde code is altijd gecommit na menselijke review; agents zijn versnellers, geen autoren van verantwoordelijkheid.
 - De AI-fallback is niet "AI-achtiger" dan rules — bewust gekozen: voorspelbaarheid wint van magie in dit domein.
 - **Agent-readiness is momenteel Level 1 (37%)** — het doel (L3+) wordt in fase 6 gehaald; de resterende gaps staan in §7.3.
-- **Fase 1 code is scaffold-kwaliteit**: de smoke-tests bewijzen dat de stack start, niet dat het gedrag klopt. Dat komt per fase (Testcontainers + domein-tests).
+- **Fase 1 code was scaffold-kwaliteit**: de smoke-tests bewijzen dat de stack start, niet dat het gedrag klopt. Dat komt per fase (Testcontainers + domein-tests).
+- **Fase 2 is deels**: auth-service heeft nu werkende users/households/rollen, invites (incl. accept-flow), dependents en preferences — 44 tests groen. **Login-household-selectie, het token-tweeluik (§4.1.1) en de auth-check-cache (laag 3) zijn nog open**; de spec staat vooruit op het ontwerp.
+- **`docs/ubiquitous-language.md` ontbreekt** — belofte uit fase 1 (AGENTS.md §9), nog niet ingelost.
+- **Invite-mail is een dev-stub** (logging); mail + QR komt in fase 5 via notification-service.
+- **De volledige compose-stack is met de fase-2-migratie nog niet gelopen** — alleen auth-service standalone is geverifieerd.

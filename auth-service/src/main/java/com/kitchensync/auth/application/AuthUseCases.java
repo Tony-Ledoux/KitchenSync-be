@@ -11,10 +11,12 @@ import com.kitchensync.auth.application.AuthDtos.InviteResponse;
 import com.kitchensync.auth.application.AuthDtos.LoginRequest;
 import com.kitchensync.auth.application.AuthDtos.LoginResponse;
 import com.kitchensync.auth.application.AuthDtos.MeResponse;
+import com.kitchensync.auth.application.AuthDtos.MemberPreferencesResponse;
 import com.kitchensync.auth.application.AuthDtos.MemberResponse;
 import com.kitchensync.auth.application.AuthDtos.RegisterRequest;
 import com.kitchensync.auth.application.AuthDtos.SetRoleRequest;
 import com.kitchensync.auth.application.AuthDtos.UpdateDependentRequest;
+import com.kitchensync.auth.application.AuthDtos.UpsertMemberPreferencesRequest;
 import com.kitchensync.auth.application.AuthDtos.UserSummary;
 import com.kitchensync.auth.domain.Dependent;
 import com.kitchensync.auth.domain.DependentRepository;
@@ -23,6 +25,8 @@ import com.kitchensync.auth.domain.Household;
 import com.kitchensync.auth.domain.HouseholdRepository;
 import com.kitchensync.auth.domain.Invite;
 import com.kitchensync.auth.domain.InviteRepository;
+import com.kitchensync.auth.domain.MemberPreferences;
+import com.kitchensync.auth.domain.MemberPreferencesRepository;
 import com.kitchensync.auth.domain.MemberRole;
 import com.kitchensync.auth.domain.Membership;
 import com.kitchensync.auth.domain.MembershipRepository;
@@ -45,6 +49,7 @@ public class AuthUseCases {
   private final MembershipRepository memberships;
   private final InviteRepository invites;
   private final DependentRepository dependents;
+  private final MemberPreferencesRepository preferences;
   private final PasswordEncoder passwordEncoder;
   private final JwtTokenIssuer jwtIssuer;
   private final InviteMailer inviteMailer;
@@ -55,6 +60,7 @@ public class AuthUseCases {
       MembershipRepository memberships,
       InviteRepository invites,
       DependentRepository dependents,
+      MemberPreferencesRepository preferences,
       PasswordEncoder passwordEncoder,
       JwtTokenIssuer jwtIssuer,
       InviteMailer inviteMailer) {
@@ -63,6 +69,7 @@ public class AuthUseCases {
     this.memberships = memberships;
     this.invites = invites;
     this.dependents = dependents;
+    this.preferences = preferences;
     this.passwordEncoder = passwordEncoder;
     this.jwtIssuer = jwtIssuer;
     this.inviteMailer = inviteMailer;
@@ -352,6 +359,45 @@ public class AuthUseCases {
         d.preferences(),
         d.notes(),
         d.managedByUserId());
+  }
+
+  // ---------- member-preferences (fase 2e) ----------
+
+  /** GET /api/households/{id}/preferences — eigen profiel; leeg object als er nog geen is. */
+  @Transactional(readOnly = true)
+  public MemberPreferencesResponse myPreferences(UUID householdId, UUID requesterId) {
+    requireMembership(householdId, requesterId);
+    return preferences
+        .findByUserIdAndHouseholdId(requesterId, householdId)
+        .map(
+            p ->
+                new MemberPreferencesResponse(
+                    p.userId(), p.householdId(), p.allergens(), p.preferences(), p.dislikes()))
+        .orElseGet(
+            () ->
+                new MemberPreferencesResponse(
+                    requesterId, householdId, List.of(), List.of(), List.of()));
+  }
+
+  /** PUT /api/households/{id}/preferences — upsert (aanwezig profiel wordt overschreven). */
+  @Transactional
+  public MemberPreferencesResponse upsertMyPreferences(
+      UUID householdId, UUID requesterId, UpsertMemberPreferencesRequest request) {
+    requireMembership(householdId, requesterId);
+    MemberPreferences saved =
+        preferences.save(
+            new MemberPreferences(
+                requesterId,
+                householdId,
+                nullSafe(request.allergens()),
+                nullSafe(request.preferences()),
+                nullSafe(request.dislikes())));
+    return new MemberPreferencesResponse(
+        saved.userId(),
+        saved.householdId(),
+        saved.allergens(),
+        saved.preferences(),
+        saved.dislikes());
   }
 
   // ---------- leden ----------
