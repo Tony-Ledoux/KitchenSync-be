@@ -136,6 +136,7 @@ node tools/seed-generator/generate.mjs
 22. **Gateway-route-predicates moeten spec-paden dírect dekken**: `/invites/accept` (spec §4.1) viel buiten `/api/invites/**` — de open poort was dus onbereikbaar via de gateway. Nieuwe endpoints: predicate ↔ controller-pad letterlijk vergelijken.
 23. **JAVA_HOME kan op JDK 17 staan terwijl het project JDK 21 vereist**: de wrapper faalt dan met "JAVA_HOME is set to an invalid directory" of compile-errors. Zet per shell: `$env:JAVA_HOME="C:\Program Files\Eclipse Adoptium\jdk-21…"`.
 24. **Expiry-tests checken op het verkeerde moment**: `isUsableAt(issueMoment)` is true ook al is het token intussen verlopen — assert tegen `Instant.now()`, niet tegen het issue-moment.
+25. **Top-level `${ENV:default}` in application.yml is een circular reference**: `CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS:300}` resolved de property op zichzelf → `PlaceholderResolutionException` bij elk beans-creation-pad (app crasht pas bij start, niet bij compile/test). Gebruik een eigen property-root (`auth.cache.household-check-ttl-seconds: ${CACHE_TTL_SECONDS:300}`) — de env-var blijft de override.
 
 ## 9. Waar staat wat?
 
