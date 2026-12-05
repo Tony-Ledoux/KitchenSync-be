@@ -1,0 +1,769 @@
+{
+  "repoName": "inventory-service",
+  "repoPath": "C:\\Users\\tonyl\\TM_AR_Mobile\\KitchenSync-be\\inventory-service",
+  "projectInfo": {
+    "detectedTypes": [
+      "java"
+    ],
+    "isMonorepo": false,
+    "packages": []
+  },
+  "pillars": [
+    {
+      "id": "style-linting",
+      "name": "Style & Linting",
+      "description": "Ensures the project enforces consistent code style and catches errors through static analysis.",
+      "icon": "🎨",
+      "criteria": [
+        {
+          "id": "linter",
+          "name": "Linter configured",
+          "description": "A static analysis linter is configured (ESLint, Biome, Ruff, golangci-lint, etc.).",
+          "pillarId": "style-linting",
+          "level": 2,
+          "requiresLLM": false
+        },
+        {
+          "id": "formatter",
+          "name": "Formatter configured",
+          "description": "A code formatter is configured (Prettier, Biome formatter, Black, Ruff format).",
+          "pillarId": "style-linting",
+          "level": 2,
+          "requiresLLM": false
+        },
+        {
+          "id": "type-checker",
+          "name": "Type checker configured",
+          "description": "A type-checking tool is configured in strict mode (TypeScript strict, mypy, pyright).",
+          "pillarId": "style-linting",
+          "level": 3,
+          "requiresLLM": false
+        },
+        {
+          "id": "pre-commit-hooks",
+          "name": "Pre-commit hooks configured",
+          "description": "Git hooks are configured to run linting/formatting before commits (Husky, Lefthook, pre-commit).",
+          "pillarId": "style-linting",
+          "level": 3,
+          "requiresLLM": false
+        },
+        {
+          "id": "editorconfig",
+          "name": "EditorConfig present",
+          "description": "An .editorconfig file is present to enforce consistent editor settings.",
+          "pillarId": "style-linting",
+          "level": 1,
+          "requiresLLM": false
+        },
+        {
+          "id": "naming-conventions",
+          "name": "Naming conventions (AI)",
+          "description": "The codebase follows consistent naming conventions for files, functions, and variables.",
+          "pillarId": "style-linting",
+          "level": 5,
+          "requiresLLM": true
+        }
+      ]
+    },
+    {
+      "id": "testing",
+      "name": "Testing",
+      "description": "Evaluates the presence, breadth, and automation of the project's test suite.",
+      "icon": "🧪",
+      "criteria": [
+        {
+          "id": "test-framework",
+          "name": "Test framework configured",
+          "description": "A test framework is installed and configured (Jest, Vitest, pytest, Go testing).",
+          "pillarId": "testing",
+          "level": 2,
+          "requiresLLM": false
+        },
+        {
+          "id": "test-files-exist",
+          "name": "Test files exist",
+          "description": "The project contains actual test files (.test.*, .spec.*, test_*.py, *_test.go).",
+          "pillarId": "testing",
+          "level": 2,
+          "requiresLLM": false
+        },
+        {
+          "id": "test-script",
+          "name": "Test script defined",
+          "description": "A \"test\" script is defined in package.json or a test target in Makefile.",
+          "pillarId": "testing",
+          "level": 2,
+          "requiresLLM": false
+        },
+        {
+          "id": "coverage-config",
+          "name": "Coverage configured",
+          "description": "Test coverage reporting is configured (coverage in Jest/Vitest, .coveragerc, .nycrc).",
+          "pillarId": "testing",
+          "level": 4,
+          "requiresLLM": false
+        },
+        {
+          "id": "e2e-tests",
+          "name": "E2E / integration tests",
+          "description": "End-to-end or integration tests are configured (Playwright, Cypress, e2e directories).",
+          "pillarId": "testing",
+          "level": 4,
+          "requiresLLM": false
+        },
+        {
+          "id": "test-quality",
+          "name": "Test quality (AI)",
+          "description": "Tests are meaningful, well-structured, and provide good coverage of key functionality.",
+          "pillarId": "testing",
+          "level": 5,
+          "requiresLLM": true
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "name": "Documentation",
+      "description": "Assesses the quality and breadth of project documentation for both humans and AI agents.",
+      "icon": "📚",
+      "criteria": [
+        {
+          "id": "readme",
+          "name": "README with substance",
+          "description": "A README.md exists and has meaningful content (more than 500 characters).",
+          "pillarId": "documentation",
+          "level": 1,
+          "requiresLLM": false
+        },
+        {
+          "id": "contributing",
+          "name": "Contributing guide",
+          "description": "A CONTRIBUTING.md or docs/contributing guide exists to help new contributors.",
+          "pillarId": "documentation",
+          "level": 2,
+          "requiresLLM": false
+        },
+        {
+          "id": "api-docs",
+          "name": "API documentation",
+          "description": "API documentation exists (OpenAPI/Swagger specs, JSDoc/TypeDoc config, docs/api).",
+          "pillarId": "documentation",
+          "level": 3,
+          "requiresLLM": false
+        },
+        {
+          "id": "codeowners",
+          "name": "CODEOWNERS defined",
+          "description": "A CODEOWNERS file is present to define ownership of code areas.",
+          "pillarId": "documentation",
+          "level": 3,
+          "requiresLLM": false
+        },
+        {
+          "id": "ai-context",
+          "name": "AI context files",
+          "description": "AI-specific context files exist (CLAUDE.md, .cursor/rules, copilot-instructions.md).",
+          "pillarId": "documentation",
+          "level": 3,
+          "requiresLLM": false
+        },
+        {
+          "id": "architecture-docs",
+          "name": "Architecture documentation",
+          "description": "Architecture documentation or ADRs exist (docs/architecture, docs/adr, ARCHITECTURE.md).",
+          "pillarId": "documentation",
+          "level": 4,
+          "requiresLLM": false
+        },
+        {
+          "id": "readme-quality",
+          "name": "README quality (AI)",
+          "description": "The README effectively communicates project purpose, setup, usage, and contributing guidelines.",
+          "pillarId": "documentation",
+          "level": 5,
+          "requiresLLM": true
+        },
+        {
+          "id": "docs-agent-friendliness",
+          "name": "Documentation agent-friendliness (AI)",
+          "description": "Documentation is structured and detailed enough for AI agents to understand the codebase.",
+          "pillarId": "documentation",
+          "level": 5,
+          "requiresLLM": true
+        }
+      ]
+    },
+    {
+      "id": "dev-environment",
+      "name": "Developer Environment",
+      "description": "Checks that the project provides a reproducible, well-documented developer environment.",
+      "icon": "🔧",
+      "criteria": [
+        {
+          "id": "lock-file",
+          "name": "Lock file present",
+          "description": "A dependency lock file exists (package-lock.json, yarn.lock, pnpm-lock.yaml, go.sum, etc.).",
+          "pillarId": "dev-environment",
+          "level": 1,
+          "requiresLLM": false
+        },
+        {
+          "id": "containerization",
+          "name": "Containerization",
+          "description": "The project includes container configuration (Dockerfile, docker-compose, devcontainer).",
+          "pillarId": "dev-environment",
+          "level": 3,
+          "requiresLLM": false
+        },
+        {
+          "id": "env-documentation",
+          "name": "Environment variables documented",
+          "description": "An .env.example, .env.template, or .env.sample file documents required environment variables.",
+          "pillarId": "dev-environment",
+          "level": 2,
+          "requiresLLM": false
+        },
+        {
+          "id": "setup-script",
+          "name": "Setup script or dev command",
+          "description": "A setup script or dev command is available (Makefile setup/install, scripts/setup, package.json \"dev\").",
+          "pillarId": "dev-environment",
+          "level": 2,
+          "requiresLLM": false
+        },
+        {
+          "id": "version-pinned",
+          "name": "Runtime version pinned",
+          "description": "The runtime/language version is pinned (.nvmrc, .python-version, .tool-versions, go.mod).",
+          "pillarId": "dev-environment",
+          "level": 2,
+          "requiresLLM": false
+        }
+      ]
+    },
+    {
+      "id": "ci-cd",
+      "name": "CI/CD",
+      "description": "Verifies that continuous integration and delivery pipelines are in place and comprehensive.",
+      "icon": "⚙️",
+      "criteria": [
+        {
+          "id": "ci-config",
+          "name": "CI configuration present",
+          "description": "A CI configuration file exists (GitHub Actions, GitLab CI, CircleCI, Jenkins, Travis).",
+          "pillarId": "ci-cd",
+          "level": 2,
+          "requiresLLM": false
+        },
+        {
+          "id": "ci-runs-tests",
+          "name": "CI runs tests",
+          "description": "The CI pipeline runs tests (jest, vitest, pytest, go test, or generic test commands).",
+          "pillarId": "ci-cd",
+          "level": 3,
+          "requiresLLM": false
+        },
+        {
+          "id": "ci-runs-linters",
+          "name": "CI runs linters",
+          "description": "The CI pipeline runs linting (eslint, biome, ruff, golangci-lint, or generic lint commands).",
+          "pillarId": "ci-cd",
+          "level": 3,
+          "requiresLLM": false
+        },
+        {
+          "id": "build-automated",
+          "name": "Build automated",
+          "description": "The build process is automated via a script or CI step.",
+          "pillarId": "ci-cd",
+          "level": 3,
+          "requiresLLM": false
+        },
+        {
+          "id": "deploy-pipeline",
+          "name": "Deploy pipeline",
+          "description": "A deployment pipeline or stage is configured in CI or as a dedicated deploy config.",
+          "pillarId": "ci-cd",
+          "level": 4,
+          "requiresLLM": false
+        },
+        {
+          "id": "branch-protection",
+          "name": "Branch protection awareness",
+          "description": "Branch protection rules are mentioned in docs or configured via .github settings.",
+          "pillarId": "ci-cd",
+          "level": 4,
+          "requiresLLM": false
+        }
+      ]
+    },
+    {
+      "id": "code-health",
+      "name": "Code Health",
+      "description": "Measures ongoing code health signals such as dependency freshness, dead code detection, and bundle analysis.",
+      "icon": "💚",
+      "criteria": [
+        {
+          "id": "no-outdated-deps",
+          "name": "Dependencies recently updated",
+          "description": "If a package.json exists, the lock file was modified within the last 6 months (heuristic for freshness).",
+          "pillarId": "code-health",
+          "level": 3,
+          "requiresLLM": false
+        },
+        {
+          "id": "dead-code-detection",
+          "name": "Dead code detection configured",
+          "description": "A tool for detecting dead/unused code is configured (knip, .deadcode, eslint unused-exports).",
+          "pillarId": "code-health",
+          "level": 4,
+          "requiresLLM": false
+        },
+        {
+          "id": "bundle-analysis",
+          "name": "Bundle analysis configured",
+          "description": "Bundle analysis or size limits are configured (webpack-bundle-analyzer, @next/bundle-analyzer, size-limit).",
+          "pillarId": "code-health",
+          "level": 5,
+          "requiresLLM": false
+        }
+      ]
+    },
+    {
+      "id": "security",
+      "name": "Security",
+      "description": "Evaluates the project's security posture including licensing, vulnerability scanning, and secret detection.",
+      "icon": "🔒",
+      "criteria": [
+        {
+          "id": "license",
+          "name": "License file present",
+          "description": "A LICENSE file exists in the repository root.",
+          "pillarId": "security",
+          "level": 1,
+          "requiresLLM": false
+        },
+        {
+          "id": "security-scanning",
+          "name": "Security scanning in CI",
+          "description": "CI workflows include security scanning tools (CodeQL, Snyk, Trivy, Semgrep).",
+          "pillarId": "security",
+          "level": 4,
+          "requiresLLM": false
+        },
+        {
+          "id": "secrets-detection",
+          "name": "Secrets detection configured",
+          "description": "A secrets detection tool is configured (gitleaks, detect-secrets, or similar).",
+          "pillarId": "security",
+          "level": 4,
+          "requiresLLM": false
+        },
+        {
+          "id": "security-policy",
+          "name": "Security policy",
+          "description": "A SECURITY.md file exists outlining the security disclosure process.",
+          "pillarId": "security",
+          "level": 3,
+          "requiresLLM": false
+        },
+        {
+          "id": "dep-update-automation",
+          "name": "Dependency update automation",
+          "description": "Automated dependency updates are configured (Dependabot, Renovate).",
+          "pillarId": "security",
+          "level": 3,
+          "requiresLLM": false
+        }
+      ]
+    }
+  ],
+  "results": {
+    "style-linting": [
+      {
+        "criterionId": "linter",
+        "pass": false,
+        "message": "No linter configuration found.",
+        "details": "Add ESLint, Biome, Ruff, golangci-lint, detekt, ktlint, Checkstyle, clippy, StyleCop, RuboCop, PHPStan, or SwiftLint to enforce code quality."
+      },
+      {
+        "criterionId": "formatter",
+        "pass": false,
+        "message": "No formatter configuration found.",
+        "details": "Add Prettier, Biome, Black, Ruff, ktlint, ktfmt, Spotless, google-java-format, rustfmt, RuboCop, PHP-CS-Fixer, or SwiftFormat to enforce consistent code formatting."
+      },
+      {
+        "criterionId": "type-checker",
+        "pass": true,
+        "message": "Java has a built-in static type system"
+      },
+      {
+        "criterionId": "pre-commit-hooks",
+        "pass": false,
+        "message": "No pre-commit hooks found.",
+        "details": "Add Husky, Lefthook, or pre-commit to run checks before commits."
+      },
+      {
+        "criterionId": "editorconfig",
+        "pass": false,
+        "message": "No .editorconfig found.",
+        "details": "Add an .editorconfig to standardize indentation and file encoding across editors."
+      },
+      {
+        "criterionId": "naming-conventions",
+        "pass": false,
+        "message": "Requires --ai flag",
+        "skipped": true
+      }
+    ],
+    "testing": [
+      {
+        "criterionId": "test-framework",
+        "pass": true,
+        "message": "Java test framework found in pom.xml"
+      },
+      {
+        "criterionId": "test-files-exist",
+        "pass": true,
+        "message": "Found 1 test file(s)",
+        "details": "src/test/java/com/kitchensync/inventory/InventoryServiceApplicationTests.java"
+      },
+      {
+        "criterionId": "test-script",
+        "pass": true,
+        "message": "Maven pom.xml found (provides mvn test phase)"
+      },
+      {
+        "criterionId": "coverage-config",
+        "pass": false,
+        "message": "No coverage configuration found.",
+        "details": "Configure test coverage reporting in your test framework, CI pipeline, JaCoCo, Kover, Coverlet, SimpleCov, or PHPUnit coverage."
+      },
+      {
+        "criterionId": "e2e-tests",
+        "pass": false,
+        "message": "No E2E or integration test setup found.",
+        "details": "Add Playwright, Cypress, or an e2e/integration directory for higher-level tests."
+      },
+      {
+        "criterionId": "test-quality",
+        "pass": false,
+        "message": "Requires --ai flag",
+        "skipped": true
+      }
+    ],
+    "documentation": [
+      {
+        "criterionId": "readme",
+        "pass": true,
+        "message": "README.md found with 880 characters"
+      },
+      {
+        "criterionId": "contributing",
+        "pass": false,
+        "message": "No contributing guide found.",
+        "details": "Add a CONTRIBUTING.md to document how to contribute to the project."
+      },
+      {
+        "criterionId": "api-docs",
+        "pass": false,
+        "message": "No API documentation found.",
+        "details": "Add OpenAPI/Swagger specs, JSDoc/TypeDoc config, or a docs/api directory."
+      },
+      {
+        "criterionId": "codeowners",
+        "pass": false,
+        "message": "No CODEOWNERS file found.",
+        "details": "Add a CODEOWNERS file to assign ownership of different parts of the codebase."
+      },
+      {
+        "criterionId": "ai-context",
+        "pass": false,
+        "message": "No AI context files found.",
+        "details": "Add CLAUDE.md, .cursorrules, or .github/copilot-instructions.md to provide context for AI agents."
+      },
+      {
+        "criterionId": "architecture-docs",
+        "pass": false,
+        "message": "No architecture documentation found.",
+        "details": "Add docs/architecture, docs/adr, or ARCHITECTURE.md to document high-level design decisions."
+      },
+      {
+        "criterionId": "readme-quality",
+        "pass": false,
+        "message": "Requires --ai flag",
+        "skipped": true
+      },
+      {
+        "criterionId": "docs-agent-friendliness",
+        "pass": false,
+        "message": "Requires --ai flag",
+        "skipped": true
+      }
+    ],
+    "dev-environment": [
+      {
+        "criterionId": "lock-file",
+        "pass": false,
+        "message": "No dependency lock file found.",
+        "details": "Commit a lock file to ensure reproducible dependency resolution."
+      },
+      {
+        "criterionId": "containerization",
+        "pass": true,
+        "message": "Container configuration found: Dockerfile"
+      },
+      {
+        "criterionId": "env-documentation",
+        "pass": false,
+        "message": "No environment variable documentation found.",
+        "details": "Add a .env.example file listing all required environment variables."
+      },
+      {
+        "criterionId": "setup-script",
+        "pass": false,
+        "message": "No setup script or dev command found.",
+        "details": "Add a Makefile with setup/install targets, scripts/setup, or a \"dev\" script in package.json."
+      },
+      {
+        "criterionId": "version-pinned",
+        "pass": false,
+        "message": "No runtime version pinning found.",
+        "details": "Add .nvmrc, .python-version, .tool-versions, or .mise.toml to pin runtime versions."
+      }
+    ],
+    "ci-cd": [
+      {
+        "criterionId": "ci-config",
+        "pass": false,
+        "message": "No CI configuration found.",
+        "details": "Add a CI pipeline using GitHub Actions, GitLab CI, CircleCI, or similar."
+      },
+      {
+        "criterionId": "ci-runs-tests",
+        "pass": false,
+        "message": "No CI configuration found to check for test execution."
+      },
+      {
+        "criterionId": "ci-runs-linters",
+        "pass": false,
+        "message": "No CI configuration found to check for linter execution."
+      },
+      {
+        "criterionId": "build-automated",
+        "pass": false,
+        "message": "No automated build process found.",
+        "details": "Add a \"build\" script in package.json or a build step in your CI pipeline."
+      },
+      {
+        "criterionId": "deploy-pipeline",
+        "pass": false,
+        "message": "No deploy pipeline found.",
+        "details": "Add a deploy stage to your CI or configure a deployment platform."
+      },
+      {
+        "criterionId": "branch-protection",
+        "pass": false,
+        "message": "No branch protection rules documented or configured.",
+        "details": "Document branch protection rules in CONTRIBUTING.md or configure via .github/settings.yml."
+      }
+    ],
+    "code-health": [
+      {
+        "criterionId": "no-outdated-deps",
+        "pass": false,
+        "message": "Project manifest found but no lock file or recent build file detected.",
+        "details": "Add and commit a lock file to track dependency versions."
+      },
+      {
+        "criterionId": "dead-code-detection",
+        "pass": false,
+        "message": "No dead code detection tool found.",
+        "details": "Add knip, deadcode detection, or eslint-plugin-unused-exports to find unused code."
+      },
+      {
+        "criterionId": "bundle-analysis",
+        "pass": false,
+        "message": "No bundle analysis configuration found.",
+        "details": "Add webpack-bundle-analyzer, @next/bundle-analyzer, or size-limit to monitor bundle size."
+      }
+    ],
+    "security": [
+      {
+        "criterionId": "license",
+        "pass": false,
+        "message": "No license file found.",
+        "details": "Add a LICENSE file to clarify how the code can be used and distributed."
+      },
+      {
+        "criterionId": "security-scanning",
+        "pass": false,
+        "message": "No security scanning configured in CI.",
+        "details": "Add CodeQL, Snyk, Trivy, Semgrep, OWASP dependency-check, cargo-audit, brakeman, bundler-audit, or SecurityCodeScan to your CI pipeline for vulnerability scanning."
+      },
+      {
+        "criterionId": "secrets-detection",
+        "pass": false,
+        "message": "No secrets detection tool configured.",
+        "details": "Add gitleaks, detect-secrets, or trufflehog to prevent secrets from being committed."
+      },
+      {
+        "criterionId": "security-policy",
+        "pass": false,
+        "message": "No security policy found.",
+        "details": "Add a SECURITY.md to document how to report security vulnerabilities."
+      },
+      {
+        "criterionId": "dep-update-automation",
+        "pass": false,
+        "message": "No dependency update automation found.",
+        "details": "Add Dependabot, Renovate, or Gradle versions plugin to automatically keep dependencies up to date."
+      }
+    ]
+  },
+  "levelResult": {
+    "level": 1,
+    "nextLevelProgress": {
+      "current": 3,
+      "needed": 8,
+      "remaining": 5,
+      "nextLevel": 2
+    }
+  },
+  "pillarScores": [
+    {
+      "pillarId": "style-linting",
+      "passed": 1,
+      "total": 5,
+      "percentage": 20
+    },
+    {
+      "pillarId": "testing",
+      "passed": 3,
+      "total": 5,
+      "percentage": 60
+    },
+    {
+      "pillarId": "documentation",
+      "passed": 1,
+      "total": 6,
+      "percentage": 17
+    },
+    {
+      "pillarId": "dev-environment",
+      "passed": 1,
+      "total": 5,
+      "percentage": 20
+    },
+    {
+      "pillarId": "ci-cd",
+      "passed": 0,
+      "total": 6,
+      "percentage": 0
+    },
+    {
+      "pillarId": "code-health",
+      "passed": 0,
+      "total": 3,
+      "percentage": 0
+    },
+    {
+      "pillarId": "security",
+      "passed": 0,
+      "total": 5,
+      "percentage": 0
+    }
+  ],
+  "recommendations": [
+    {
+      "title": "Contributing guide",
+      "description": "Add a CONTRIBUTING.md with development workflow, coding standards, and PR guidelines",
+      "reason": "Contributing guidelines teach agents the team's workflow so their PRs match expectations from the start",
+      "effort": "low",
+      "impact": "high",
+      "pillarId": "documentation",
+      "criterionId": "contributing"
+    },
+    {
+      "title": "Runtime version pinned",
+      "description": "Pin the runtime version with .nvmrc, .node-version, .python-version, .tool-versions, or .mise.toml",
+      "reason": "Pinned runtime versions prevent agents from hitting version incompatibilities during execution",
+      "effort": "low",
+      "impact": "high",
+      "pillarId": "dev-environment",
+      "criterionId": "version-pinned"
+    },
+    {
+      "title": "Linter configured",
+      "description": "Add a linter like ESLint or Biome to enforce code style and catch common mistakes",
+      "reason": "Linters give agents instant feedback on style issues, preventing CI failures and reducing review churn",
+      "effort": "medium",
+      "impact": "high",
+      "pillarId": "style-linting",
+      "criterionId": "linter"
+    },
+    {
+      "title": "Formatter configured",
+      "description": "Configure an auto-formatter such as Prettier or Biome so code style is applied automatically",
+      "reason": "Auto-formatting removes style debates and lets agents produce consistently formatted code without guesswork",
+      "effort": "medium",
+      "impact": "high",
+      "pillarId": "style-linting",
+      "criterionId": "formatter"
+    },
+    {
+      "title": "Environment variables documented",
+      "description": "Address the failing \"env-documentation\" criterion to improve agent readiness",
+      "reason": "Meeting this criterion improves the codebase's readiness for autonomous AI agents",
+      "effort": "medium",
+      "impact": "high",
+      "pillarId": "dev-environment",
+      "criterionId": "env-documentation"
+    },
+    {
+      "title": "Setup script or dev command",
+      "description": "Add a setup script (Makefile, scripts/setup.sh, or npm run setup) to automate development environment setup",
+      "reason": "A one-command setup lets agents bootstrap the project quickly and correctly every time",
+      "effort": "medium",
+      "impact": "high",
+      "pillarId": "dev-environment",
+      "criterionId": "setup-script"
+    },
+    {
+      "title": "CI configuration present",
+      "description": "Set up a CI pipeline configuration (GitHub Actions, GitLab CI, CircleCI, or similar)",
+      "reason": "CI pipelines give agents automated feedback on whether their changes pass all quality gates",
+      "effort": "medium",
+      "impact": "high",
+      "pillarId": "ci-cd",
+      "criterionId": "ci-config"
+    },
+    {
+      "title": "CODEOWNERS defined",
+      "description": "Create a CODEOWNERS file to define ownership for different parts of the codebase",
+      "reason": "CODEOWNERS helps agents understand who to tag for reviews and which areas have strict oversight",
+      "effort": "low",
+      "impact": "medium",
+      "pillarId": "documentation",
+      "criterionId": "codeowners"
+    },
+    {
+      "title": "AI context files",
+      "description": "Add AI context files such as CLAUDE.md, .cursorrules, or .github/copilot-instructions.md with project-specific guidance",
+      "reason": "AI context files give agents tailored instructions about architecture decisions, patterns to follow, and pitfalls to avoid",
+      "effort": "low",
+      "impact": "medium",
+      "pillarId": "documentation",
+      "criterionId": "ai-context"
+    },
+    {
+      "title": "Security policy",
+      "description": "Create a SECURITY.md file describing how to report vulnerabilities",
+      "reason": "A security policy gives agents guidance on handling security-sensitive changes appropriately",
+      "effort": "low",
+      "impact": "medium",
+      "pillarId": "security",
+      "criterionId": "security-policy"
+    }
+  ]
+}

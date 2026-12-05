@@ -52,17 +52,18 @@ jobs:
           done
           exit $status
 
-  # Readiness-gate (spec §6): doel is min-level 3 (fase 6). Nu informational —
-  # de score is momenteel Level 1 (37%, zie docs/ai-use.md §6); een blokkerende
-  # poort op 3 zou elke PR rood maken. TODO fase 6: --min-level 3 + remove continue-on-error.
+  # Readiness: de officiële meting staat in readiness.yml (per subfolder +
+  # mediaan-aggregaat via tools/readiness/aggregate.mjs, gebruikersbeslissing
+  # dec 2026). Deze stub-hier blijft staan als snapshot op de root-run voor
+  # compatibility; de mediaan-gate komt in fase 6 (docs/ai-use.md §6).
   readiness-gate:
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
 
-      - name: Agent readiness check
-        run: npx --yes @kodus/agent-readiness --ci --min-level 1
+      - name: Agent readiness check (root, informational)
+        run: npx --yes @kodus/agent-readiness --ci --min-level 1 --no-web
 
   docker-build:
     needs: build-test

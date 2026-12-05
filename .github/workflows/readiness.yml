@@ -1,0 +1,32 @@
+name: Readiness
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  readiness-aggregate:
+    # Per subfolder evalueren + aggregaat met MEDIAAN als root-score
+    # (gebruikersbeslissing dec 2026 — zie tools/readiness/aggregate.mjs).
+    # Nu informational: de doel-L3+-gate komt in fase 6 (docs/ai-use.md §6).
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Aggregate agent-readiness per module
+        run: node tools/readiness/aggregate.mjs
+
+      - name: Upload readiness report
+        uses: actions/upload-artifact@v4
+        with:
+          name: readiness-report
+          path: docs/readiness/
