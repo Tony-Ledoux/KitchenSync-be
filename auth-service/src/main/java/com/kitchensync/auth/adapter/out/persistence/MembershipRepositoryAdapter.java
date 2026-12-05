@@ -11,8 +11,12 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Adapter: implementeert het domein-port {@link MembershipRepository} op Spring Data.
  * Tenant-isolatie: alle queries filteren op householdId (ArchUnit-regel 4).
+ *
+ * <p>Deze adapter is de delegate van de auth-household-check-cache ({@link
+ * CachedHouseholdCheckAdapter}, spec §5.4 laag 3); die is @Primary, dus de use-cases krijgen de
+ * cached versie injections.
  */
-@Component
+@Component("springDataMembershipRepository")
 public class MembershipRepositoryAdapter implements MembershipRepository {
 
   private final SpringDataMembershipJpaRepo jpa;

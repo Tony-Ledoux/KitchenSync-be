@@ -79,6 +79,13 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Caching (spec §5.4 laag 3: auth-household-check-cache, TTL 300s).
+             Versie via Boot-BOM — nooit handmatig pinnen. -->
+        <dependency>
+            <groupId>com.github.ben-manes.caffeine</groupId>
+            <artifactId>caffeine</artifactId>
+        </dependency>
+
         <!-- Test: Testcontainers PostgreSQL -->
         <dependency>
             <groupId>org.testcontainers</groupId>

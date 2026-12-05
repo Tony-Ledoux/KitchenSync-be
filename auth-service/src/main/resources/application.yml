@@ -13,6 +13,10 @@ spring:
 server:
   port: 8080
 
+# Caching (spec §5.4): auth-household-check-cache (laag 3), Caffeine in-process.
+# TTL 300s default; per-laag in-/uitschakelbaar. NOOIT in het domein cachen.
+CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS:300}
+
 management:
   endpoints:
     web:
