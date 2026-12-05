@@ -24,8 +24,8 @@
 | Slice | Leverbaar | Status | Commit |
 |---|---|---|---|
 | 3a | Domein: Product (scope, StorageRule, forbiddenLocations), Item (expiry + herberekening), DiscardedItem; pure domein-tests | ✅ groen (29 tests) | `b5c545d` |
-| 3b | Persistentie: Mongo Testcontainers, repositories (effectieve-catalogus-query, tenant-filter), ArchUnit | 🟡 tests + adapters geschreven, verify loopt | — |
-| 3c | Security: RS256-JWT, ROLE_ADMIN, X-Household-Id ↔ hh-claim, RFC-7807 | — | — |
+| 3b | Persistentie: Mongo Testcontainers, repositories (effectieve-catalogus-query, tenant-filter), ArchUnit | ✅ groen (44 tests) | `c82476d` |
+| 3c | Security: RS256-JWT, ROLE_ADMIN, X-Household-Id ↔ hh-claim, RFC-7807 | ⏳ volgende | — |
 | 3d | Catalogus-API: GET list/detail, POST HOUSEHOLD, submit-for-review, fork | — | — |
 | 3e | Items-API: GET/POST/PATCH/discard, 422 forbidden location | — | — |
 | 3f | Afvalhistoriek + GET /api/waste/summary (stats: totaal/per maand/per categorie) | — | — |
@@ -66,13 +66,26 @@
    als NativeCommandError; `2>$null` + `$LASTEXITCODE` geeft de echte exit-code.
 4. **Tijdszones in domein-tests**: `Item.create(..., addedOn)` gebruikt de
    doorgegeven datum (niet `now()`) voor expiry — anders worden tests non-deterministisch.
+5. **Boot 4 / Spring Data MongoDB 5.x: UUID-representation-expliciet** (nieuwe valkuil):
+   de property `spring.data.mongodb.uuid-representation` is **verdwenen** en de default is
+   nu `UNSPECIFIED` → "The uuidRepresentation has not been specified, so the UUID cannot be
+   encoded" bij elke write. Fix: `MongoClientSettingsBuilderCustomizer`-bean met
+   `UuidRepresentation.STANDARD` (MongoConfig.java). Bron: officiële Spring Data-migration
+   guide 4.x→5.x + `javap` op de jar (spring-configuration-metadata.json).
+6. **MongoTest-isolatie**: `@Transactional` rollback werkt níét bij MongoDB (geen
+   transacties zonder replica-set-tx-support in deze setup). Fix: `dropCollection` per test
+   in `@BeforeEach` (RepositoryAdapterTest). De container wordt over de suite gedeeld.
+7. **BasicDocument limited**: `Query.addCriteria` met twee null-criteria (bijv. een $or-top
+   plus een losse filter) gooit "you can't add a second 'null' criteria". Fix: alle criteria
+   in één `andOperator(...)`-samenstelling gooien (ProductRepositoryAdapter.effectiveCriteria).
+8. **MongoTemplate.findOne geeft T terug (nullable), geen Optional** — anders dan de
+   MongoRepository-`findById`. Gebruik `Optional.ofNullable(...)` in de adapter.
 
 ## Volgende stap
 
-Slice 3b: Mongo Testcontainers-`MongoDBContainer` ("mongo:8.0", gepind), entity-mapping
-(`@Document` per collectie: products/items/discard_history), repository-adapters met
-effectieve-catalogus-query + tenant-filter, ArchUnit ArchitectureTest (kopiëren + aanpassen
-van auth-service), test-application.yml excluses weghalen (valkuil #8).
+Slice 3c: security-laag — RS256-JWT-decode (public key uit config, sleutels delen met
+auth-service via env), ROLE_ADMIN-claim → ROLE_-authorities, X-Household-Id-header ↔
+hh-claim validatie, ApiExceptionAdvice (RFC-7807) + ForbiddenLocationException→422.
 
 **Ontwerpschuld (bewust opgeschoven):**
 - `Product`-`ean13`-validatie: alleen 13 cijfers, géén check-digit (seeds gebruiken echte
