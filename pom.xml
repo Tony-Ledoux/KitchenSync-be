@@ -35,7 +35,7 @@
         <spring-cloud.version>2025.1.5</spring-cloud.version>
         <testcontainers.version>1.21.4</testcontainers.version>
         <spotless.version>2.46.1</spotless.version>
-        <archunit.version>1.4.1</archunit.version>
+        <archunit.version>1.5.1</archunit.version>
         <springdoc.version>3.2.1</springdoc.version>
     </properties>
 
