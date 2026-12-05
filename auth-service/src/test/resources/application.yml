@@ -5,7 +5,7 @@ spring:
     name: auth-service-test
   jpa:
     hibernate:
-      ddl-auto: create-drop # tests: schema uit entities; prod gebruikt validate + migraties
+      ddl-auto: validate # schema komt uit Flyway-migraties (zelfde als prod)
 
 server:
   port: 0

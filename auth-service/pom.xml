@@ -38,6 +38,24 @@
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
         </dependency>
+        <!-- Flyway: versioned migrations (prod draait ddl-auto: validate — het schema
+             moet uit migraties komen, niet uit Hibernate). Let op Boot 4: de
+             Flyway-autoconfiguration zit in spring-boot-flyway (niet in flyway-core);
+             Flyway 10+ splitst bovendien de DB-support in aparte modules.
+             Versies via Boot-BOM. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-flyway</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
