@@ -218,7 +218,31 @@ invites          (token, household_id, email, role, created_by, status: PENDING|
 dependents       (id, household_id, name, birth_year?, allergens[], preferences[], notes,
                   managed_by_user_id)
 member_preferences (user_id, household_id, allergens[], preferences[], dislikes[])
+refresh_tokens   (id, user_id, household_id, token_hash, expires_at, revoked_at, created_at)
+                                                                   ← zie §4.1.1 token-tweeluik
 ```
+
+### 4.1.1 Token-tweeluik (access + refresh)
+
+Auth gebruikt een **tweeluik**, geen single long-lived JWT:
+
+- **Access-token**: het bestaande RS256-JWT (claims: sub, email, role, hh, hhRole). TTL **15 min**
+  (`auth.jwt.access-ttl`). De enige token waar services mee authoriseren.
+- **Refresh-token**: géén JWT maar een **cryptografisch random token** (256 bit, base64url). De server
+  is de single source of truth voor geldigheid; in de DB staat uitsluitend de **SHA-256-hash**
+  (een gelekte database levert geen bruikbare tokens op). TTL **30 dagen** (`auth.jwt.refresh-ttl`),
+  bound aan `user_id + household_id`: een token uitgegeven voor huishouden A levert geen access-token
+  voor huishouden B op (tenant-bewaking, sluit aan bij de `hh`-claim).
+
+**Single-use met rotatie**: `POST /auth/refresh` verwisselt een geldige refresh-token voor een nieuwe
+access- én refresh-token; de gebruikte token wordt tegelijk ge revoket. Een hergebruikte (al
+geroteerde) token wordt afgewezen — zo is token-replay zichtbaar.
+
+**Revocation**: bij `POST /auth/logout`, bij verwijdering van een lid uit een huishouden
+(`DELETE /api/households/{id}/members/...`), en bij een globalRole-wijziging door een admin.
+
+**Opschoon**: verlopen tokens worden lazy weggeruimd bij refresh en door een periodieke sweep; er is
+geen aparte scheduler-service nodig.
 
 - `global_role` wordt meegegeven als JWT-claim (`role`); de gateway uses hem voor `/admin/**`.
 - Seed-admin: `ADMIN_EMAIL` / `ADMIN_PASSWORD` uit `.env`; auth-service maakt/zet het account bij eerste start (upsert).
@@ -309,7 +333,9 @@ Geen DB. Ontvangt events via REST en verstuurt:
 | Methode | Pad | Auth | Beschrijving |
 |---|---|---|---|
 | POST | `/auth/register` | open* | Nieuw account |
-| POST | `/auth/login` | open* | → JWT (RS256, household-selectie bij multi-household) |
+| POST | `/auth/login` | open* | → access-token (JWT RS256, TTL 15m) + refresh-token (30d); household-selectie bij multi-household |
+| POST | `/auth/refresh` | open* | `{refreshToken}` → nieuwe access + nieuwe refresh-token (rotatie; oude wordt ge revoket) |
+| POST | `/auth/logout` | open* | `{refreshToken}` → token revoket |
 | GET | `/auth/me` | JWT | Huidige user + huishoudens + rollen |
 | POST | `/api/households` | JWT | HH aanmaken → maker = OWNER |
 | GET | `/api/households` | JWT | Waaronder ik lid ben |
@@ -417,7 +443,7 @@ POST /api/menus/generate
 **Gateway-randvoorwaarden**:
 
 - **Auth-model**: alle endpoints vereisen een geldig JWT (RS256, bearer), behalve:
-  - endpoints zonder bekende identificatie — `POST /auth/register`, `POST /auth/login`, `POST /invites/accept` — (de enige open poorten; er is nog geen account/hect);
+  - endpoints zonder bekende identificatie — `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `POST /invites/accept` — (de enige open poorten; er is nog geen account/bekende identiteit). `refresh` en `logout` authenticeren zich met het refresh-token zelf (zie §4.1.1), dus die hebben géén access-token nodig;
   - `/internal/**` (service-to-service via `X-Internal-Secret`; van buitenaf → `404`).
 - **`/admin/**`**: vereist geldig JWT **plus** `role=ADMIN`-claim (403 anders) — rolcheck bovenop de JWT-check.
 - **Huishouden-context**: mutaties/queries binnen een huishouden vragen `X-Household-Id` (gevalideerd tegen de token-claims van de user).
@@ -530,7 +556,7 @@ Selectie: hoogste score per dag + diversiteitsregel (zelfde recept max 1× per w
 | Fase | Leverbaar | Volume |
 |---|---|---|
 | **1. Scaffold** | Maven-aggregator, 7 modules, docker-compose met DB's + Mailpit, parent POM, spotless, ArchUnit-template, AGENTS.md, **Caffeine-config-template**, CI-skeleton groen | klein |
-| **2. auth-service** | users (+`globalRole` + seed-admin), households, rollen, invites (token + mail + QR via notification stub), dependents, preferences, JWT (`role`-claim), **auth-household-check-cache (laag 3)**; unit + Testcontainers | gemiddeld+ |
+| **2. auth-service** | users (+`globalRole` + seed-admin), households, rollen, invites (token + mail + QR via notification stub), dependents, preferences, JWT (`role`-claim) + **token-tweeluik (access 15m / refresh 30d, §4.1.1)**, **auth-household-check-cache (laag 3)**, Flyway-migraties; unit + Testcontainers | gemiddeld+ |
 | **3. inventory-service** | catalogus-seed (±80 GLOBAL EAN-producten), **scope-model + submit-queue + fork**, items, bewaarregels + herberekening, afvalhistoriek + stats, expiring-scheduler → notification, `/admin`-producten, **catalogus-cache (laag 2)** | groot |
 | **4. recipe-service** | catalogus (+scope/submit/fork), ratings, AI-generatie (optioneel) + available-filter, `/admin`-recepten, **catalogus-cache (laag 2)** | groot |
 | **5. menu + shopping-list + notification** | rule-based engine + LLM-engine met fallback, SSE-stream, digest-mail, invite-mail, submission-mails, `/admin/**`-route + ADMIN-claim-check + rate limit, **client-caches (laag 1)**; full stack-end-to-end | groot |
@@ -553,6 +579,7 @@ Selectie: hoogste score per dag + diversiteitsregel (zelfde recept max 1× per w
 | Communicatie | Directe REST + in-process events | Geen broker nodig; laag complexiteitsprofiel |
 | Admin | GlobalRole op user (niet per household); endpoints verspreid over inventory/recipe; submit-queue met approve/reject; GLOBAL entries: alleen lezen + forken | Governance zonder extra service; data blijft in eigen context; fork vermijdt sync-conflicten |
 | Caching | Caffeine in-process, TTL 300s; 3 lagen (clients, server-side catalogus, auth-check); eigen-cache direct invalidatie, klant-caches via TTL; waste/SSE nooit gecast | Bespaart hotpaths zonder Redis/broker; domein blijft puur (cache in adapter.out); TTL-veroudering bewust geaccepteerd |
+| Token-model | Tweeluik: RS256 access-token 15m + random refresh-token 30d (hash in DB, single-use met rotatie) | Een long-lived JWT is niet te revokeren; de refresh-token is server-side controleerbaar en rotatie maakt token-replay zichtbaar. Bound aan user+household → geen tenant-sprong |
 | Stack-versies | Spring Boot **4.1.x** + Spring Cloud **2025.1 (Oakwood)** + Java **21 LTS** + Lombok **1.18.48** | OSS-support tot jul 2027 ruim na inlevering; Lombok-kwesties zijn oud-Lombok-vs-nieuwe-JDK/IDE-problemen — actuele versie via BOM + expliciete annotationProcessorPaths elimineert ze; zie §11 |
 | Seed-data | Afgeleide JSON gecommit + `tools/seed-generator/`; producten uit Open Food Facts (ODbL, echte EAN's), recepten uit TheMealDB (free tier), bewaarregels hand-gecurateerd | Reproduceerbaar/offline; realistische barcode-demo; licentietekst + attribution in repo; generator documenteert herkomst |
 | K8s-keten | Uitgesloten | Beslissing: focus op basis + eigen inbreng |
