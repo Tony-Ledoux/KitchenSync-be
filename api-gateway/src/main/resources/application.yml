@@ -16,7 +16,9 @@ spring:
             - id: auth-service
               uri: ${AUTH_SERVICE_BASEURL:http://auth-service:8080}
               predicates:
-                - Path=/auth/**,/api/auth/**,/api/households/**,/api/invites/**,/api/dependents/**
+                # NB: /invites/accept (spec §4.1) is een open poort zonder /api-prefix —
+                # die viel buiten /api/invites/** (gateway-bug, gefixt dec 2026).
+                - Path=/auth/**,/api/auth/**,/api/households/**,/api/invites/**,/invites/**,/api/dependents/**
             - id: inventory-service
               uri: ${INVENTORY_SERVICE_BASEURL:http://inventory-service:8081}
               predicates:
