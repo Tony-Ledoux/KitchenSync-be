@@ -67,6 +67,10 @@ jobs:
   docker-build:
     needs: build-test
     runs-on: ubuntu-latest
+    # GHCR: de ingebouwde GITHUB_TOKEN heeft packages:write nodig voor de push.
+    permissions:
+      contents: read
+      packages: write
     strategy:
       matrix:
         module:
@@ -80,19 +84,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build image (${{ matrix.module }})
-        run: docker build -f ${{ matrix.module }}/Dockerfile -t kitchensync/${{ matrix.module }}:${{ github.sha }} .
+      # GHCR-eisen: repository-naam moet lowercase zijn; de owner loweren we hier.
+      - name: Compute image name
+        id: image
+        run: echo "name=ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')/${{ matrix.module }}" >> "$GITHUB_OUTPUT"
 
-      # Image-push alleen op main én alleen als registry-credentials geconfigureerd
-      # zijn (repo secrets DOCKER_USER / DOCKER_PASSWORD). Zonder secrets is dit een
-      # no-op — de workflow faalt er niet op. Tag op main: kitchensync/<module>:main.
-      - name: Docker login
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.DOCKER_USER != ''
-        run: echo "${{ secrets.DOCKER_PASSWORD }}" | docker login -u "${{ secrets.DOCKER_USER }}" --password-stdin
+      - name: Build image (${{ matrix.module }})
+        run: docker build -f ${{ matrix.module }}/Dockerfile -t ${{ steps.image.outputs.name }}:${{ github.sha }} .
+
+      # Push naar GitHub Packages (GHCR) met de ingebouwde GITHUB_TOKEN — geen
+      # extra secrets nodig. Alleen op main: ghcr.io/<owner>/<repo>/<module>:sha + :main.
+      - name: Login to GHCR
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Tag + push (${{ matrix.module }})
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.DOCKER_USER != ''
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: |
-          docker tag kitchensync/${{ matrix.module }}:${{ github.sha }} kitchensync/${{ matrix.module }}:main
-          docker push kitchensync/${{ matrix.module }}:${{ github.sha }}
-          docker push kitchensync/${{ matrix.module }}:main
+          docker tag ${{ steps.image.outputs.name }}:${{ github.sha }} ${{ steps.image.outputs.name }}:main
+          docker push ${{ steps.image.outputs.name }}:${{ github.sha }}
+          docker push ${{ steps.image.outputs.name }}:main
