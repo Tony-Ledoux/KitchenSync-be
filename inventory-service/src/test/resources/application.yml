@@ -1,12 +1,9 @@
-# Fase 1 smoke test: context laadt zonder MongoDB (autoconfigure-classnamen per Boot 4)
+# Test-config: Testcontainers MongoDB levert de URI (zie @DynamicPropertySource in de
+# testklassen). Geen autoconfigure-excludes — de app draait in tests met echte Mongo
+# (valkuil AGENTS §8.8: exclusies weghalen zodra Testcontainers binnengaat).
 spring:
   application:
     name: inventory-service-test
-  autoconfigure:
-    exclude:
-      - org.springframework.boot.mongodb.autoconfigure.MongoAutoConfiguration
-      - org.springframework.boot.data.mongodb.autoconfigure.DataMongoAutoConfiguration
-      - org.springframework.boot.data.mongodb.autoconfigure.DataMongoRepositoriesAutoConfiguration
 
 server:
   port: 0
