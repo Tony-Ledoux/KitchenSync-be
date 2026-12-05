@@ -1,0 +1,56 @@
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    # Cloud 2025.1 property-root (oud: spring.cloud.gateway.*)
+    gateway:
+      server:
+        webflux:
+          routes:
+            # Fase 1: basis-routes; echte filters (JWT, rate limiting) komen in fase 5.
+            # URI = service-hostname (compose-netwerk); lokaal draaien? override via
+            # <SERVICE>_BASEURL met volledig http://host:port (compose zet dat).
+            # Het publieke pad is identiek aan het service-pad (geen RewritePath nodig):
+            # gateway /api/auth/** -> auth-service /api/auth/**.
+            - id: auth-service
+              uri: ${AUTH_SERVICE_BASEURL:http://auth-service:8080}
+              predicates:
+                - Path=/public/auth/**,/api/auth/**
+            - id: inventory-service
+              uri: ${INVENTORY_SERVICE_BASEURL:http://inventory-service:8081}
+              predicates:
+                - Path=/api/items/**,/api/catalog/**,/api/waste/**
+            - id: recipe-service
+              uri: ${RECIPE_SERVICE_BASEURL:http://recipe-service:8082}
+              predicates:
+                - Path=/api/recipes/**
+            - id: menu-service
+              uri: ${MENU_SERVICE_BASEURL:http://menu-service:8083}
+              predicates:
+                - Path=/api/menus/**
+            - id: shopping-list-service
+              uri: ${SHOPPING_LIST_SERVICE_BASEURL:http://shopping-list-service:8085}
+              predicates:
+                - Path=/api/shopping-lists/**,/admin/shopping/**
+            - id: notification-service
+              uri: ${NOTIFICATION_SERVICE_BASEURL:http://notification-service:8086}
+              predicates:
+                - Path=/api/notifications/**
+
+server:
+  port: 8084
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+  endpoint:
+    gateway:
+      access: read-only # /actuator/gateway/routes zichtbaar voor debug
+    health:
+      show-details: when-authorized
+
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO

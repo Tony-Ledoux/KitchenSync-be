@@ -1,0 +1,125 @@
+# AGENTS.md — KitchenSync back-end
+
+Context voor AI-agents die aan deze repo werken. **Lees dit bestand + `docs/kitchen-sync-spec.md` vóórdat je codeert.** Dit bestand is de bron van waarheid voor conventies; de spec is de bron van waarheid voor gedrag en architectuur.
+
+## 1. Wat is KitchenSync?
+
+Back-end voor huishoudelijk voedselbeheer: voedselinventaris met houdbaarheidsdata en bewaarregels, AI-weekmenu's (rekening houdend met wie er aanwezig is), real-time boodschappenlijsten, afvalhistoriek en vervalnotificaties. De mobile app is een apart project; deze repo bevat uitsluitend de back-end.
+
+## 2. Architectuur in één oogopslag
+
+```
+api-gateway :8084 (Spring Cloud Gateway — JWT, rate limiting, routing, SSE passthrough)
+  ├── auth-service            :8080  Identity & Household   PostgreSQL auth_db
+  ├── inventory-service       :8081  Food Catalog + Inventory MongoDB inventory_db
+  ├── recipe-service          :8082  Recipe                 MySQL recipe_db
+  ├── menu-service            :8083  Menu                   MySQL menu_db
+  ├── shopping-list-service   :8085  Shopping List          PostgreSQL shopping_db
+  └── notification-service    :8086  Notifications          stateless (SMTP → Mailpit in dev)
+```
+
+- Volledige context map, API-contracten en datamodellen: `docs/kitchen-sync-spec.md`
+- Communicatie tussen services: **directe REST** + `X-Internal-Secret`-header op interne routes (`/internal/**`). Geen message broker.
+- Real-time (boodschappenlijst): **SSE**.
+
+## 3. Stack (vastgelegd — niet zomaar wijzigen)
+
+| Component | Versie | Waarom |
+|---|---|---|
+| Java | **21** (toolchain) | LTS; Boot 4.1 ondersteunt 17–26 |
+| Spring Boot | **4.1.x** | OSS-support tot 31 jul 2027 (spec §11) |
+| Spring Cloud | **2025.1 (Oakwood)** | Enige train voor Boot 4.0/4.1 |
+| Lombok | via Boot-BOM (**1.18.x**, JDK 17–27) | Zie §6 Lombok-regel |
+| Docker base | `eclipse-temurin:21-jre` | Multi-stage build |
+| DB-images | `postgres:18`, `mysql:8.4`, `mongo:8.0` | Gepind, **nooit `latest`** |
+
+**Belangrijk voor gateway-code (Boot 4 / Cloud 2025.1)**: de starter heet `spring-cloud-starter-gateway-server-webflux` (oud: `spring-cloud-starter-gateway`) en de property-root is `spring.cloud.gateway.server.webflux.*` (oud: `spring.cloud.gateway.*`). Oude tutorial-voorbeelden binden **stil niets**.
+
+## 4. DDD-pakketstructuur (verplicht per service)
+
+```
+com.kitchensync.<context>.
+├── domain/         ← entities, value objects, domain events, repository-INTERFACE'S.
+│                      Zuiver: geen Spring-, geen JDBC-, geen HTTP-imports.
+├── application/    ← use-cases, DTO's, mappers, engine-/strategie-selectie
+├── adapter/
+│   ├── in/         ← REST controllers, event handlers
+│   └── out/
+│       ├── persistence/  ← Spring Data implementaties van repository-interfaces
+│       └── clients/      ← HTTP-clients naar andere contexts (contract-first)
+```
+
+**ArchUnit-regels** (worden geforceerd door `ArchitectureTest` per service — mag nooit faalbaar gemaakt worden):
+
+1. `domain` mag niet importeren uit `application` of `adapter`
+2. `application` mag niet importeren uit `adapter`
+3. `adapter.in` mag niet direct naar `adapter.out` (alleen via `application`)
+4. Tenant-isolatie: repositories filteren altijd op `householdId`
+
+## 5. Werkwijze (shift-left)
+
+1. **Context-first**: lees deze file + de relevante spec-sectie (§§) voordat je codeert. Geen code zonder begrip van het betreffende bounded context.
+2. **Test-first binnen een verticale snede**: domein-tests (pure JUnit) vóór implementatie; Testcontainers-integratietests vanaf de eerste feature. "Later testen" is verboden.
+3. **Eén fase = één afsluitbaar resultaat**: service bouwt, test groen, docker-image draait.
+4. **Na elke fase**: `mvn verify` (tests + ArchUnit + spotless:check) vóór commit; review van de diff.
+5. **Geen blinde trust op eigen output**: new dependencies worden niet stilzwijgend toegevoegd (motivering in commit-boodschap); Lombok/Boot/Gateway-versions volgen de BOM.
+
+## 6. Conventies
+
+### Java / build
+- Maven **wrapper** (`mvnw`) — geen geïnstalleerde Maven nodig. JDK 21 toolchain in parent POM.
+- **Spotless** (google-java-format, 4-spaces) — `mvn spotless:apply` voor commit; `spotless:check` hoort in CI.
+- **Lombok-regel**: versie via Boot-BOM; `annotationProcessorPaths` expliciet geconfigureerd in `maven-compiler-plugin` (default-compile én default-testCompile). Nooit een Lombok-version handmatig pinnen. Nooit `@Data` op entities; domein-entities krijgen handgeschreven gedrag.
+- Naamgeving: kebab-case modules, `PascalCase` klassen, `com.kitchensync.<context>.<laag>`.
+
+### API / HTTP
+- Gateway-routes: `/public/**` publiek, `/api/**` USER + `X-Household-Id`-header, `/admin/**` USER + `role=ADMIN`-claim, `/internal/**` `X-Internal-Secret` (nooit publiek gerouteerd).
+- Fouten: RFC-7807-problem+json met `code`, `detail`, `householdId` waar relevant.
+- Caching hoort in `adapter.out` (Caffeine, TTL 300s configurable via `CACHE_TTL_SECONDS`), **nooit in het domein** (spec §5.4).
+
+### Tests
+- Unit: JUnit 5 + Mockito; domein-tests zonder mocks van eigen domein.
+- Integratie: **Testcontainers** (PostgreSQL/MySQL/MongoDB-modules) per service, vanaf eerste feature.
+- `LlmClient` is een port met stub — prompts worden gecommit als template-bestand + example in test.
+
+### Git
+- Conventional commits: `feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`.
+- Kleine commits; geen "everything"-commits. Geen `--force` op `main`.
+
+## 7. Commando's
+
+```powershell
+# Build + test + formatters-controlle (vanaf repo-root)
+.\mvnw.cmd -q verify
+
+# Slechts één module testen
+.\mvnw.cmd -q -pl auth-service test
+
+# Format toepassen
+.\mvnw.cmd -q spotless:apply
+
+# Hele stack lokaal opstarten
+docker compose up -d --build
+
+# Seed-generator (eenmalig, optioneel — see docs/seed-attribution.md)
+node tools/seed-generator/generate.mjs
+```
+
+## 8. Valkuilen (uit onderzoek — niet opnieuw ontdekken)
+
+1. **Gateway-artefact/property-namen** zijn gewijzigd in Cloud 2025.1 (zie §3). Oude `spring.cloud.gateway.routes:` blokken binden stil.
+2. **Lombok + JDK 23+**: zonder expliciete `annotationProcessorPaths` draait de processor niet ("Symbol not found" op alle gegenereerde methoden).
+3. **Compose-healthchecks**: zonder `depends_on: condition: service_healthy` sterven Spring-services bij de eerste start (DB initialiseert trager). Altijd healthcheck + depends_on.
+4. **`latest`-images** zijn verboden: reproduceerbaarheid is een agent-readiness-criterium én voorkomt verrassende major-upgrades.
+5. **Tenant-lek**: elke query buiten de household-scope is een bug. ArchUnit-dekking + een expliciete isolatietest per repository.
+6. **Boot 4.0.x** is OSS-EOL per 31 dec 2026 — wij draaien 4.1.x; bump nooit naar 4.0.x.
+
+## 9. Waar staat wat?
+
+| Vraag | Antwoord in |
+|---|---|
+| Gedrag, API-contracten, datamodellen, seeds | `docs/kitchen-sync-spec.md` |
+| Domeintermen (ubiquitous language) | `docs/ubiquitous-language.md` (nog te schrijven, fase 2) |
+| AI-gebruik in dit project | `docs/ai-use.md` |
+| Databronnen + licenties | `docs/seed-attribution.md` (fase 1/3) |
+| Per-module verantwoordelijkheid | `README.md` per module |

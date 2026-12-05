@@ -1,0 +1,23 @@
+# Fase 1 smoke test: context laadt (stateless, geen DB)
+spring:
+  application:
+    name: notification-service-test
+  mail:
+    host: localhost
+    port: 3025 # niet-bestaande poort; verzenden gebeurt niet in deze test
+
+server:
+  port: 0
+
+management:
+  health:
+    mail:
+      enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+logging:
+  level:
+    root: WARN

@@ -1,0 +1,9 @@
+.dockerignore
+.git
+.gitignore
+**/target/
+**/*.iml
+.idea/
+.vscode/
+.env
+docs/

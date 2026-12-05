@@ -1,0 +1,179 @@
+# KitchenSync — lokale stack (fase 1: infra + services draaien zonder business-DB's)
+# Alle images gepind op major.minor; geen `latest` (AGENTS.md §8).
+name: kitchensync
+
+services:
+  # ---------- Databases ----------
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-kitchensync}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devonly-not-for-prod}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./tools/db-init/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kitchensync}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-devonly-not-for-prod}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./tools/db-init/mysql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-devonly-not-for-prod}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mongo:
+    image: mongo:8.0
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "8025:8025" # web UI
+      - "1025:1025" # SMTP
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ---------- Services ----------
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    image: kitchensync/api-gateway:0.0.1
+    ports:
+      - "8084:8084"
+    environment:
+      AUTH_SERVICE_BASEURL: http://auth-service:8080
+      INVENTORY_SERVICE_BASEURL: http://inventory-service:8081
+      RECIPE_SERVICE_BASEURL: http://recipe-service:8082
+      MENU_SERVICE_BASEURL: http://menu-service:8083
+      SHOPPING_LIST_SERVICE_BASEURL: http://shopping-list-service:8085
+      NOTIFICATION_SERVICE_BASEURL: http://notification-service:8086
+    depends_on:
+      auth-service:
+        condition: service_started
+      inventory-service:
+        condition: service_started
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: auth-service/Dockerfile
+    image: kitchensync/auth-service:0.0.1
+    ports:
+      - "8080:8080"
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER:-kitchensync}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devonly-not-for-prod}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@kitchensync.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change-me}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  inventory-service:
+    build:
+      context: .
+      dockerfile: inventory-service/Dockerfile
+    image: kitchensync/inventory-service:0.0.1
+    ports:
+      - "8081:8081"
+    environment:
+      MONGO_HOST: mongo
+      MONGO_PORT: "27017"
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  recipe-service:
+    build:
+      context: .
+      dockerfile: recipe-service/Dockerfile
+    image: kitchensync/recipe-service:0.0.1
+    ports:
+      - "8082:8082"
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_USER: ${MYSQL_USER:-kitchensync}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-devonly-not-for-prod}
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  menu-service:
+    build:
+      context: .
+      dockerfile: menu-service/Dockerfile
+    image: kitchensync/menu-service:0.0.1
+    ports:
+      - "8083:8083"
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_USER: ${MYSQL_USER:-kitchensync}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-devonly-not-for-prod}
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  shopping-list-service:
+    build:
+      context: .
+      dockerfile: shopping-list-service/Dockerfile
+    image: kitchensync/shopping-list-service:0.0.1
+    ports:
+      - "8085:8085"
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER:-kitchensync}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devonly-not-for-prod}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: notification-service/Dockerfile
+    image: kitchensync/notification-service:0.0.1
+    ports:
+      - "8086:8086"
+    environment:
+      MAIL_HOST: mailpit
+      MAIL_PORT: "1025"
+    depends_on:
+      mailpit:
+        condition: service_started
+
+volumes:
+  postgres_data:
+  mysql_data:
+  mongo_data:

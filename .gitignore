@@ -1,0 +1,25 @@
+# Maven
+target/
+.mvn/wrapper/maven-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Env / secrets
+.env
+*.local
+
+# Build artifacts
+*.jar
+*.war
+!**/mvnw-wrapper*.jar

@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Build + test + spotless + ArchUnit
+        run: ./mvnw -B verify
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: "**/target/surefire-reports/"
+
+  docker-build:
+    needs: build-test
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        module:
+          - api-gateway
+          - auth-service
+          - inventory-service
+          - recipe-service
+          - menu-service
+          - shopping-list-service
+          - notification-service
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image (${{ matrix.module }})
+        run: docker build -f ${{ matrix.module }}/Dockerfile -t kitchensync/${{ matrix.module }}:${{ github.sha }} .
+
+      # Image-push naar registry: pas zinvol zodra Docker Hub/registry-credentials
+      # (DOCKER_USER / DOCKER_PASSWORD secrets) ingesteld zijn.
+      # - name: Push
+      #   run: docker push kitchensync/${{ matrix.module }}:${{ github.sha }}
