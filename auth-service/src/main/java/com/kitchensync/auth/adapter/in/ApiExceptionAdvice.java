@@ -15,6 +15,8 @@ public class ApiExceptionAdvice {
     ProblemDetail problem =
         ProblemDetail.forStatusAndDetail(HttpStatus.valueOf(ex.status()), ex.getMessage());
     problem.setProperty("code", ex.code().name());
+    // Extra probleem-content (bijv. de huishouden-lijst bij selectie-nodig).
+    ex.data().forEach(problem::setProperty);
     return problem;
   }
 }

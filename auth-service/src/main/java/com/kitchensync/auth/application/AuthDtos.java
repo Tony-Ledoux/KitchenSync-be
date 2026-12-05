@@ -19,14 +19,31 @@ public final class AuthDtos {
       @NotBlank @Size(min = 8) @Schema(example = "welkom08!") String password,
       @NotBlank @Schema(example = "Jan Peeters") String displayName) {}
 
-  /** POST /auth/login — open endpoint. */
-  public record LoginRequest(@NotBlank @Email String email, @NotBlank String password) {}
+  /** POST /auth/refresh + /auth/logout — open endpoints; het token zelf is de identificatie. */
+  public record RefreshRequest(@NotBlank String refreshToken) {}
 
-  /** Antwoord op login: JWT + huishouden-selectie bij multi-household. */
-  @Schema(description = "JWT + huishouden-selectie bij multi-household")
+  /**
+   * POST /auth/login — open endpoint. {@code householdId} is optioneel: vereist bij een user met
+   * meerdere huishoudens (anders 409 {@code HOUSEHOLD_SELECTION_REQUIRED} + lijst). Een user zonder
+   * huishouden (bv. admin of seed-admin) logt zonder selectie in — die heeft er geen.
+   */
+  public record LoginRequest(
+      @NotBlank @Email String email,
+      @NotBlank String password,
+      @Schema(description = "Optioneel: huishouden kiezen bij multi-household") UUID householdId) {}
+
+  /**
+   * Antwoord op login: tokens + huishouden-context. {@code accessToken} is null voor een user
+   * zonder huishouden (admin/seed-admin) — die logt in zonder hh-token; de client kiest dan later
+   * een huishouden.
+   */
+  @Schema(description = "Tokens + huishouden-context na login")
   public record LoginResponse(
-      @Schema(description = "RS256 bearer-token") String accessToken,
+      @Schema(description = "RS256 bearer-token (null zonder huishouden)") String accessToken,
       @Schema(description = "Token-type, altijd Bearer") String tokenType,
+      @Schema(description = "Refresh-token (null zonder huishouden)") String refreshToken,
+      @Schema(description = "Access-token-TTL in seconden (null zonder huishouden)")
+          Long expiresInSeconds,
       UUID householdId,
       String householdName,
       String role) {}

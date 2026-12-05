@@ -156,6 +156,78 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
+  /auth/refresh:
+    post:
+      tags:
+      - "Auth & Households"
+      summary: "Refresh-token rotatie — nieuwe access- + refresh-token (oude wordt\
+        \ ge revoked)"
+      operationId: "refresh"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
+        required: true
+      responses:
+        "200":
+          description: "Nieuw token-tweeluik"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "401":
+          description: "Ongeldig/verlopen/al geroteerd token"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+  /auth/logout:
+    post:
+      tags:
+      - "Auth & Households"
+      summary: "Uitloggen — revoket alle refresh-tokens van user+huishouden"
+      operationId: "logout"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
+        required: true
+      responses:
+        "200":
+          description: "OK"
+  /auth/login:
+    post:
+      tags:
+      - "Auth & Households"
+      summary: "Inloggen — token-tweeluik + huishouden-selectie (spec §4.1/§4.1.1)"
+      operationId: "login"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+        required: true
+      responses:
+        "200":
+          description: "Access- + refresh-token (user zonder huishouden: tokens null)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "401":
+          description: "Ongeldige credentials"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "409":
+          description: "Multi-huishouden zonder selectie — body bevat de huishouden-lijst"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
   /api/households:
     get:
       tags:
@@ -564,14 +636,21 @@ components:
       - "token"
     LoginResponse:
       type: "object"
-      description: "JWT + huishouden-selectie bij multi-household"
+      description: "Tokens + huishouden-context na login"
       properties:
         accessToken:
           type: "string"
-          description: "RS256 bearer-token"
+          description: "RS256 bearer-token (null zonder huishouden)"
         tokenType:
           type: "string"
           description: "Token-type, altijd Bearer"
+        refreshToken:
+          type: "string"
+          description: "Refresh-token (null zonder huishouden)"
+        expiresInSeconds:
+          type: "integer"
+          format: "int64"
+          description: "Access-token-TTL in seconden (null zonder huishouden)"
         householdId:
           type: "string"
           format: "uuid"
@@ -619,6 +698,31 @@ components:
         properties:
           type: "object"
           additionalProperties: {}
+    RefreshRequest:
+      type: "object"
+      properties:
+        refreshToken:
+          type: "string"
+          minLength: 1
+      required:
+      - "refreshToken"
+    LoginRequest:
+      type: "object"
+      properties:
+        email:
+          type: "string"
+          format: "email"
+          minLength: 1
+        password:
+          type: "string"
+          minLength: 1
+        householdId:
+          type: "string"
+          format: "uuid"
+          description: "Optioneel: huishouden kiezen bij multi-household"
+      required:
+      - "email"
+      - "password"
     CreateHouseholdRequest:
       type: "object"
       properties:

@@ -13,6 +13,7 @@ import com.kitchensync.auth.application.AuthDtos.LoginResponse;
 import com.kitchensync.auth.application.AuthDtos.MeResponse;
 import com.kitchensync.auth.application.AuthDtos.MemberPreferencesResponse;
 import com.kitchensync.auth.application.AuthDtos.MemberResponse;
+import com.kitchensync.auth.application.AuthDtos.RefreshRequest;
 import com.kitchensync.auth.application.AuthDtos.RegisterRequest;
 import com.kitchensync.auth.application.AuthDtos.SetRoleRequest;
 import com.kitchensync.auth.application.AuthDtos.UpdateDependentRequest;
@@ -33,7 +34,6 @@ import com.kitchensync.auth.domain.MembershipRepository;
 import com.kitchensync.auth.domain.User;
 import com.kitchensync.auth.domain.UserRepository;
 import java.time.Instant;
-import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -53,6 +53,7 @@ public class AuthUseCases {
   private final PasswordEncoder passwordEncoder;
   private final JwtTokenIssuer jwtIssuer;
   private final InviteMailer inviteMailer;
+  private final RefreshTokens refreshTokens;
 
   public AuthUseCases(
       UserRepository users,
@@ -63,7 +64,8 @@ public class AuthUseCases {
       MemberPreferencesRepository preferences,
       PasswordEncoder passwordEncoder,
       JwtTokenIssuer jwtIssuer,
-      InviteMailer inviteMailer) {
+      InviteMailer inviteMailer,
+      RefreshTokens refreshTokens) {
     this.users = users;
     this.households = households;
     this.memberships = memberships;
@@ -73,6 +75,7 @@ public class AuthUseCases {
     this.passwordEncoder = passwordEncoder;
     this.jwtIssuer = jwtIssuer;
     this.inviteMailer = inviteMailer;
+    this.refreshTokens = refreshTokens;
   }
 
   // ---------- auth ----------
@@ -90,9 +93,15 @@ public class AuthUseCases {
                 passwordEncoder.encode(request.password()),
                 request.displayName(),
                 GlobalRole.USER));
-    return new LoginResponse(null, "Bearer", null, null, user.globalRole().name());
+    // Nieuwe user heeft nog geen huishouden: login zonder tokens (admin/seed-admin idem).
+    return noHouseholdLogin(user);
   }
 
+  /**
+   * Login (spec §4.1): credentials → token-tweeluik. Huishouden-selectie: één huishouden → direct
+   * inloggen; meerdere + geen {@code householdId} → 409 met de lijst (de client kiest en logt
+   * opnieuw); een user zonder huishouden (bv. admin) logt zonder hh-context in.
+   */
   @Transactional
   public LoginResponse login(LoginRequest request) {
     User user =
@@ -107,13 +116,94 @@ public class AuthUseCases {
     }
     List<Membership> mine = memberships.findByUserId(user.id());
     if (mine.isEmpty()) {
-      return new LoginResponse(null, "Bearer", null, null, user.globalRole().name());
+      return noHouseholdLogin(user);
     }
-    Membership first = mine.stream().min(Comparator.comparing(Membership::joinedAt)).orElseThrow();
-    Household household = households.findById(first.householdId()).orElseThrow();
-    JwtTokenIssuer.Token token = jwtIssuer.issue(user, first);
+    Membership membership = selectMembership(mine, request.householdId());
+    return issueTokens(user, membership);
+  }
+
+  /** Meervoudige huishoudens zonder selectie → 409 + lijst; selectie moet bestaand lid zijn. */
+  private Membership selectMembership(List<Membership> mine, UUID requestedHouseholdId) {
+    if (requestedHouseholdId == null) {
+      if (mine.size() == 1) {
+        return mine.get(0);
+      }
+      List<HouseholdSummary> summaries =
+          mine.stream()
+              .map(
+                  m -> {
+                    Household h = households.findById(m.householdId()).orElseThrow();
+                    return new HouseholdSummary(h.id(), h.name(), m.role().name());
+                  })
+              .toList();
+      throw new ApiException(
+          "Kies een huishouden",
+          ApiException.Code.HOUSEHOLD_SELECTION_REQUIRED,
+          409,
+          java.util.Map.of("households", summaries));
+    }
+    return mine.stream()
+        .filter(m -> m.householdId().equals(requestedHouseholdId))
+        .findFirst()
+        .orElseThrow(
+            () ->
+                new ApiException("Geen lid van dit huishouden", ApiException.Code.FORBIDDEN, 403));
+  }
+
+  private LoginResponse issueTokens(User user, Membership membership) {
+    Household household = households.findById(membership.householdId()).orElseThrow();
+    JwtTokenIssuer.Token access = jwtIssuer.issue(user, membership);
+    RefreshTokens.Issued refresh = refreshTokens.issue(user, membership, Instant.now());
+    long accessTtlSeconds = access.expiresAt().getEpochSecond() - Instant.now().getEpochSecond();
     return new LoginResponse(
-        token.value(), "Bearer", household.id(), household.name(), first.role().name());
+        access.value(),
+        "Bearer",
+        refresh.value(),
+        accessTtlSeconds,
+        household.id(),
+        household.name(),
+        membership.role().name());
+  }
+
+  private static LoginResponse noHouseholdLogin(User user) {
+    return new LoginResponse(null, "Bearer", null, null, null, null, user.globalRole().name());
+  }
+
+  /**
+   * Refresh (spec §4.1.1): wissel een geldige refresh-token voor een nieuwe access- én
+   * refresh-token; de gebruikte token wordt ge revoket (single-use, rotatie).
+   */
+  @Transactional
+  public LoginResponse refresh(RefreshRequest request) {
+    Instant now = Instant.now();
+    RefreshTokens.Rotation rotation = refreshTokens.rotate(request.refreshToken(), now);
+    if (rotation == null) {
+      throw new ApiException(
+          "Ongeldig of verlopen refresh-token", ApiException.Code.INVALID_REFRESH_TOKEN, 401);
+    }
+    User user =
+        users
+            .findById(rotation.userId())
+            .orElseThrow(
+                () ->
+                    new ApiException(
+                        "Ongeldig refresh-token", ApiException.Code.INVALID_REFRESH_TOKEN, 401));
+    Membership membership =
+        memberships
+            .findByUserIdAndHouseholdId(rotation.userId(), rotation.householdId())
+            .orElseThrow(
+                () ->
+                    new ApiException(
+                        "Lidmaatschap niet meer geldig",
+                        ApiException.Code.INVALID_REFRESH_TOKEN,
+                        401));
+    return issueTokens(user, membership);
+  }
+
+  /** Logout (spec §4.1.1): revoket alle refresh-tokens van user + huishouden. */
+  @Transactional
+  public void logout(RefreshRequest request) {
+    refreshTokens.logout(request.refreshToken(), Instant.now());
   }
 
   @Transactional(readOnly = true)
@@ -277,13 +367,14 @@ public class AuthUseCases {
         new Membership(UUID.randomUUID(), user.id(), invite.householdId(), invite.role()));
     invites.save(invite.accept());
 
-    Household household = households.findById(invite.householdId()).orElseThrow();
-    JwtTokenIssuer.Token token =
-        jwtIssuer.issue(
-            user,
-            memberships.findByUserIdAndHouseholdId(user.id(), invite.householdId()).orElseThrow());
-    return new LoginResponse(
-        token.value(), "Bearer", household.id(), household.name(), invite.role().name());
+    Membership membership =
+        memberships
+            .findByUserIdAndHouseholdId(user.id(), invite.householdId())
+            .orElseThrow(
+                () ->
+                    new ApiException(
+                        "Lidmaatschap niet aangemaakt", ApiException.Code.NOT_FOUND, 404));
+    return issueTokens(user, membership);
   }
 
   private static String displayNameOrDefault(AcceptInviteRequest request) {
@@ -406,11 +497,15 @@ public class AuthUseCases {
   public void removeMember(UUID householdId, UUID requesterId, UUID targetUserId) {
     requireRole(householdId, requesterId, MemberRole.OWNER);
     memberships.deleteByUserIdAndHouseholdId(targetUserId, householdId);
+    // Spec §4.1.1: bij verwijdering van een lid uit een huishouden worden diens
+    // refresh-tokens ge revoked.
+    refreshTokens.revokeAll(targetUserId, householdId, Instant.now());
   }
 
   @Transactional
   public void leaveHousehold(UUID householdId, UUID userId) {
     memberships.deleteByUserIdAndHouseholdId(userId, householdId);
+    refreshTokens.revokeAll(userId, householdId, Instant.now());
   }
 
   // ---------- admin ----------
@@ -431,6 +526,11 @@ public class AuthUseCases {
                 () -> new ApiException("User niet gevonden", ApiException.Code.NOT_FOUND, 404));
     GlobalRole role = GlobalRole.valueOf(request.role().toUpperCase());
     users.updateGlobalRole(user.id(), role);
+    // Spec §4.1.1: een globalRole-wijziging door een admin revoked alle refresh-tokens.
+    Instant now = Instant.now();
+    for (Membership m : memberships.findByUserId(userId)) {
+      refreshTokens.revokeAll(userId, m.householdId(), now);
+    }
     return new UserSummary(user.id(), user.email(), user.displayName(), role.name());
   }
 
@@ -460,7 +560,11 @@ public class AuthUseCases {
     return new MemberResponse(user.id(), user.displayName(), user.email(), role.name());
   }
 
-  /** Domein-exception met HTTP-status en code (RFC-7807-mapping volgt in adapter.in). */
+  /**
+   * Domein-exception met HTTP-status en code (RFC-7807-mapping volgt in adapter.in). {@code data}
+   * is optioneel extra probleem-content (bijv. de huishouden-lijst bij
+   * HOUSEHOLD_SELECTION_REQUIRED).
+   */
   public static class ApiException extends RuntimeException {
 
     public enum Code {
@@ -468,16 +572,24 @@ public class AuthUseCases {
       INVALID_CREDENTIALS,
       NOT_FOUND,
       FORBIDDEN,
-      INVITE_NOT_USABLE
+      INVITE_NOT_USABLE,
+      HOUSEHOLD_SELECTION_REQUIRED,
+      INVALID_REFRESH_TOKEN
     }
 
     private final Code code;
     private final int status;
+    private final java.util.Map<String, Object> data;
 
     public ApiException(String message, Code code, int status) {
+      this(message, code, status, java.util.Map.of());
+    }
+
+    public ApiException(String message, Code code, int status, java.util.Map<String, Object> data) {
       super(message);
       this.code = code;
       this.status = status;
+      this.data = data;
     }
 
     public Code code() {
@@ -486,6 +598,10 @@ public class AuthUseCases {
 
     public int status() {
       return status;
+    }
+
+    public java.util.Map<String, Object> data() {
+      return data;
     }
   }
 }

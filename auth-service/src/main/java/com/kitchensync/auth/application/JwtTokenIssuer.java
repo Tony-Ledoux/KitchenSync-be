@@ -19,6 +19,9 @@ import org.springframework.stereotype.Component;
 /**
  * JWT-issuer (RS256). Claims: sub (userId), email, role (globalRole), hh (householdId), hhRole
  * (OWNER/MEMBER). Sleutels uit config; bij ontbreken (dev) worden ze gegenereerd.
+ *
+ * <p>Access-TTL conform spec §4.1.1: 15 minuten ({@code auth.jwt.access-ttl}). Dit is de enige
+ * token waar services mee authoriseren; het refresh-tweeluik komt in slice 2f'.
  */
 @Component
 @ConfigurationProperties(prefix = "auth.jwt")
@@ -28,7 +31,7 @@ public class JwtTokenIssuer {
 
   private String privateKeyPem;
   private String publicKeyPem;
-  private Duration ttl = Duration.ofHours(12);
+  private Duration accessTtl = Duration.ofMinutes(15);
 
   private final RSAPrivateKey privateKey;
   private final RSAPublicKey publicKey;
@@ -49,7 +52,7 @@ public class JwtTokenIssuer {
 
   public Token issue(User user, Membership membership) {
     Instant now = Instant.now();
-    Instant exp = now.plus(ttl);
+    Instant exp = now.plus(accessTtl);
     String header = base64Url("{\"alg\":\"" + ALG + "\",\"typ\":\"JWT\"}");
     String payload =
         base64Url(
@@ -84,8 +87,8 @@ public class JwtTokenIssuer {
     this.publicKeyPem = publicKeyPem;
   }
 
-  public void setTtl(Duration ttl) {
-    this.ttl = ttl;
+  public void setAccessTtl(Duration accessTtl) {
+    this.accessTtl = accessTtl;
   }
 
   private String sign(String data) {

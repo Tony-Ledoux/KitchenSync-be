@@ -42,7 +42,12 @@ public class SecurityConfig {
             session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(
             auth ->
-                auth.requestMatchers("/auth/register", "/auth/login", "/invites/accept")
+                auth.requestMatchers(
+                        "/auth/register",
+                        "/auth/login",
+                        "/auth/refresh",
+                        "/auth/logout",
+                        "/invites/accept")
                     .permitAll()
                     // NB: /v3/api-docs.yaml is een zusterpad van /v3/api-docs/** — expliciet noemen
                     .requestMatchers(

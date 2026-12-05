@@ -8,9 +8,11 @@ import com.kitchensync.auth.application.AuthDtos.DependentResponse;
 import com.kitchensync.auth.application.AuthDtos.HouseholdResponse;
 import com.kitchensync.auth.application.AuthDtos.HouseholdSummary;
 import com.kitchensync.auth.application.AuthDtos.InviteResponse;
+import com.kitchensync.auth.application.AuthDtos.LoginRequest;
 import com.kitchensync.auth.application.AuthDtos.LoginResponse;
 import com.kitchensync.auth.application.AuthDtos.MeResponse;
 import com.kitchensync.auth.application.AuthDtos.MemberPreferencesResponse;
+import com.kitchensync.auth.application.AuthDtos.RefreshRequest;
 import com.kitchensync.auth.application.AuthDtos.RegisterRequest;
 import com.kitchensync.auth.application.AuthDtos.UpdateDependentRequest;
 import com.kitchensync.auth.application.AuthDtos.UpsertMemberPreferencesRequest;
@@ -99,6 +101,54 @@ public class AuthController {
   public ResponseEntity<ProblemDetail> register(@Valid @RequestBody RegisterRequest request) {
     useCases.register(request);
     return ResponseEntity.status(HttpStatus.CREATED).build();
+  }
+
+  @PostMapping("/auth/login")
+  @Operation(
+      summary = "Inloggen — token-tweeluik + huishouden-selectie (spec §4.1/§4.1.1)",
+      security = {})
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "Access- + refresh-token (user zonder huishouden: tokens null)"),
+    @ApiResponse(
+        responseCode = "401",
+        description = "Ongeldige credentials",
+        content =
+            @Content(
+                mediaType = "application/problem+json",
+                schema = @Schema(implementation = ProblemDetail.class))),
+    @ApiResponse(
+        responseCode = "409",
+        description = "Multi-huishouden zonder selectie — body bevat de huishouden-lijst",
+        content =
+            @Content(
+                mediaType = "application/problem+json",
+                schema = @Schema(implementation = ProblemDetail.class)))
+  })
+  public LoginResponse login(@Valid @RequestBody LoginRequest request) {
+    return useCases.login(request);
+  }
+
+  @PostMapping("/auth/refresh")
+  @Operation(
+      summary = "Refresh-token rotatie — nieuwe access- + refresh-token (oude wordt ge revoked)",
+      security = {})
+  @ApiResponses({
+    @ApiResponse(responseCode = "200", description = "Nieuw token-tweeluik"),
+    @ApiResponse(responseCode = "401", description = "Ongeldig/verlopen/al geroteerd token")
+  })
+  public LoginResponse refresh(@Valid @RequestBody RefreshRequest request) {
+    return useCases.refresh(request);
+  }
+
+  @PostMapping("/auth/logout")
+  @Operation(
+      summary = "Uitloggen — revoket alle refresh-tokens van user+huishouden",
+      security = {})
+  public ResponseEntity<Void> logout(@Valid @RequestBody RefreshRequest request) {
+    useCases.logout(request);
+    return ResponseEntity.noContent().build();
   }
 
   // ---------- JWT endpoints ----------
