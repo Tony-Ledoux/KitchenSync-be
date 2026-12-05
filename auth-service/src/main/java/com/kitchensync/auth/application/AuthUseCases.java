@@ -1,5 +1,6 @@
 package com.kitchensync.auth.application;
 
+import com.kitchensync.auth.application.AuthDtos.AcceptInviteRequest;
 import com.kitchensync.auth.application.AuthDtos.CreateHouseholdRequest;
 import com.kitchensync.auth.application.AuthDtos.CreateInviteRequest;
 import com.kitchensync.auth.application.AuthDtos.HouseholdResponse;
@@ -22,6 +23,7 @@ import com.kitchensync.auth.domain.Membership;
 import com.kitchensync.auth.domain.MembershipRepository;
 import com.kitchensync.auth.domain.User;
 import com.kitchensync.auth.domain.UserRepository;
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -195,6 +197,86 @@ public class AuthUseCases {
         invite.expiresAt().toString());
   }
 
+  @Transactional(readOnly = true)
+  public List<InviteResponse> listInvites(UUID householdId, UUID requesterId) {
+    requireMembership(householdId, requesterId);
+    return invites.findPendingByHouseholdId(householdId).stream()
+        .map(
+            i ->
+                new InviteResponse(
+                    i.token(),
+                    i.householdId().toString(),
+                    i.email(),
+                    i.role().name(),
+                    i.expiresAt().toString()))
+        .toList();
+  }
+
+  @Transactional
+  public void revokeInvite(UUID householdId, UUID requesterId, String token) {
+    requireMembership(householdId, requesterId);
+    Invite invite =
+        invites
+            .findByToken(token)
+            .orElseThrow(
+                () -> new ApiException("Invite niet gevonden", ApiException.Code.NOT_FOUND, 404));
+    if (!invite.householdId().equals(householdId)) {
+      // Token bestaat maar hoort niet bij dit huishouden — niet lekken (404 i.p.v. 403).
+      throw new ApiException("Invite niet gevonden", ApiException.Code.NOT_FOUND, 404);
+    }
+    invites.save(invite.revoke());
+  }
+
+  /**
+   * Accepteer een uitnodiging (spec §4.1): bestaande user → MEMBER; onbekend email → registreren +
+   * MEMBER. Foutgevallen: onbekend token (404), verlopen of al geaccepteerd/ge revoked (409).
+   */
+  @Transactional
+  public LoginResponse acceptInvite(AcceptInviteRequest request) {
+    Invite invite =
+        invites
+            .findByToken(request.token())
+            .orElseThrow(
+                () ->
+                    new ApiException(
+                        "Invite niet gevonden of ongeldig", ApiException.Code.NOT_FOUND, 404));
+    if (!invite.isUsableAt(Instant.now())) {
+      throw new ApiException(
+          "Invite is verlopen of niet meer open", ApiException.Code.INVITE_NOT_USABLE, 409);
+    }
+
+    User user =
+        users
+            .findByEmail(request.email())
+            .orElseGet(
+                () ->
+                    users.save(
+                        new User(
+                            UUID.randomUUID(),
+                            request.email(),
+                            passwordEncoder.encode(request.password()),
+                            displayNameOrDefault(request),
+                            GlobalRole.USER)));
+
+    memberships.save(
+        new Membership(UUID.randomUUID(), user.id(), invite.householdId(), invite.role()));
+    invites.save(invite.accept());
+
+    Household household = households.findById(invite.householdId()).orElseThrow();
+    JwtTokenIssuer.Token token =
+        jwtIssuer.issue(
+            user,
+            memberships.findByUserIdAndHouseholdId(user.id(), invite.householdId()).orElseThrow());
+    return new LoginResponse(
+        token.value(), "Bearer", household.id(), household.name(), invite.role().name());
+  }
+
+  private static String displayNameOrDefault(AcceptInviteRequest request) {
+    return request.displayName() == null || request.displayName().isBlank()
+        ? request.email()
+        : request.displayName();
+  }
+
   // ---------- leden ----------
 
   @Transactional
@@ -262,7 +344,8 @@ public class AuthUseCases {
       EMAIL_TAKEN,
       INVALID_CREDENTIALS,
       NOT_FOUND,
-      FORBIDDEN
+      FORBIDDEN,
+      INVITE_NOT_USABLE
     }
 
     private final Code code;

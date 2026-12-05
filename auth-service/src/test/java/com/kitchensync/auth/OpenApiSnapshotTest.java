@@ -62,8 +62,20 @@ class OpenApiSnapshotTest {
             .getResponseBody();
 
     assertThat(json).isNotBlank();
+
+    // Regenerate-modus (mvn -Popenapi test): schrijf de snapshot opnieuw i.p.v. te
+    // vergelijken. De property komt uit de openapi-profile in auth-service/pom.xml.
+    if (Boolean.getBoolean("openapi.generate")) {
+      Files.createDirectories(SNAPSHOT.getParent());
+      Files.writeString(
+          SNAPSHOT,
+          new tools.jackson.dataformat.yaml.YAMLMapper()
+              .writeValueAsString(normalize(objectMapper.readTree(json))));
+      return;
+    }
+
     assertThat(Files.exists(SNAPSHOT))
-        .as("Snapshot %s bestaat niet — genereer via mvn -Platopenapi of handmatig", SNAPSHOT)
+        .as("Snapshot %s bestaat niet — genereer via mvn -Popenapi of handmatig", SNAPSHOT)
         .isTrue();
 
     JsonNode generated = normalize(objectMapper.readTree(json));

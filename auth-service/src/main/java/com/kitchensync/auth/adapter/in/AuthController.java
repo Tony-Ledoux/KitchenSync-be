@@ -1,10 +1,12 @@
 package com.kitchensync.auth.adapter.in;
 
+import com.kitchensync.auth.application.AuthDtos.AcceptInviteRequest;
 import com.kitchensync.auth.application.AuthDtos.CreateHouseholdRequest;
 import com.kitchensync.auth.application.AuthDtos.CreateInviteRequest;
 import com.kitchensync.auth.application.AuthDtos.HouseholdResponse;
 import com.kitchensync.auth.application.AuthDtos.HouseholdSummary;
 import com.kitchensync.auth.application.AuthDtos.InviteResponse;
+import com.kitchensync.auth.application.AuthDtos.LoginResponse;
 import com.kitchensync.auth.application.AuthDtos.MeResponse;
 import com.kitchensync.auth.application.AuthDtos.RegisterRequest;
 import com.kitchensync.auth.application.AuthUseCases;
@@ -46,7 +48,33 @@ public class AuthController {
     this.useCases = useCases;
   }
 
+  // ---------- invites ----------
+
+  @GetMapping("/api/households/{id}/invites")
+  @Operation(summary = "Openstaande uitnodigingen van dit huishouden")
+  @SecurityRequirement(name = "bearerAuth")
+  public List<InviteResponse> listInvites(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+    return useCases.listInvites(id, UUID.fromString(jwt.getSubject()));
+  }
+
+  @DeleteMapping("/api/households/{id}/invites/{token}")
+  @Operation(summary = "Uitnodiging intrekken")
+  @SecurityRequirement(name = "bearerAuth")
+  public ResponseEntity<Void> revokeInvite(
+      @AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable String token) {
+    useCases.revokeInvite(id, UUID.fromString(jwt.getSubject()), token);
+    return ResponseEntity.noContent().build();
+  }
+
   // ---------- open endpoints (geen JWT — geen identificatie bekend) ----------
+
+  @PostMapping("/invites/accept")
+  @Operation(
+      summary = "Uitnodiging accepteren (bestaande user of nieuwe registratie)",
+      security = {})
+  public LoginResponse acceptInvite(@Valid @RequestBody AcceptInviteRequest request) {
+    return useCases.acceptInvite(request);
+  }
 
   @PostMapping("/auth/register")
   @Operation(
