@@ -306,6 +306,15 @@ alle inventory-controller-paden letterlijk gedekt (valkuil #22). Lessen → AGEN
 §8.36–8.38. Test-telling: inventory 102 → 110, gateway 1 → 7. `mvn verify` +
 spotless groen over auth+inventory+gateway.
 
+**Slice 3h (expiring-scheduler + interne API)** — gebruikersbeslissing: dagelijks
+06:00, venster 3 dagen. Port `ExpiringNotifier` + log-stub (`LoggingExpiringNotifier`;
+fase 5: notification-digest); `ExpiringScheduler` met config-cron/window (env
+`EXPIRING_CRON`/`EXPIRING_WINDOW_DAYS`); `InternalItemController` +
+`InternalSecretFilter` (X-Internal-Secret, fail-closed, order -102 vóór de security-
+chain). Tests: 3 pure scheduler-tests (Mockito) + 4 internal-API-tests (secret
+ontbreekt/verkeerd → 404 internal-forbidden, geldig secret → voorraad). Test-telling:
+inventory 110 → 117. `mvn verify` + spotless groen.
+
 ---
 
 ## 4. Kwaliteitsgarde (agent readiness)

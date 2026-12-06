@@ -29,7 +29,8 @@
 | 3d | Catalogus-API: GET list/detail, POST HOUSEHOLD, submit-for-review, fork | ✅ groen (inv 81 tests) | `c8b8b5c` |
 | 3e | Items-API: GET/POST/PATCH/discard, 422 forbidden location | ✅ groen (inv 98 tests) | `564c666` |
 | 3f | Afvalhistoriek + GET /api/waste/summary (stats: totaal/per maand/per categorie) | ✅ groen (inv 102 tests) | `8923c49` |
-| 3g | Admin: /admin/submissions (lijst/approve/reject), /admin/products + gateway-predicate | ✅ groen (inv 110 + gw 7 tests) | zie commit hieronder |
+| 3g | Admin: /admin/submissions (lijst/approve/reject), /admin/products + gateway-predicate | ✅ groen (inv 110 + gw 7 tests) | `8d60371` |
+| 3h | Expiring-scheduler → notification-port (stub) + GET /internal/items + secret-guard | ✅ groen (inv 117 tests) | zie commit hieronder |
 | 3d | Catalogus-API: GET list/detail, POST HOUSEHOLD, submit-for-review, fork | — | — |
 | 3e | Items-API: GET/POST/PATCH/discard, 422 forbidden location | — | — |
 | 3f | Afvalhistoriek + GET /api/waste/summary (stats: totaal/per maand/per categorie) | — | — |
@@ -140,12 +141,12 @@
 
 ## Volgende stap
 
-Slice 3h: Expiring-scheduler → notification-port (stub; mail komt fase 5) +
-GET /internal/items?householdId=… (spec §4.7). Scheduler: dagelijks 06:00, venster
-3 dagen vooruit (gebruikersbeslissing). Port `ExpiringNotifier` in `application`,
-stub-impl in `adapter.out.clients` (log-regel). Internal-endpoint: permitAll in
-SecurityConfig + X-Internal-Secret-check (shared secret via env) — de secret-check
-hoort hier thuis (valkuil: /internal/** is nu nog permitAll).
+Slice 3i: Catalogus-cache laag 2 — Caffeine TTL 300s op GET /api/catalog/products
+(gebruikersbeslissing: cache-key per house+filter-combinatie), @CacheEvict op alle
+mutaties (admin-promotie, fork, productwijziging). Caching hoort in adapter.out
+(spec §5.4) — de use-case blijft schoon; de cache is een decorator om
+ProductRepository of een aparte CachedProductRepository-adapter. Spy-tests (§5.5):
+tweedeGET met dezelfde key = 0 repository-calls; mutatie = cache leeg.
 
 **Ontwerpschuld (bewust opgeschoven):**
 - PUT /admin/products/{id} (GLOBAL product wijzigen): immutable domein zonder

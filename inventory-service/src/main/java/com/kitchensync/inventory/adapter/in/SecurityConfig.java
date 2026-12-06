@@ -53,7 +53,9 @@ public class SecurityConfig {
             auth ->
                 auth.requestMatchers("/actuator/health")
                     .permitAll()
-                    // TODO slice 3h: X-Internal-Secret-check zodra /internal-items landen.
+                    // /internal/**: geen JWT — de guard is InternalSecretFilter
+                    // (X-Internal-Secret), hieronder als FilterRegistrationBean geregistreerd
+                    // met lagere order dan deze chain (slice 3h).
                     .requestMatchers("/internal/**")
                     .permitAll()
                     .requestMatchers("/admin/**")
@@ -67,6 +69,21 @@ public class SecurityConfig {
                         jwt.decoder(jwtDecoder())
                             .jwtAuthenticationConverter(jwtAuthenticationConverter())));
     return http.build();
+  }
+
+  /**
+   * X-Internal-Secret-guard op /internal/** (spec §4.7). Order -102: vóór de securityFilterChain
+   * (-100), zodat een interne call niet eerst een JWT-mislukking ziet. Secret uit env {@code
+   * INTERNAL_SHARED_SECRET} (leeg → fail-closed: alles 404).
+   */
+  @Bean
+  public FilterRegistrationBean<InternalSecretFilter> internalSecretFilter(
+      @Value("${inventory.internal.secret:}") String secret) {
+    FilterRegistrationBean<InternalSecretFilter> registration =
+        new FilterRegistrationBean<>(new InternalSecretFilter(secret));
+    registration.addUrlPatterns("/internal/*");
+    registration.setOrder(-102);
+    return registration;
   }
 
   /**

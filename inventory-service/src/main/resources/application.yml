@@ -18,6 +18,13 @@ spring:
 inventory:
   jwt:
     public-key-pem: ${JWT_PUBLIC_KEY_PEM:}
+  # Interne API's (spec §4.7): X-Internal-Secret-guard. Leeg → fail-closed (alles 404).
+  internal:
+    secret: ${INTERNAL_SHARED_SECRET:}
+  # Expiring-scheduler (slice 3h): dagelijks 06:00, venster 3 dagen (gebruikersbeslissing).
+  expiring:
+    window-days: ${EXPIRING_WINDOW_DAYS:3}
+    cron: ${EXPIRING_CRON:0 0 6 * * *}
 
 server:
   port: 8081
