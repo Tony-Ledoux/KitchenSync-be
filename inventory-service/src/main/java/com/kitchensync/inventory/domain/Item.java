@@ -152,6 +152,27 @@ public final class Item {
         ItemStatus.DISCARDED);
   }
 
+  /** Kwantiteit aanpassen (geen expiry-herberekening: quantity verandert de houdbaarheid niet). */
+  public Item withQuantity(BigDecimal newQuantity) {
+    if (newQuantity == null || newQuantity.signum() <= 0) {
+      throw new IllegalArgumentException("quantity moet > 0 zijn");
+    }
+    return new Item(
+        id, householdId, productId, name, newQuantity, unit, location, expiryDate, addedAt, status);
+  }
+
+  /**
+   * Handmatige expiry-overschrijving (gebruikersbeslissing slice 3e: de gebruiker leest de datum
+   * vaak van het etiket; ontbreekt de datum → herberekenen via relocateTo/create).
+   */
+  public Item withExpiryDate(LocalDate newExpiryDate) {
+    if (newExpiryDate == null) {
+      throw new IllegalArgumentException("expiryDate mag niet null zijn bij withExpiryDate");
+    }
+    return new Item(
+        id, householdId, productId, name, quantity, unit, location, newExpiryDate, addedAt, status);
+  }
+
   /** Verloopt dit item binnen {@code days} dagen vanaf {@code today}? (scheduler + filter) */
   public boolean isExpiringWithin(int days, LocalDate today) {
     if (expiryDate == null) {

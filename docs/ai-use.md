@@ -277,6 +277,16 @@ remove ean"). Drie lessen (→ AGENTS §8.33–8.35):
 Test-telling slice 3d: inventory 59 → 81 (CatalogApiTest 12, EanFilterReproTest 1,
 advice +3, fork-domein/persistentie-aanpassingen). `mvn verify` + spotless groen.
 
+**Slice 3e (items-API)** — gebruikersbeslissing uit de vraagronde meegenomen: expiryDate
+mag handmatig overschreven worden (etiket-aflezing); indien niet gegeven → herberekenen
+uit de bewaarregel. Domein-uitbreiding `Item.withQuantity`/`withExpiryDate`; use-case
+`ItemUseCases` (create/list/update/discard + DiscardedItem-historiek bij discard);
+`ItemController`. 13 API-tests + 4 domein-tests in één groene race; één verouderde
+404-assertie uit SecurityFilterChainTest bijgewerkt ("nog geen controller" → 200 nu de
+controller er is — een-test-die-verouderdt-mee-met-de-slice is geen bug maar een
+herinnering dat security-tests een end-to-end-anker nodig hebben). Test-telling:
+inventory 81 → 98. `mvn verify` + spotless groen.
+
 ---
 
 ## 4. Kwaliteitsgarde (agent readiness)

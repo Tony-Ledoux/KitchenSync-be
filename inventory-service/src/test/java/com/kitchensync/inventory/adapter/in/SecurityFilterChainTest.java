@@ -149,9 +149,10 @@ class SecurityFilterChainTest {
   }
 
   @Test
-  void ownHouseholdPassesToNotFound() {
+  void ownHouseholdPassesSecurityAndReachesTheController() {
     String token = issueToken(ISSUER_KEYS, "u-1", "USER", HH_A, expiresIn());
-    // Nog geen controller (slice 3d/3e): 404 betekent "door security + filter".
+    // Slice 3e: /api/items heeft nu een controller — 200 met (lege) lijst betekent
+    // "door security + filter + mapping". (Vóór 3e was dit een 404-assertie.)
     restTestClient
         .get()
         .uri("/api/items")
@@ -159,7 +160,7 @@ class SecurityFilterChainTest {
         .header("X-Household-Id", HH_A.toString())
         .exchange()
         .expectStatus()
-        .isNotFound();
+        .isOk();
   }
 
   @Test

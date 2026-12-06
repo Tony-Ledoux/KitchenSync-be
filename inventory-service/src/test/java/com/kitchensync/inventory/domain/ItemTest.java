@@ -155,6 +155,55 @@ class ItemTest {
     assertThat(relocated.expiryDate()).isNull();
   }
 
+  // --- Patch-bijwerkingen (gebruikersbeslissing slice 3e) ---
+
+  @Test
+  void withQuantityUpdatesQuantityAndKeepsTheRest() {
+    Item item = item(kipfilet(), StorageLocation.FRIDGE);
+
+    Item patched = item.withQuantity(new BigDecimal("2.5"));
+
+    assertThat(patched.quantity()).isEqualByComparingTo("2.5");
+    assertThat(patched.expiryDate()).isEqualTo(item.expiryDate());
+    assertThat(patched.location()).isEqualTo(item.location());
+  }
+
+  @Test
+  void withQuantityRejectsNonPositive() {
+    Item item = item(kipfilet(), StorageLocation.FRIDGE);
+
+    assertThatThrownBy(() -> item.withQuantity(BigDecimal.ZERO))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  void withExpiryDateOverridesTheComputedExpiry() {
+    Item item = item(kipfilet(), StorageLocation.FRIDGE); // expiry = TODAY + 3
+
+    Item patched = item.withExpiryDate(TODAY.plusDays(10));
+
+    assertThat(patched.expiryDate()).isEqualTo(TODAY.plusDays(10));
+    assertThat(patched.quantity()).isEqualTo(item.quantity());
+  }
+
+  @Test
+  void manualItemCanReceiveExpiryFromTheLabel() {
+    Item manual =
+        Item.createManual(
+            UUID.randomUUID(),
+            HH_A,
+            "Wrakjes brood",
+            new BigDecimal("2"),
+            "st",
+            StorageLocation.PANTRY,
+            TODAY);
+
+    Item patched = manual.withExpiryDate(TODAY.plusDays(4));
+
+    assertThat(patched.expiryDate()).isEqualTo(TODAY.plusDays(4));
+    assertThat(patched.productId()).isNull();
+  }
+
   // --- Discard (spec §4.3: POST /api/items/{id}/discard) ---
 
   @Test

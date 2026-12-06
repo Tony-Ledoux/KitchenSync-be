@@ -26,7 +26,8 @@
 | 3a | Domein: Product (scope, StorageRule, forbiddenLocations), Item (expiry + herberekening), DiscardedItem; pure domein-tests | ✅ groen (29 tests) | `b5c545d` |
 | 3b | Persistentie: Mongo Testcontainers, repositories (effectieve-catalogus-query, tenant-filter), ArchUnit | ✅ groen (44 tests) | `c82476d` |
 | 3c | Security: RS256-JWT, ROLE_ADMIN, X-Household-Id ↔ hh-claim, RFC-7807 | ✅ groen (inv 59 + auth 78 tests; compose+draaiend bewezen) | `80f2417` |
-| 3d | Catalogus-API: GET list/detail, POST HOUSEHOLD, submit-for-review, fork | ✅ groen (inv 81 tests) | zie commit hieronder |
+| 3d | Catalogus-API: GET list/detail, POST HOUSEHOLD, submit-for-review, fork | ✅ groen (inv 81 tests) | `c8b8b5c` |
+| 3e | Items-API: GET/POST/PATCH/discard, 422 forbidden location | ✅ groen (inv 98 tests) | zie commit hieronder |
 | 3d | Catalogus-API: GET list/detail, POST HOUSEHOLD, submit-for-review, fork | — | — |
 | 3e | Items-API: GET/POST/PATCH/discard, 422 forbidden location | — | — |
 | 3f | Afvalhistoriek + GET /api/waste/summary (stats: totaal/per maand/per categorie) | — | — |
@@ -137,17 +138,17 @@
 
 ## Volgende stap
 
-Slice 3e: Items-API — GET /api/items (filter: location, expiringWithin), POST /api/items
-(product- of handmatig item; EAN → product-regels toepassen; forbidden location → 422),
-PATCH /api/items/{id} (quantity, location → verval herberekenen; expiryDate handmatig
-overschrijfbaar conform gebruikersbeslissing 3d — indien niet gegeven herberekenen),
-POST /api/items/{id}/discard ({reason} → DiscardedItem-historiek). Patroon als 3d:
-use-case in `application`, DTO's, controller in `adapter.in`; household-context uit de
-gevalideerde token-claims.
+Slice 3f: Afvalhistoriek + GET /api/waste/summary — stats conform gebruikersbeslissing:
+totaal, per maand, per **productcategorie** (categorie van het product; handmatige items →
+"Overig"). DiscardedItem-records worden al geschreven door de discard-use-case (slice 3e);
+de summary aggregaat `DiscardHistoryRepository.findByHouseholdIdSince` (nooit gecast, §5.4).
 
 **Ontwerpschuld (bewust opgeschoven):**
 - `/internal/**` is in SecurityConfig nog permitAll — de X-Internal-Secret-check komt met
   de interne endpoints (slice 3h).
 - `Product`-`ean13`-validatie: alleen 13 cijfers, géén check-digit.
+- PATCH-items: `relocateTo` berekent expiry vanaf `today` (na verplaatsing) — een
+  verouderde handmatige expiry blijft bestaan tot de gebruiker opnieuw patcht (bewust:
+  handmatige overschrijving wint totdat locatie verandert).
 
 
