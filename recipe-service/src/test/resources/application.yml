@@ -26,6 +26,11 @@ recipe:
   clients:
     inventory:
       enabled: false # tests stubben InventoryClient zelf (geen outbound calls)
+  # Cache-laag 2 (slice 4i): TTL 0 in tests = cache altijd "vers" (geen TTL-race in
+  # API-tests); de cache-bewaking zelf is een pure spy-test
+  # (CachedRecipeRepositoryAdapterTest).
+  cache:
+    catalog-ttl-seconds: 0
 
 server:
   port: 0

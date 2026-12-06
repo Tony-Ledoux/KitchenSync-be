@@ -22,6 +22,7 @@ import org.springframework.stereotype.Component;
  * indien nodig.
  */
 @Component
+@org.springframework.beans.factory.annotation.Qualifier("jpaRecipeRepositoryAdapter")
 public class JpaRecipeRepositoryAdapter implements RecipeRepository {
 
   private final SpringDataRecipeJpaRepo jpa;

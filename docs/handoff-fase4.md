@@ -43,7 +43,7 @@
 | 4f | Available + generate: GET /api/recipes/available (coverage-scoring via inventory-client; default V3) + POST /api/recipes/generate (LlmClient-port + stub; zonder LLM -> bestaand beste recept, §5.3; default V4) + V2 allergeen-filter | ✅ groen (99 tests: +6 unit +5 API; inventory +3) | *deze commit* |
 | 4g | Admin: /admin/submissions/recipes (list/approve/reject) + /admin/recipes (POST/PUT) + gateway-route vóór inventory-admin | ✅ groen (109 tests: +10 API; gateway +2 predicates) | *deze commit* |
 | 4h | Interne API's: GET /internal/recipes?ids=… + /internal/recipes/search?ingredients=… + secret-guard | ✅ groen (113 tests: +4 API) | *deze commit* |
-| 4i | Catalogus-cache laag 2: Caffeine TTL 300s + invalidatie op mutaties (patroon 3i) | â€” | â€” |
+| 4i | Catalogus-cache laag 2: Caffeine TTL 300s + invalidatie op mutaties (patroon 3i) | ✅ groen (118 tests: +5 spy) | *deze commit* |
 | 4j | Seeds: 20-30 GLOBAL recepten (TheMealDB-afgeleid + ingredient-mapping.json â†’ EAN's) + runner + attribution | â€” | â€” |
 | 4k | Fase-afsluiting: mvn verify, compose + e2e, docs/ai-use.md, AGENTS Â§8 | â€” | â€” |
 
@@ -194,23 +194,26 @@ patroon** hierboven toepast. Concreet:
 
 ## Volgende stap
 
-**Slice 4i — catalogus-cache laag 2** (spec §5.4 + patroon inventory 3i):
-- Caffeine-cache om `RecipeRepositoryAdapter.findEffective/countEffective` (key:
-  householdId + filters; TTL 300s via `CACHE_TTL_SECONDS`-env — let op §8.25: eigen
-  property-root, géén top-level `${ENV:default}`).
-- Invalidatie op mutaties (save/submit/fork/admin): `@CacheEvict`-patroon of
-  handmatige evict in de adapter (inventory `CachedProductRepositoryAdapter` als
-  recept — KIES: delegate-adapter met cache-laag, PATROON 3i).
-- Tests: spy-test (2e call raakt de underlying repo niet) + invalidatie-test
-  (mutatie → verse data) — zie `CachedProductRepositoryAdapterTest` in inventory.
+**Slice 4j — seeds** (default V6 `docs/open-questions-fase4-5.md`: **eigen set**,
+precedent 3j — TheMealDB alleen als de gebruiker dat later liever heeft):
+- `tools/seed-generator/generate-recipes.mjs`: 25 GLOBAL recepten die verwijzen naar
+  EAN's uit `global-products.json` (deterministische naam→EAN-mapping; EAN's moeten
+  uit de bestaande product-set komen — `RecipeIngredient` eist 13 cijfers).
+- `SeedRecipeRunner` (patroon `SeedProductRunner`): idempotent via naam-check;
+  default UIT (`recipe.seed.enabled=false`), compose zet `SEED_RECIPES=true`.
+- seed-attribution.md bijwerken (eigen gegenereerde set; TheMealDB-vermelding uit
+  de slice-tekst schrappen — consistent met de product-keuze 3j).
+- Tests: runner-test (2 seeds → 200? nee: idempotent + aantal) + optioneel een
+  e2e-check in `tools/seed-generator/e2e-check.mjs`.
 
-**Slice 4h afgerond** — notities:
-- `InternalRecipeController`: `GET /internal/recipes?ids=…&householdId=…` +
-  `GET /internal/recipes/search?ingredients=…&householdId=…` (secret-guard sinds 4c;
-  householdId is een query-param conform §4.7-patroon; tenant-scoped op de effectieve
-  catalogus).
-- SecurityFilterChainTest: `internalWithCorrectSecretPassesTheGuard` → 400 (de handler
-  eist nu householdId/ids; géén internal-forbidden-body = guard passeerde, §8.44-check).
-- Valkuil: `@RequestParam List<UUID> ids` is **required** — een interne call zonder
-  ids-householdId geeft 400 (verwacht); test-URI's moeten beide params bevatten.
-- Tests: 4 API-tests → recipe 113 groen.
+**Slice 4i afgerond** — notities:
+- `CachedRecipeRepositoryAdapter` (decorator, `@Primary`; delegate =
+  `JpaRecipeRepositoryAdapter` via `@Qualifier`): list-cache op
+  house+tag+scope+page+size, byId-cache; `save` went alles (invalidatie op mutaties:
+  submit/fork/admin-promotie/admin-update). TTL via eigen property-root
+  `recipe.cache.catalog-ttl-seconds` (env `CACHE_TTL_SECONDS`, §8.25-les vermeden).
+- Test-config: TTL 0 (geen TTL-race in API-tests); cache-bewaking = pure spy-test
+  (5 tests: list-hit, andere-tag-is-andere-key, save-invalideert, findById-hit,
+  miss-ook-gecached). Recipe 118 groen.
+- Caffeine-dependency toegevoegd aan recipe-service/pom.xml (Boot-BOM, §6-conventie;
+  motivatie in pom-comment).

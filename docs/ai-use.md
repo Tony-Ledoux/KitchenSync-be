@@ -487,6 +487,14 @@ tenant-scoped. SecurityFilterChainTest: guard-bewijs-404 → 400 (de handler eis
 params; géén internal-forbidden-body = guard passeerde, §8.44-check). 4 API-tests →
 113 groen.
 
+**Slice 4i (catalogus-cache laag 2)** — `CachedRecipeRepositoryAdapter`
+(decorator om `JpaRecipeRepositoryAdapter`, `@Primary`): list-cache op
+house+tag+scope+page+size + byId-cache; `save` went alles (invalidatie op mutaties).
+TTL via eigen property-root `recipe.cache.catalog-ttl-seconds` (env
+`CACHE_TTL_SECONDS`; §8.25-les: géén top-level `${ENV:default}`). Test-config zet
+TTL 0 (geen race); de cache-bewaking zelf is een pure spy-test (5 tests, patroon
+inventory 3i). Caffeine via Boot-BOM toegevoegd (§6-conventie). 118 groen.
+
 ---
 
 ## 4. Kwaliteitsgarde (agent readiness)

@@ -16,6 +16,10 @@ recipe:
   # met tools/dev-jwt-keys/dev-jwt.env via env_file).
   jwt:
     public-key-pem: ${JWT_PUBLIC_KEY_PEM:}
+  # Catalogus-cache laag 2 (spec §5.4, slice 4i): eigen property-root — NOOIT een
+  # top-level ${CACHE_TTL_SECONDS:300} (circular reference, §8.25).
+  cache:
+    catalog-ttl-seconds: ${CACHE_TTL_SECONDS:300}
   # Interne API's (spec §4.7): X-Internal-Secret-guard. Leeg → fail-closed (alles 404).
   internal:
     secret: ${INTERNAL_SHARED_SECRET:}
