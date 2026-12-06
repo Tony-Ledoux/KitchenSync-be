@@ -172,6 +172,12 @@ Fase 5 is de laatste grote fase vóór polish (fase 6). Opdrachtgever (gebruiker
 wil dat **élke service die met een andere service praat het WebClient-singleton-
 patroon** hierboven toepast. Concreet:
 
+- **JWT-trust-retrofit (slice 0, gebruikersbeslissing dec 2026)**: hybride
+  gateway-model — gateway valideert RS256 één keer + injecteert headers
+  (`X-User-Id`/`X-Household-Id`/`X-Role`) + `X-Gateway-Secret`; services trusten
+  headers + secret-guard i.p.v. zelf te decoderen. Volledig uitgewerkt in
+  `docs/handoff-next.md` ("JWT-architectuurbeslissing"), beslist in spec §10.
+
 - **menu-service** (poort 8083): `WebClientConfig` met beans voor auth
   (`/internal/households/{id}/diet-profiles`), recipe (`/internal/recipes`,
   `/internal/recipes/search`) en inventory (`/internal/items`). Rule-based engine +

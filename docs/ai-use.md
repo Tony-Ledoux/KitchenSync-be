@@ -407,6 +407,16 @@ heeft een null-message (URL-bewijs via `ExchangeFilterFunction` afvangen). De
 eigen 404-ankers in de security-tests zijn bewust 404-gebleven tot de controllers
 in 4d/4g komen (§8.38-patroon, nu explicit in de test-javadoc).
 
+**Architectuurbeslissing gebruiker (dec 2026, midden in 4c)**: JWT-trust wordt
+het **hybride gateway-model** (spec §10 "JWT-trust"): de gateway valideert RS256
+één keer en injecteert claims als headers + `X-Gateway-Secret`; services trusten
+de headers + secret-guard i.p.v. zelf te decoderen. De huidige RS256-decode per
+service (fase 2/3/4c) is een afgeleefde tussenstand; de retrofit staat als
+"fase 5-slice 0" in `docs/handoff-next.md`. Lessie: de gebruiker stuurde bij op
+een security-afweging (lichte/testbare services vs. defense-in-depth) — de agent
+legde het afwegingsaanbod bloot en documenteerde de keuze in de spec i.p.v. stil
+toe te passen.
+
 ---
 
 ## 4. Kwaliteitsgarde (agent readiness)

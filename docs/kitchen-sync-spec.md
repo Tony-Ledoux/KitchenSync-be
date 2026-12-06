@@ -445,6 +445,7 @@ POST /api/menus/generate
 - **Auth-model**: alle endpoints vereisen een geldig JWT (RS256, bearer), behalve:
   - endpoints zonder bekende identificatie — `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `POST /invites/accept` — (de enige open poorten; er is nog geen account/bekende identiteit). `refresh` en `logout` authenticeren zich met het refresh-token zelf (zie §4.1.1), dus die hebben géén access-token nodig;
   - `/internal/**` (service-to-service via `X-Internal-Secret`; van buitenaf → `404`).
+- **JWT-trust (beslissing dec 2026, §10 "JWT-trust")**: de gateway valideert het RS256-JWT één keer en stuurt de claims door als headers (`X-User-Id`, `X-Household-Id`, `X-Role`) plus `X-Gateway-Secret`. Services trusten die headers maar verifiëren de gateway via de secret-header; ze decoden het JWT zelf niet meer. De fase-2/3-services (auth/inventory/recipe) decodeerden nog zelf — retroactief omgebouwd in fase 5 (of bewust als afgeleefde tweeneed gemarkeerd; zie docs/handoff-next.md).
 - **`/admin/**`**: vereist geldig JWT **plus** `role=ADMIN`-claim (403 anders) — rolcheck bovenop de JWT-check.
 - **Huishouden-context**: mutaties/queries binnen een huishouden vragen `X-Household-Id` (gevalideerd tegen de token-claims van de user).
 - **Rate limiting**: 100 req/min per IP op `/api/**`, 10 req/min op `/auth/login`, 30 req/min op `/admin/**`.
@@ -583,6 +584,7 @@ Selectie: hoogste score per dag + diversiteitsregel (zelfde recept max 1× per w
 | Stack-versies | Spring Boot **4.1.x** + Spring Cloud **2025.1 (Oakwood)** + Java **21 LTS** + Lombok **1.18.48** | OSS-support tot jul 2027 ruim na inlevering; Lombok-kwesties zijn oud-Lombok-vs-nieuwe-JDK/IDE-problemen — actuele versie via BOM + expliciete annotationProcessorPaths elimineert ze; zie §11 |
 | Seed-data | Afgeleide JSON gecommit + `tools/seed-generator/`; producten uit Open Food Facts (ODbL, echte EAN's), recepten uit TheMealDB (free tier), bewaarregels hand-gecurateerd | Reproduceerbaar/offline; realistische barcode-demo; licentietekst + attribution in repo; generator documenteert herkomst |
 | K8s-keten | Uitgesloten | Beslissing: focus op basis + eigen inbreng |
+| **JWT-trust (fase 5)** | **Hybride gateway-model**: de gateway valideert RS256 + expiry één keer en injecteert de claims als headers (`X-User-Id`, `X-Household-Id`, `X-Role`) + `X-Gateway-Secret` (shared secret, zelfde kanaal als `X-Internal-Secret`). Services trusten de headers maar verifiëren de gateway via die secret-header; ze decoden het JWT zelf **niet** meer. Hardening: compose-poorten van services-only-internal houden (poort-mapping naar de host is een spoofing-bypass). | Één verifiatieplek; services licht en testbaar (headers zetten i.p.v. tokens signen); secret-header kost een aanvaller nog een secret. Bewust afweging: defense-in-depth (elke service verifieert zelf) offers voor simpliciteit — zie docs/handoff-next.md. Beslissing gebruiker, dec 2026. |
 
 ---
 
