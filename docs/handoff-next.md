@@ -12,7 +12,7 @@
 | 1. Scaffold | ✅ afgerond | CI-groen |
 | 2. auth-service | ✅ afgerond | 78 |
 | 3. inventory-service | ✅ afgerond (compose + e2e bewezen) | 126 |
-| 4. recipe-service | 🔶 gestart: slices 4a–4j afgerond (120 tests), 4k open | 120 |
+| 4. recipe-service | ✅ afgerond (compose + e2e bewezen: 25 seed-recepten via gateway) | 120 |
 | 5. menu + shopping-list + notification + gateway | ⬜ nog niet gestart | — |
 | 6. Polish | ⬜ | — |
 

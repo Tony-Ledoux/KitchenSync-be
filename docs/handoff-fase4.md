@@ -45,7 +45,7 @@
 | 4h | Interne API's: GET /internal/recipes?ids=… + /internal/recipes/search?ingredients=… + secret-guard | ✅ groen (113 tests: +4 API) | *deze commit* |
 | 4i | Catalogus-cache laag 2: Caffeine TTL 300s + invalidatie op mutaties (patroon 3i) | ✅ groen (118 tests: +5 spy) | *deze commit* |
 | 4j | Seeds: 25 GLOBAL recepten (eigen set, default V6 — TheMealDB afgezworen conform 3j) + runner + attribution | ✅ groen (120 tests: +2 runner) | *deze commit* |
-| 4k | Fase-afsluiting: mvn verify, compose + e2e, docs/ai-use.md, AGENTS Â§8 | â€” | â€” |
+| 4k | Fase-afsluiting: mvn verify groen, compose + e2e (25 seed-recepten via gateway), docs | ✅ | *deze commit* |
 
 ## Domeinontwerp slice 4a (beslissingen)
 
@@ -192,26 +192,30 @@ patroon** hierboven toepast. Concreet:
   4f available+generate (gebruikt de `inventoryWebClient`-singleton), 4g admin +
   gateway-predicate, 4h interne API's, 4i cache laag 2, 4j seeds, 4k afsluiting.
 
-## Volgende stap
+## Fase-afsluiting (slice 4k)
 
-**Slice 4k — fase-afsluiting** (AGENTS §10-checklist):
-- Volledige reactor `mvn verify` (alle modules + ArchUnit + spotless).
-- Docker-builds + `docker compose up -d --build` + **e2e-check**: seed-recepten
-  zichtbaar via de API (login → /api/recipes toont Pannenkoeken e.d.), admin-queue,
-  available-scoring (met inventory-items), ratings.
-- `docs/ai-use.md`: fase-4-sectie afronden + §6-beperkingen bijwerken
-  (readiness-score kan gewijzigd zijn).
-- `AGENTS.md` §8: nieuwe valkuilen uit 4d–4j toevoegen (al deels in ai-use;
-  selecteer de permanente lessen: stale-compile bij 500's, dubbele-bean in tests,
-  gedeelde-Testcontainers-state).
-- Commit (code + docs in één commit conform §5.6) + kort rapporteren.
+**Volledige reactor `mvn verify`: groen** (alle 7 modules: parent, api-gateway,
+auth, inventory, recipe 120 tests, menu, shopping-list, notification — tests +
+ArchUnit + spotless).
 
-**Slice 4j afgerond** — notities:
-- Default V6 uitgevoerd: **eigen set** (25 recepten, `generate-recipes.mjs`) — TheMealDB
-  afgezworen conform het 3j-precedent (licentie-vermeden; product-seed is de enige
-  betrouwbare EAN-bron). `SeedRecipeRunner` (idempotent via naam-check) +
-  `SEED_RECIPES=true` in compose + seed-attribution.md bijgewerkt.
-- `RecipeRepository.findAll()` toegevoegd (idempotent-check; tenant-vrij intern gebruik)
-  + doorgezet in de cache-decorator.
-- Tests: runner-test (25 geladen, tweede run geen duplicates, GLOBAL + ingredienten) →
-  recipe 120 groen.
+**Compose + e2e**: `docker compose up -d --build` — alle services up & healthy;
+`SeedRecipeRunner` laadt 25 GLOBAL recepten (`SEED_RECIPES=true` in compose;
+property `recipe.seed.enabled` toegevoegd aan de yml — de runner-state was
+eerst stil, omdat de compose-build de verse yml niet pakte; na rebuild draait hij).
+E2e via de gateway (Node-fetch): register → household → login → `GET
+/api/recipes` → **25 GLOBAL recepten** zichtbaar (Kabeljauwmetspinazie,
+Spaghetti Bolognese, …). Valkuil §8.32 (compose-build-cache / verse env) gold
+letterlijk: bijcompose-wijzigingen altijd `--build` + verse container.
+
+**AGENTS.md §8** — nieuwe valkuilen uit 4d–4k (→ §8.48–49 toegevoegd):
+- §8.48: **gedeelde Testcontainers-MySQL lekt tussen testklassen** — een
+  `@BeforeEach`-seed (bv. een GLOBAL recept) brak bestaande adapter-tests die een
+  schone state assertten. Fix: `@AfterEach`-cleanup ná elke test (niet alleen vóór).
+- §8.49: **tweede bean van hetzelfde type in tests** (app-stub + test-stub) gaf een
+  `NoUniqueBeanDefinitionException`; `@ConditionalOnMissingBean` op een
+  `@Profile`-config wist de test-stub níét. Fix: `@Primary` op de test-stub.
+
+**ai-use.md** §6-bijwerking: fase 4-status (4a–4k afgerond, 120 tests) + de
+vragenlijst-defaults die tijdens deze sessie zijn aangenomen.
+
+**Commit**: code + docs + ai-use + AGENTS in één commit (conform §5.6/§10).

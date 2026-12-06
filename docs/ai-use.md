@@ -547,6 +547,9 @@ De `LlmClient` is een **port** in de application-laag; de rule-based engine is d
   76 tests groen; de volledige compose-stack draait met Flyway V1+V2.
 - **Invite-mail is een dev-stub** (logging); mail + QR komt in fase 5 via
   notification-service.
-- **Fase 3 is afgerond** (inventory-service: 126 tests, compose + e2e bewezen);
-  **fase 4 (recipe-service) is gestart** — slice 4a (domeinlaag) groen met 32
-  tests; de resterende slices 4b–4k staan in `docs/handoff-fase4.md`.
+- **Fase 3 is afgerond** (inventory-service: 126 tests, compose + e2e bewezen).
+- **Fase 4 is afgerond** (recipe-service: slices 4a–4k, 120 tests; compose + e2e
+  bewezen — 25 seed-recepten via de gateway). De JWT-trust-retrofit
+  (hybride gateway-model) is **fase 5-slice 0** en wordt vóór de nieuwe services
+  uitgevoerd (beslissing dec 2026, spec §10 + docs/handoff-next.md). Openstaande
+  aangenomen defaults staan in `docs/open-questions-fase4-5.md`.

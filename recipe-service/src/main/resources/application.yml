@@ -23,6 +23,10 @@ recipe:
   # Interne API's (spec §4.7): X-Internal-Secret-guard. Leeg → fail-closed (alles 404).
   internal:
     secret: ${INTERNAL_SHARED_SECRET:}
+  # Fase 4j: GLOBAL recepten-seeds bij opstarten (idempotent). Default uit (test-isolatie);
+  # compose zet SEED_RECIPES=true.
+  seed:
+    enabled: ${SEED_RECIPES:false}
   clients:
     inventory:
       base-url: ${INVENTORY_SERVICE_BASEURL:http://inventory-service:8081}
