@@ -61,6 +61,16 @@ spring:
 server:
   port: 8084
 
+# JWT-trust (fase 5, hybride gateway-model — gebruikersbeslissing dec 2026, spec §10):
+# de gateway valideert RS256 één keer (public key uit env, zelfde keypair als auth-service)
+# en injecteert claims als headers + X-Gateway-Secret. Zonder key: fail-closed (500 op
+# protected paths — JwtAuthGlobalFilter). Zonder secret: headers zonder secret = services
+# weigeren (fail-closed hun kant).
+gateway:
+  jwt:
+    public-key-pem: ${JWT_PUBLIC_KEY_PEM:}
+  secret: ${GATEWAY_SHARED_SECRET:}
+
 management:
   endpoints:
     web:

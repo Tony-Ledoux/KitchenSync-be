@@ -105,7 +105,7 @@ Legenda: ✅ = met default uitgewerkt · 🔶 = default aangenomen, later te ver
 
 ## Fase 5 (menu + shopping-list + notification + gateway + JWT-retrofit)
 
-### V8 (slice 0 JWT-retrofit) — Gateway stript inkomende identiteits-headers 🟡 (in uitvoering: services lezen headers + secret-guard; gateway-strip/inject nog te bouwen)
+### V8 (slice 0 JWT-retrofit) — Gateway stript inkomende identiteits-headers ✅ (uitgevoerd, dec 2026: JwtAuthGlobalFilter strippt + injecteert; services fail-closed op secret)
 
 - **Default (uit te werken)**: de gateway verwijdert **altijd** inkomende
   `X-User-Id`/`X-Household-Id`/`X-Role`/`X-Gateway-Secret`-headers van externe requests
@@ -214,9 +214,9 @@ Legenda: ✅ = met default uitgewerkt · 🔶 = default aangenomen, later te ver
 | V5 | submit-queue | 2 calls, recipe-route vóór inventory-admin | ✅ uitgevoerd |
 | V6 | recept-seeds | eigen set (precedent 3j), EAN-referenties naar product-seed | ✅ uitgevoerd |
 | V7 | eigen recept rating | ja toegestaan | ✅ uitgevoerd |
-| V8 | gateway-headers | altijd strippen + injecteren | ✅ bevestigd; implementatie bij gateway-slice |
-| V9 | rate limit | in-memory RateLimiter (géén Redis) | ✅ bevestigd (dec 2026) |
-| V10 | poorten | services op 127.0.0.1 | ✅ bevestigd (dec 2026) |
+| V8 | gateway-headers | altijd strippen + injecteren | ✅ uitgevoerd (JwtAuthGlobalFilter, dec 2026) |
+| V9 | rate limit | in-memory RateLimiter (géén Redis) | ✅ uitgevoerd (Caffeine-buckets, dec 2026) |
+| V10 | poorten | services op 127.0.0.1 | ✅ uitgevoerd (compose, dec 2026) |
 | V11 | QR | ZXing + `INVITE_BASE_URL` | ✅ bevestigd (dec 2026) |
 | V12 | mail-aanroepers | clients in auth/inventory/recipe; best-effort | ✅ bevestigd (dec 2026) |
 | V13 | lijst-generate | actief menu dit weekeinde; 409 zonder menu | ✅ bevestigd (dec 2026) |

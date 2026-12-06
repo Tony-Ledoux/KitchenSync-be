@@ -65,8 +65,13 @@ services:
       dockerfile: api-gateway/Dockerfile
     image: kitchensync/api-gateway:0.0.1
     ports:
-      - "8084:8084"
+      - "8084:8084" # enige publieke instap (V10)
+    env_file:
+      # DEV-ONLY keypair: de gateway valideert RS256 met dezelfde public key als auth tekent
+      # (fase 5 JWT-trust, hybride gateway-model).
+      - tools/dev-jwt-keys/dev-jwt.env
     environment:
+      GATEWAY_SHARED_SECRET: dev-gateway-secret
       AUTH_SERVICE_BASEURL: http://auth-service:8080
       INVENTORY_SERVICE_BASEURL: http://inventory-service:8081
       RECIPE_SERVICE_BASEURL: http://recipe-service:8082
@@ -85,7 +90,7 @@ services:
       dockerfile: auth-service/Dockerfile
     image: kitchensync/auth-service:0.0.1
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     # DEV-ONLY JWT-keys (JWT_PRIVATE_KEY_PEM/JWT_PUBLIC_KEY_PEM, RS256): auth tekent,
     # downstream services (inventory, ...) decoderen met dezelfde public key.
     # Genereer nieuwe: node tools/generate-dev-jwt-keys.mjs — NOOIT in prod gebruiken.
@@ -98,6 +103,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devonly-not-for-prod}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@kitchensync.local}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change-me}
+      # Fase 5: gateway-claims trust (X-Gateway-Secret) + interne API's (X-Internal-Secret).
+      GATEWAY_SHARED_SECRET: dev-gateway-secret
+      INTERNAL_SHARED_SECRET: dev-internal-secret
     depends_on:
       postgres:
         condition: service_healthy
@@ -108,10 +116,10 @@ services:
       dockerfile: inventory-service/Dockerfile
     image: kitchensync/inventory-service:0.0.1
     ports:
-      - "8081:8081"
-    # Zelfde dev-keypair als auth-service: inventory decodeert met JWT_PUBLIC_KEY_PEM
-    # (fail-fast bij start als deze ontbreekt — slice 3c). MONGO_URI is de werkende
-    # URI-kanaal in Boot 4.1 (MONGO_HOST/POR-substitutie bound niet — AGENTS §8.29).
+      - "127.0.0.1:8081:8081"
+    # Fase 5-slice 0: inventory decodeert GEEN RS256 meer (gateway-headers + X-Gateway-Secret).
+    # Het dev-keypair-env-file kan weg; blijven staan schaadt niet (MONGO_URI is de werkende
+    # URI-kanaal in Boot 4.1 — AGENTS §8.29).
     env_file:
       - tools/dev-jwt-keys/dev-jwt.env
     environment:
@@ -121,6 +129,8 @@ services:
       SEED_PRODUCTS: "true"
       # DEV-only shared secret voor /internal/** (X-Internal-Secret). NOOIT in prod.
       INTERNAL_SHARED_SECRET: dev-internal-secret
+      # Fase 5: gateway-claims trust (X-Gateway-Secret).
+      GATEWAY_SHARED_SECRET: dev-gateway-secret
     depends_on:
       mongo:
         condition: service_healthy
@@ -131,7 +141,7 @@ services:
       dockerfile: recipe-service/Dockerfile
     image: kitchensync/recipe-service:0.0.1
     ports:
-      - "8082:8082"
+      - "127.0.0.1:8082:8082"
     # Zelfde dev-keypair als auth-service/inventory-service: recipe decodeert met
     # JWT_PUBLIC_KEY_PEM (fail-fast bij start als deze ontbreekt — slice 4c).
     env_file:
@@ -143,6 +153,8 @@ services:
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-devonly-not-for-prod}
       # DEV-only shared secret voor /internal/** (X-Internal-Secret). NOOIT in prod.
       INTERNAL_SHARED_SECRET: dev-internal-secret
+      # Fase 5: gateway-claims trust (X-Gateway-Secret).
+      GATEWAY_SHARED_SECRET: dev-gateway-secret
       # App-zonder-LLM: recipe-LLM-client is een stub (fallback-patroon §5.3). Zonder
       # LLM_API_KEY draait recipe altijd rule-based; de echte LLM-adapter komt in fase 5.
       SPRING_PROFILES_ACTIVE: stub-clients
@@ -161,7 +173,7 @@ services:
       dockerfile: menu-service/Dockerfile
     image: kitchensync/menu-service:0.0.1
     ports:
-      - "8083:8083"
+      - "127.0.0.1:8083:8083"
     environment:
       MYSQL_HOST: mysql
       MYSQL_PORT: "3306"
@@ -177,7 +189,7 @@ services:
       dockerfile: shopping-list-service/Dockerfile
     image: kitchensync/shopping-list-service:0.0.1
     ports:
-      - "8085:8085"
+      - "127.0.0.1:8085:8085"
     environment:
       POSTGRES_HOST: postgres
       POSTGRES_PORT: "5432"
@@ -193,7 +205,7 @@ services:
       dockerfile: notification-service/Dockerfile
     image: kitchensync/notification-service:0.0.1
     ports:
-      - "8086:8086"
+      - "127.0.0.1:8086:8086"
     environment:
       MAIL_HOST: mailpit
       MAIL_PORT: "1025"

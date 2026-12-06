@@ -555,6 +555,33 @@ faalde rood op de upsert-implementatie; daarna altijd-insert in `RatingUseCases`
 migratie nodig (het unique-constraint bestond niet; de upsert zat puur in de
 applicatielaag). Recipe: 117 groen.
 
+**Gateway-slice (JWT-GlobalFilter + rate limiting, V8/V9)** — `JwtAuthGlobalFilter` +
+`RateLimitGlobalFilter` + compose-wiring (dev-keypair-env op de gateway,
+`GATEWAY_SHARED_SECRET` op élke service, service-poorten op 127.0.0.1 conform V10):
+
+- De gateway valideert RS256 (signatuur + expiry) één keer en injecteert
+  `X-User-Id`/`X-Household-Id`/`X-Role` + `X-Gateway-Secret`; het originele
+  Authorization-header gaat NIET door (services decoderen niet meer).
+- V8: inkomende identiteits-headers worden altijd gestript (ook op open poorten) —
+  spoofing-bypass dicht; een externrequest met gestrippe headers + geen token = 401.
+- Open poorten (spec §4.1): register/login/refresh/logout/invite-accept; `/admin/**`
+  vereist role=ADMIN uit het gevalideerde token (403 anders).
+- Fail-closed zonder public key: 500 `gateway-misconfigured`, nooit doorlaten.
+- Rate limiting (V9): Caffeine-token-buckets per IP per limietgroep (100/min
+  `/api/**`, 10/min `/auth/login`, 30/min `/admin/**`), 429 + `Retry-After`.
+- 18 nieuwe tests (12 JWT + 6 rate-limit) → gateway 27 groen; volledige reactor groen.
+
+Twee gemeten valkuilen (→ AGENTS §8.53-54): Boot 4.1's BOM beheert
+`com.nimbusds:nimbus-jose-jwt` niet meer direct (kaal artefact = POM-fout; fix:
+`spring-security-oauth2-jose`, BOM-managed, trekt nimbus transiatief aan); en
+Spring 7's mock-API is smaller dan de MockMvc-console (`MockServerHttpRequest.get()`
+geeft `BaseBuilder<?>`, `MockServerWebExchange.from()` accepteert die direct —
+`.mutate().response()` bestaat daar niet).
+
+**Eerlijk**: de gateway bestaat nu, maar de end-to-end-fly (invite → QR → item →
+menu → lijst → SSE) is nog niet bewezen — menu/shopping-list/notification zijn nog
+scaffold. Volgende: menu-service.
+
 ---
 
 ## 4. Kwaliteitsgarde (agent readiness)

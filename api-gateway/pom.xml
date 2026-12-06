@@ -24,6 +24,19 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
+        <!-- Fase 5 (JWT-trust, gebruikersbeslissing dec 2026): de gateway is de ENIGE plek die
+             RS256 valideert (hybride gateway-model, spec §10). spring-security-oauth2-jose trekt
+             nimbus-jose-jwt aan voor token-verificatie; versie via de Boot-BOM (Boot 4.1 beheert
+             nimbus-jose-jwt niet meer direct — gemeten, POM-fout bij kaal nimbus-artefact). -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-oauth2-jose</artifactId>
+        </dependency>
+        <!-- Fase 5 (default V9): in-memory rate limiting met Caffeine-token-buckets (geen Redis). -->
+        <dependency>
+            <groupId>com.github.ben-manes.caffeine</groupId>
+            <artifactId>caffeine</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
