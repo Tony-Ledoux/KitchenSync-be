@@ -315,6 +315,14 @@ chain). Tests: 3 pure scheduler-tests (Mockito) + 4 internal-API-tests (secret
 ontbreekt/verkeerd → 404 internal-forbidden, geldig secret → voorraad). Test-telling:
 inventory 110 → 117. `mvn verify` + spotless groen.
 
+**Slice 3i (catalogus-cache laag 2)** — gebruikersbeslissing: cache-key per
+house+filter-combinatie. `CachedProductRepositoryAdapter` (Caffeine, `@Primary`,
+decorator om de Mongo-adapter; TTL 300s via `inventory.cache.catalog-ttl-seconds`;
+save went alle caches). Domein blijft puur (geen cache-imports, ArchUnit-regel).
+7 spy-tests (§5.5): tweede list/findById/EAN-lookup met dezelfde key = 0 delegate-calls;
+save reset; miss ook gecached; filter/per-huishouden-splitsing. Caffeine via Boot-BOM
+(niet handmatig gepind). Test-telling: inventory 117 → 124. `mvn verify` + spotless groen.
+
 ---
 
 ## 4. Kwaliteitsgarde (agent readiness)

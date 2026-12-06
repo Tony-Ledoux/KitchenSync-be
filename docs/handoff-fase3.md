@@ -30,7 +30,8 @@
 | 3e | Items-API: GET/POST/PATCH/discard, 422 forbidden location | ✅ groen (inv 98 tests) | `564c666` |
 | 3f | Afvalhistoriek + GET /api/waste/summary (stats: totaal/per maand/per categorie) | ✅ groen (inv 102 tests) | `8923c49` |
 | 3g | Admin: /admin/submissions (lijst/approve/reject), /admin/products + gateway-predicate | ✅ groen (inv 110 + gw 7 tests) | `8d60371` |
-| 3h | Expiring-scheduler → notification-port (stub) + GET /internal/items + secret-guard | ✅ groen (inv 117 tests) | zie commit hieronder |
+| 3h | Expiring-scheduler → notification-port (stub) + GET /internal/items + secret-guard | ✅ groen (inv 117 tests) | `b084215` |
+| 3i | Catalogus-cache laag 2: Caffeine TTL 300s, invalidatie op mutaties, spy-tests (§5.5) | ✅ groen (inv 124 tests) | zie commit hieronder |
 | 3d | Catalogus-API: GET list/detail, POST HOUSEHOLD, submit-for-review, fork | — | — |
 | 3e | Items-API: GET/POST/PATCH/discard, 422 forbidden location | — | — |
 | 3f | Afvalhistoriek + GET /api/waste/summary (stats: totaal/per maand/per categorie) | — | — |
@@ -141,12 +142,11 @@
 
 ## Volgende stap
 
-Slice 3i: Catalogus-cache laag 2 — Caffeine TTL 300s op GET /api/catalog/products
-(gebruikersbeslissing: cache-key per house+filter-combinatie), @CacheEvict op alle
-mutaties (admin-promotie, fork, productwijziging). Caching hoort in adapter.out
-(spec §5.4) — de use-case blijft schoon; de cache is een decorator om
-ProductRepository of een aparte CachedProductRepository-adapter. Spy-tests (§5.5):
-tweedeGET met dezelfde key = 0 repository-calls; mutatie = cache leeg.
+Slice 3j: Seeds ±80 GLOBAL EAN-producten — eigen gegenereerde set (gebruikersbeslissing:
+realistische NL-supermarktproducten met echte EAN-13-checkdigits, geen licentie-problemen;
+attribution in docs/seed-attribution.md). JSON + runner in `tools/seed-generator/`
+(ASCII-only, `node --check`; bestaand pad in AGENTS §7: `node tools/seed-generator/generate.mjs`).
+Runner laadt via ProductRepository.createGlobal of direct Mongo; idempotent (EAN-check).
 
 **Ontwerpschuld (bewust opgeschoven):**
 - PUT /admin/products/{id} (GLOBAL product wijzigen): immutable domein zonder

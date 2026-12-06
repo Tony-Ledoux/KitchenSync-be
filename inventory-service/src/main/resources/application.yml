@@ -18,6 +18,11 @@ spring:
 inventory:
   jwt:
     public-key-pem: ${JWT_PUBLIC_KEY_PEM:}
+  # Caching (spec §5.4 laag 2): server-side catalogus-cache, Caffeine in-process.
+# Default TTL 300s; env CACHE_TTL_SECONDS wint (relaxed binding). NOOIT in het domein.
+inventory:
+  cache:
+    catalog-ttl-seconds: ${CACHE_TTL_SECONDS:300}
   # Interne API's (spec §4.7): X-Internal-Secret-guard. Leeg → fail-closed (alles 404).
   internal:
     secret: ${INTERNAL_SHARED_SECRET:}
