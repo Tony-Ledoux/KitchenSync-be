@@ -187,6 +187,15 @@ public class MenuUseCases {
     return render(householdId, menu, candidates);
   }
 
+  /**
+   * Het actieve menu voor {@code weekStart} (interne route, V17: shopping-list-generatie). {@code
+   * Optional.empty()} als er geen is — de caller (InternalMenuController) mapt dit naar null/404.
+   */
+  @Transactional(readOnly = true)
+  public java.util.Optional<Menu> activeMenu(UUID householdId, LocalDate weekStart) {
+    return menus.findByHouseholdAndWeekStart(householdId, weekStart);
+  }
+
   /** Dag/porties wijzigen (spec §4.5 PATCH item). */
   @Transactional
   public GeneratedMenu updateItem(

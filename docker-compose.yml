@@ -209,9 +209,24 @@ services:
       POSTGRES_PORT: "5432"
       POSTGRES_USER: ${POSTGRES_USER:-kitchensync}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devonly-not-for-prod}
+      # Fase 5: gateway-claims trust (X-Gateway-Secret) + interne API's (X-Internal-Secret).
+      GATEWAY_SHARED_SECRET: dev-gateway-secret
+      INTERNAL_SHARED_SECRET: dev-internal-secret
+      # Downstream base-URL's (compose-netwerk).
+      MENU_SERVICE_BASEURL: http://menu-service:8083
+      INVENTORY_SERVICE_BASEURL: http://inventory-service:8081
+      RECIPE_SERVICE_BASEURL: http://recipe-service:8082
+      # App-zonder-clients: shopping-list-LLM/clients zijn stubs (rules-fallback-patroon).
+      SPRING_PROFILES_ACTIVE: stub-clients
     depends_on:
       postgres:
         condition: service_healthy
+      menu-service:
+        condition: service_started
+      inventory-service:
+        condition: service_started
+      recipe-service:
+        condition: service_started
 
   notification-service:
     build:

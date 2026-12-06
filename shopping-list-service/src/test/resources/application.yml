@@ -1,13 +1,33 @@
-﻿# Fase 1 smoke test: context laadt zonder databank (autoconfigure-classnamen per Boot 4)
+﻿# Test-config: Testcontainers PostgreSQL levert de datasource (zie PostgresTestSupport +
+# @DynamicPropertySource in de testklassen). Geen autoconfigure-excludes — de app
+# draait in tests met echte PostgreSQL (valkuil AGENTS §8.8: exclusies weghalen zodra
+# Testcontainers binnengaat).
 spring:
   application:
     name: shopping-list-service-test
-  autoconfigure:
-    exclude:
-      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
-      - org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration
-      - org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration
-      - org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration
+  profiles:
+    # Actievere de stubs (app-zonder-clients; StubClientConfig). De échte HTTP-clients
+    # gaan uit via shopping-list.clients.*.enabled=false hieronder.
+    active: stub-clients
+  jpa:
+    hibernate:
+      ddl-auto: validate # schema komt uit Flyway-migraties (zelfde als prod)
+    open-in-view: false # zelfde als prod (application.yml)
+
+# JWT-trust (fase 5, hybride gateway-model): shopping-list decodeert GEEN RS256 — de gateway
+# stuurt claims als headers + X-Gateway-Secret. Zonder secret trust de filter niet.
+shopping-list:
+  gateway:
+    secret: test-gateway-secret
+  internal:
+    secret: test-internal-secret
+  clients:
+    menu:
+      enabled: false # tests stubben MenuClient zelf (geen outbound calls)
+    inventory:
+      enabled: false
+    recipe:
+      enabled: false
 
 server:
   port: 0

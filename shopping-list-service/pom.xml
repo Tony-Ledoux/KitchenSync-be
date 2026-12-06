@@ -41,6 +41,35 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
+        <!-- Fase 5: Flyway-migraties (shopping_db, spec §3.6). Boot 4: autoconfiguration zit in
+             spring-boot-flyway (§8.13); Flyway 10+ splitst DB-support (PostgreSQL = flyway-database-postgresql). -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-flyway</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-postgresql</artifactId>
+        </dependency>
+        <!-- Fase 5: security (gateway-claims) + WebClient-singleton-patroon (§8.47) voor
+             menu/inventory-clients. Alleen de webflux-library — de app blijft servlet-MVC. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-webflux</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
 
         <!-- Test: Testcontainers PostgreSQL -->
         <dependency>

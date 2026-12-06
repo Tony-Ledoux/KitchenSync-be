@@ -7,11 +7,33 @@ spring:
     password: ${POSTGRES_PASSWORD:devonly-not-for-prod}
   jpa:
     hibernate:
-      ddl-auto: validate
+      ddl-auto: validate # schema komt uit Flyway-migraties (zelfde als auth/prod)
     open-in-view: false
 
 server:
   port: 8085
+
+shopping-list:
+  # Fase 5 JWT-trust (hybride gateway-model, spec §10): shopping-list decodeert GEEN RS256 — de
+  # gateway valideert één keer en stuurt claims als headers (X-User-Id/X-Household-Id/X-Role) +
+  # X-Gateway-Secret. Zonder secret trust de GatewayClaimsFilter de headers niet (fail-closed).
+  gateway:
+    secret: ${GATEWAY_SHARED_SECRET:}
+  # Interne API's (spec §4.7): X-Internal-Secret-guard. Leeg → fail-closed (alles 404).
+  internal:
+    secret: ${INTERNAL_SHARED_SECRET:}
+  # Downstream-clients (WebClient-singleton-patroon, AGENTS §8.47). base-url uit env
+  # (compose-hostname-default); stub-clients-profile schakelt de HTTP-clients uit.
+  clients:
+    menu:
+      base-url: ${MENU_SERVICE_BASEURL:http://menu-service:8083}
+      internal-secret: ${INTERNAL_SHARED_SECRET:}
+    inventory:
+      base-url: ${INVENTORY_SERVICE_BASEURL:http://inventory-service:8081}
+      internal-secret: ${INTERNAL_SHARED_SECRET:}
+    recipe:
+      base-url: ${RECIPE_SERVICE_BASEURL:http://recipe-service:8082}
+      internal-secret: ${INTERNAL_SHARED_SECRET:}
 
 management:
   endpoints:

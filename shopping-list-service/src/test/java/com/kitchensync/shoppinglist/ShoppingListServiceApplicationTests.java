@@ -6,18 +6,22 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 /**
- * Fase 1 smoke test: context laadt zonder databank en health-antwoordt. Volledige
- * Testcontainers-integratietests komen in fase 5.
+ * Smoke test (fase 5): context laadt op Testcontainers-PostgreSQL (schema uit Flyway) en health
+ * antwoordt. De API-tests (ShoppingListApiTest) dekken generate/items/tenant-isolatie.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
 class ShoppingListServiceApplicationTests {
 
-  @LocalServerPort private int port;
+  @DynamicPropertySource
+  static void properties(DynamicPropertyRegistry registry) {
+    PostgresTestSupport.registerDatasourceProperties(registry);
+  }
 
   @Autowired private RestTestClient restTestClient;
 
@@ -26,7 +30,7 @@ class ShoppingListServiceApplicationTests {
     String body =
         restTestClient
             .get()
-            .uri("http://localhost:" + port + "/actuator/health")
+            .uri("/actuator/health")
             .exchange()
             .expectStatus()
             .isOk()

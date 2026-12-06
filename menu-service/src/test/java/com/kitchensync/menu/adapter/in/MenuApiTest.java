@@ -130,6 +130,36 @@ class MenuApiTest {
     assertThat(response).contains("\"code\":\"not-found\"");
   }
 
+  // --- Interne API (V17: shopping-list-generatie; X-Internal-Secret-guard) ---
+
+  @Test
+  void internalActiveMenuWithoutMenuIs404() {
+    // Guard passeert (test-secret),use-case vindt geen menu → 404 met eigen body.
+    String response =
+        restTestClient
+            .get()
+            .uri("/internal/menus/active?householdId=" + householdA + "&weekStart=2026-12-07")
+            .header("X-Internal-Secret", "test-internal-secret")
+            .exchange()
+            .expectStatus()
+            .isNotFound()
+            .returnResult(String.class)
+            .getResponseBody();
+    assertThat(response == null || !response.contains("internal-forbidden"))
+        .as("guard liet de call passeren")
+        .isTrue();
+  }
+
+  @Test
+  void internalActiveMenuWithoutSecretIs404() {
+    restTestClient
+        .get()
+        .uri("/internal/menus/active?householdId=" + householdA)
+        .exchange()
+        .expectStatus()
+        .isNotFound();
+  }
+
   @Test
   void updateUnknownItemIs404() {
     // Eerst een menu-seeden (direct via DB), dan PATCH op een onbekend item-id.

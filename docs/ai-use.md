@@ -604,6 +604,29 @@ fase-afsluiting); de LLM-prompt-template + parsing is een port — de adapter do
 ruwe chat-completions-roep, maar de menu-specifieke prompt/context-prompt komt in
 een latere slice (rules is de default backbone, §5.1).
 
+**Shopping-list-service (fase 5, slice 2)** — volledig DDD-slice op het header-model:
+Flyway `V1__init_shopping.sql` (shopping_lists/list_items, PostgreSQL 18), domein
+(`ShoppingList` immutable + afvink-semantiek + `allCheckedOff()`), generate uit het
+actieve menu − voorraad (V13: geen menu → 409 `no-menu-for-week`; mustUseItems als
+extra items), handmatig item, afvinken + verwijder met **SSE-broadcast** (V14:
+`SseEmitter`-registry per lijst, events `LIST_ITEM_ADDED/UPDATED/REMOVED` +
+`LIST_COMPLETED`; completie-detectie → status COMPLETED), WebClient-singleton-patroon
+(menu/inventory/recipe-clients, §8.47) + stub-clients-profile, menu-interne route
+`GET /internal/menus/active` (V17) + ArchUnit + Testcontainers PostgreSQL. 29 nieuwe
+tests → shopping-list 29 groen; menu kreeg 2 interne-route-tests → 27 groen;
+volledige reactor groen.
+
+Les (rood/groen): een `@RestController`-methode die `Optional.orElse(null)` teruggeeft
+serialiseert als **200 met lege body** — de test ("geen menu → 404") faalde rood op
+`ResponseEntity.notFound()`. Lessie: een "niet gevonden"-antwoord hoort expliciet een
+404-status te zijn, ook al is null "het natuurlijke" return-type.
+
+**Eerlijk**: de SSE-stream is gebouwd en unit-getest op registry-niveau, maar niet
+end-to-end bewezen (geen echte client-reconnect in de test); dat hoort bij de
+full-stack-e2e (fase 6). Generate-aftrek gebruikt de bestaande interne routes
+(`/internal/recipes`, `/internal/items`) — een aparte shopping-list-dedicated route
+is niet nodig gebleken.
+
 ---
 
 ## 4. Kwaliteitsgarde (agent readiness)
