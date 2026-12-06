@@ -14,6 +14,15 @@ spring:
 server:
   port: 8086
 
+notification:
+  # Interne mail-API (spec §4.7): X-Internal-Secret-guard. Leeg → fail-closed (alles 404).
+  internal:
+    secret: ${INTERNAL_SHARED_SECRET:}
+  # Invite-QR (default V11): QR-payload = {base}/invites/accept?token=… (de open poort uit §4.1).
+  invite-base-url: ${INVITE_BASE_URL:http://localhost:8084}
+  mail:
+    from: ${MAIL_FROM:kitchensync@kitchensync.local}
+
 management:
   endpoints:
     web:

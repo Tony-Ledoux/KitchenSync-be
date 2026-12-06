@@ -1,13 +1,22 @@
-# Fase 1 smoke test: context laadt (stateless, geen DB)
+# Fase 1 smoke test: context laadt (stateless, geen DB). Fase 5: de mail-API-tests
+# (InternalEmailApiTest) dekken de interne routes; de MailSender is therein een test-stub
+# (@Primary) — geen SMTP in de test.
 spring:
   application:
     name: notification-service-test
   mail:
     host: localhost
-    port: 3025 # niet-bestaande poort; verzenden gebeurt niet in deze test
+    port: 3025 # niet-bestaande poort; verzenden gebeurt niet in deze test (stub-mail)
 
 server:
   port: 0
+
+notification:
+  internal:
+    secret: test-internal-secret
+  invite-base-url: http://localhost:8084
+  mail:
+    from: kitchensync@test.local
 
 management:
   health:

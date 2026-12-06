@@ -36,6 +36,18 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
+        <!-- Fase 5 (default V11): ZXing core voor QR-codes in invite-mails (Apache-2.0, puur
+             Java, geen native deps). PNG-codering gebeurt via JDK ImageIO (geen javase-module).
+             Versie via parent-POM dependencyManagement (niet in de Boot-BOM). -->
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>

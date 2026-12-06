@@ -37,6 +37,9 @@
         <spotless.version>2.46.1</spotless.version>
         <archunit.version>1.4.1</archunit.version>
         <springdoc.version>3.2.1</springdoc.version>
+        <!-- Fase 5 (default V11): ZXing voor QR-codes in invite-mails (Apache-2.0, puur Java).
+             Niet in de Boot-BOM → expliciet-pin hier (motivering in commit, AGENTS §5.5). -->
+        <zxing.version>3.5.4</zxing.version>
     </properties>
 
     <dependencyManagement>
@@ -64,6 +67,11 @@
                 <groupId>org.springdoc</groupId>
                 <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
                 <version>${springdoc.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.google.zxing</groupId>
+                <artifactId>core</artifactId>
+                <version>${zxing.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
