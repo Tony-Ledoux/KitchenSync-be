@@ -36,6 +36,8 @@ services:
       # §8.29: MONGO_URI is het werkende URI-kanaal (rechtstreeks gelezen door
       # MongoClientUriCustomizer); MONGO_HOST/POR-substitutie bound niet meer.
       MONGO_URI: "mongodb://mongo:27017/inventory_db"
+      # Fase 3j: GLOBAL catalogus-seeds laden bij opstarten (idempotent).
+      SEED_PRODUCTS: "true"
     depends_on:
       mongo:
         condition: service_healthy

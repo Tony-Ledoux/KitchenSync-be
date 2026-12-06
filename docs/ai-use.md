@@ -323,6 +323,20 @@ save went alle caches). Domein blijft puur (geen cache-imports, ArchUnit-regel).
 save reset; miss ook gecached; filter/per-huishouden-splitsing. Caffeine via Boot-BOM
 (niet handmatig gepind). Test-telling: inventory 117 → 124. `mvn verify` + spotless groen.
 
+**Slice 3j (seeds)** — gebruikersbeslissing: eigen gegenereerde set (geen externe
+databron → geen licentie-vragen; attribution in `docs/seed-attribution.md`).
+`tools/seed-generator/generate.mjs` (ASCII-only, `node --check`) schrijft
+`seed/global-products.json`: 90 NL-supermarktproducten met **echte EAN-13-checkdigits**
+(mod-10 uit 871-prefix), categories, bewaarregels + forbiddenLocations; generator bewaakt
+unieke EAN's + defaultLocation-niet-in-forbidden. `SeedProductRunner` (ApplicationRunner,
+`inventory.seed.enabled` default false voor test-isolatie; compose zet
+`SEED_PRODUCTS=true`) laadt idempotent via `findGlobalByEan13`. LES (eigen output, geen
+externe bug): de eerste draft van de generator bevatte hallucinante productnamen
+("Erwhut", "Zoutzuur"-chips, een accent in "Jamón" — ASCII-schending) en de eerste test
+twee uitvulsels; beide gecorrigeerd vóór commit — "geen blinde trust op eigen output"
+(AGENTS §5.5) geldt ook voor gegenereerde data. Test-telling: inventory 124 → 126.
+`mvn verify` + spotless groen.
+
 ---
 
 ## 4. Kwaliteitsgarde (agent readiness)

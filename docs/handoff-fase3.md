@@ -31,7 +31,8 @@
 | 3f | Afvalhistoriek + GET /api/waste/summary (stats: totaal/per maand/per categorie) | ✅ groen (inv 102 tests) | `8923c49` |
 | 3g | Admin: /admin/submissions (lijst/approve/reject), /admin/products + gateway-predicate | ✅ groen (inv 110 + gw 7 tests) | `8d60371` |
 | 3h | Expiring-scheduler → notification-port (stub) + GET /internal/items + secret-guard | ✅ groen (inv 117 tests) | `b084215` |
-| 3i | Catalogus-cache laag 2: Caffeine TTL 300s, invalidatie op mutaties, spy-tests (§5.5) | ✅ groen (inv 124 tests) | zie commit hieronder |
+| 3i | Catalogus-cache laag 2: Caffeine TTL 300s, invalidatie op mutaties, spy-tests (§5.5) | ✅ groen (inv 124 tests) | `8b1836f` |
+| 3j | Seeds 90 GLOBAL EAN-producten (eigen set + checkdigits) + runner + attribution | ✅ groen (inv 126 tests) | zie commit hieronder |
 | 3d | Catalogus-API: GET list/detail, POST HOUSEHOLD, submit-for-review, fork | — | — |
 | 3e | Items-API: GET/POST/PATCH/discard, 422 forbidden location | — | — |
 | 3f | Afvalhistoriek + GET /api/waste/summary (stats: totaal/per maand/per categorie) | — | — |
@@ -142,16 +143,17 @@
 
 ## Volgende stap
 
-Slice 3j: Seeds ±80 GLOBAL EAN-producten — eigen gegenereerde set (gebruikersbeslissing:
-realistische NL-supermarktproducten met echte EAN-13-checkdigits, geen licentie-problemen;
-attribution in docs/seed-attribution.md). JSON + runner in `tools/seed-generator/`
-(ASCII-only, `node --check`; bestaand pad in AGENTS §7: `node tools/seed-generator/generate.mjs`).
-Runner laadt via ProductRepository.createGlobal of direct Mongo; idempotent (EAN-check).
+Slice 3k — fase-afsluiting: (1) `mvn verify` groen over álle modules (nu al groen over
+auth+inventory+gateway; recipe/menu/shopping-list zijn nog scaffolds), (2) compose-stack
+bouwt + inventory met seeds draait (SEED_PRODUCTS=true; check /api/catalog/products
+toont de 90 GLOBAL-producten), (3) docs/ai-use.md fase-sectie + §6-beperkingen,
+(4) AGENTS §8 aanvullen met nieuwe valkuilen, (5) diff-commit + rapport.
 
 **Ontwerpschuld (bewust opgeschoven):**
 - PUT /admin/products/{id} (GLOBAL product wijzigen): immutable domein zonder
   update-semantiek — toevoegen wanneer de use-case het vraagt (spec §4.2).
-- `Product`-`ean13`-validatie: alleen 13 cijfers, géén check-digit.
+- `Product`-`ean13`-validatie: alleen 13 cijfers, géén check-digit (de SEED'S hebben
+  wél echte checkdigits — de domeinlaag blijft per spec simpelijk).
 - PATCH-items: `relocateTo` berekent expiry vanaf `today` (na verplaatsing) — een
   verouderde handmatige expiry blijft bestaan tot de gebruiker opnieuw patcht (bewust:
   handmatige overschrijving wint totdat locatie verandert).

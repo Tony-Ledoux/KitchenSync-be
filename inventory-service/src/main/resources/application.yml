@@ -30,6 +30,10 @@ inventory:
   expiring:
     window-days: ${EXPIRING_WINDOW_DAYS:3}
     cron: ${EXPIRING_CRON:0 0 6 * * *}
+  # Seeds (slice 3j): GLOBAL catalogus laden bij opstarten. Default UIT (test-isolatie);
+  # compose zet SEED_PRODUCTS=true. Zie docs/seed-attribution.md.
+  seed:
+    enabled: ${SEED_PRODUCTS:false}
 
 server:
   port: 8081

@@ -1,0 +1,1500 @@
+[
+  {
+    "ean13": "8710000000000",
+    "name": "Volle melk",
+    "category": "Zuivel",
+    "description": "Verse volle melk (1 liter)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 5
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000017",
+    "name": "Halfvolle melk",
+    "category": "Zuivel",
+    "description": "Halfvolle melk (1 liter)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 5
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000024",
+    "name": "Karnemelk",
+    "category": "Zuivel",
+    "description": "Natuurlijke karnemelk (1 liter)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 7
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000031",
+    "name": "Pure roomboter",
+    "category": "Zuivel",
+    "description": "Ongezouten roomboter (250 g)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 21
+      },
+      {
+        "location": "FREEZER",
+        "shelfLifeDays": 180
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000048",
+    "name": "Jong belegen kaas",
+    "category": "Zuivel",
+    "description": "Halfhard kaas (500 g)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 28
+      },
+      {
+        "location": "FREEZER",
+        "shelfLifeDays": 120
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000055",
+    "name": "Oude kaas",
+    "category": "Zuivel",
+    "description": "Volvette oude kaas (500 g)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 28
+      },
+      {
+        "location": "FREEZER",
+        "shelfLifeDays": 120
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000062",
+    "name": "Griekse yoghurt",
+    "category": "Zuivel",
+    "description": "Griekse yoghurt (500 g)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 7
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000079",
+    "name": "Magere yoghurt",
+    "category": "Zuivel",
+    "description": "Magere yoghurt van nature (1 kg)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 7
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000086",
+    "name": "Verse kwark",
+    "category": "Zuivel",
+    "description": "Magere kwark (500 g)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 5
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000093",
+    "name": "Room",
+    "category": "Zuivel",
+    "description": "Halvarre room (20 cl)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 5
+      }
+    ],
+    "forbiddenLocations": [
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000109",
+    "name": "Slagroom",
+    "category": "Zuivel",
+    "description": "Slagroom (20 cl)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 7
+      }
+    ],
+    "forbiddenLocations": [
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000116",
+    "name": "Plantaardige margarine",
+    "category": "Zuivel",
+    "description": "Bakken-en smeren margarine (250 g)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 30
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000123",
+    "name": "Kipfilet",
+    "category": "Vlees",
+    "description": "Verse kipfilet (400 g)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 3
+      },
+      {
+        "location": "FREEZER",
+        "shelfLifeDays": 180
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000130",
+    "name": "Rundsvlees gehakt",
+    "category": "Vlees",
+    "description": "Frisshakt van rund (500 g)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 2
+      },
+      {
+        "location": "FREEZER",
+        "shelfLifeDays": 180
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000147",
+    "name": "Spekreepjes",
+    "category": "Vlees",
+    "description": "Gerookte spekreepjes (200 g)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 14
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000154",
+    "name": "Kippengehaktballetjes",
+    "category": "Vlees",
+    "description": "Kippengehaktballetjes (400 g)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 3
+      },
+      {
+        "location": "FREEZER",
+        "shelfLifeDays": 180
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000161",
+    "name": "Ontbijtspek",
+    "category": "Vlees",
+    "description": "Magere ontbijtspek (200 g)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 10
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000178",
+    "name": "Kippenvleugels",
+    "category": "Vlees",
+    "description": "Marinades kipvleugels (500 g)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 3
+      },
+      {
+        "location": "FREEZER",
+        "shelfLifeDays": 180
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000185",
+    "name": "Leverpastei",
+    "category": "Vlees",
+    "description": "Leverpastei (150 g)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 5
+      }
+    ],
+    "forbiddenLocations": [
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000192",
+    "name": "Zalmfilet",
+    "category": "Vis",
+    "description": "Vers zalmfilet zonder vel (300 g)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 2
+      },
+      {
+        "location": "FREEZER",
+        "shelfLifeDays": 90
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000208",
+    "name": "Kabeljauwfilet",
+    "category": "Vis",
+    "description": "Vers kabeljauwfilet (350 g)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 2
+      },
+      {
+        "location": "FREEZER",
+        "shelfLifeDays": 90
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000215",
+    "name": "Garnalen",
+    "category": "Vis",
+    "description": "Gekookte garnalen (200 g)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 2
+      },
+      {
+        "location": "FREEZER",
+        "shelfLifeDays": 90
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000222",
+    "name": "Gerookte zalm",
+    "category": "Vis",
+    "description": "Dunne zalmplakken (100 g)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 5
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000239",
+    "name": "Biefstuk rund",
+    "category": "Vlees",
+    "description": "Mager rundvlees biefstuk (300 g)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 3
+      },
+      {
+        "location": "FREEZER",
+        "shelfLifeDays": 180
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000246",
+    "name": "Tomaten",
+    "category": "Groente",
+    "description": "Tomaten op steel (500 g)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 7
+      },
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 10
+      }
+    ],
+    "forbiddenLocations": [
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000253",
+    "name": "Komkommer",
+    "category": "Groente",
+    "description": "Snackkomkommer (300 g)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 7
+      },
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 10
+      }
+    ],
+    "forbiddenLocations": [
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000260",
+    "name": "Paprika",
+    "category": "Groente",
+    "description": "Kleuren paprika mix (500 g)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 7
+      }
+    ],
+    "forbiddenLocations": [
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000277",
+    "name": "Wortelen",
+    "category": "Groente",
+    "description": "Pelwortelen (1 kg)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 14
+      }
+    ],
+    "forbiddenLocations": [
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000284",
+    "name": "Broccoli",
+    "category": "Groente",
+    "description": "Vers broccoli (400 g)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 5
+      },
+      {
+        "location": "FREEZER",
+        "shelfLifeDays": 240
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000291",
+    "name": "Spinazie",
+    "category": "Groente",
+    "description": "Bladspinazie (300 g)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 4
+      },
+      {
+        "location": "FREEZER",
+        "shelfLifeDays": 180
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000307",
+    "name": "Uien",
+    "category": "Groente",
+    "description": "Gele uien (1 kg)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 30
+      }
+    ],
+    "forbiddenLocations": [
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000314",
+    "name": "Aardappelen",
+    "category": "Groente",
+    "description": "Vastkokende aardappelen (1.5 kg)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 21
+      }
+    ],
+    "forbiddenLocations": [
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000321",
+    "name": "Prei",
+    "category": "Groente",
+    "description": "Jonge prei (500 g)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 7
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000338",
+    "name": "Champignons",
+    "category": "Groente",
+    "description": "Witte champignons (250 g)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 5
+      }
+    ],
+    "forbiddenLocations": [
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000345",
+    "name": "Courgette",
+    "category": "Groente",
+    "description": "Groene courgette (500 g)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 7
+      }
+    ],
+    "forbiddenLocations": [
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000352",
+    "name": "Bananen",
+    "category": "Fruit",
+    "description": "Rijpe bananen (1 kg)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 5
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE",
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000369",
+    "name": "Appels",
+    "category": "Fruit",
+    "description": "Goud appelen (1 kg)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 10
+      },
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 14
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000376",
+    "name": "Peren",
+    "category": "Fruit",
+    "description": "Conference peren (1 kg)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 7
+      },
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 10
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000383",
+    "name": "Aardbeien",
+    "category": "Fruit",
+    "description": "Aardbeien (400 g)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 3
+      },
+      {
+        "location": "FREEZER",
+        "shelfLifeDays": 180
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000390",
+    "name": "Druiven",
+    "category": "Fruit",
+    "description": "Zonderpit druiven (500 g)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 5
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000406",
+    "name": "Sinaasappels",
+    "category": "Fruit",
+    "description": "Sinaasappels (1 kg)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 10
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000413",
+    "name": "Citroen",
+    "category": "Fruit",
+    "description": "Onbehandelde citroen (4 stuks)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 14
+      }
+    ],
+    "forbiddenLocations": [
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000420",
+    "name": "Volkoren brood",
+    "category": "Brood",
+    "description": "Volkoren tarwebrood (500 g)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 4
+      }
+    ],
+    "forbiddenLocations": [
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000437",
+    "name": "Wit brood",
+    "category": "Brood",
+    "description": "Zach wit brood (500 g)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 3
+      }
+    ],
+    "forbiddenLocations": [
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000444",
+    "name": "Croissant",
+    "category": "Brood",
+    "description": "Botercroissant (2 stuks)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 2
+      }
+    ],
+    "forbiddenLocations": [
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000451",
+    "name": "Paneer",
+    "category": "Brood",
+    "description": "Vers paneer (400 g)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 3
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE",
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000468",
+    "name": "Speculaas",
+    "category": "Brood",
+    "description": "Speculaas koek (200 g)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 90
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE",
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000475",
+    "name": "Toastbrood",
+    "category": "Brood",
+    "description": "Zach toastbrood (500 g)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 4
+      }
+    ],
+    "forbiddenLocations": [
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000482",
+    "name": "Appelsap",
+    "category": "Dranken",
+    "description": "Pure appelsap van nature (1 liter)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 14
+      },
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 21
+      }
+    ],
+    "forbiddenLocations": [
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000499",
+    "name": "Sinaasappelsap",
+    "category": "Dranken",
+    "description": "Sinaasappelsap met vruchtvlees (1 liter)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 10
+      },
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 14
+      }
+    ],
+    "forbiddenLocations": [
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000505",
+    "name": "Koolzuurwater",
+    "category": "Dranken",
+    "description": "Koolzuurwater (1.5 liter)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 180
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000512",
+    "name": "Cola",
+    "category": "Dranken",
+    "description": "Cola frisdrank (1.5 liter)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 120
+      },
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 120
+      }
+    ],
+    "forbiddenLocations": [
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000529",
+    "name": "Thee",
+    "category": "Dranken",
+    "description": "Zwarte thee (40 filterbusjes)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 365
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE",
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000536",
+    "name": "Koffie",
+    "category": "Dranken",
+    "description": "Gemalen koffie (250 g)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 180
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE",
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000543",
+    "name": "Pilsener",
+    "category": "Dranken",
+    "description": "Pilsener bier (6x33 cl)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 120
+      },
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 120
+      }
+    ],
+    "forbiddenLocations": [
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000550",
+    "name": "Rode wijn",
+    "category": "Dranken",
+    "description": "Rode tafelwijn (75 cl)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 730
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE",
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000567",
+    "name": "Tomatenpuree",
+    "category": "Conserven",
+    "description": "Tomatenpuree blik (400 g)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 365
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE",
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000574",
+    "name": "Kropbonen",
+    "category": "Conserven",
+    "description": "Kropbonen blik (400 g)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 365
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE",
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000581",
+    "name": "Suikermaïs",
+    "category": "Conserven",
+    "description": "Suikermaïs blik (340 g)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 365
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE",
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000598",
+    "name": "Tonijn",
+    "category": "Conserven",
+    "description": "Tonijn in water blik (160 g)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 540
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE",
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000604",
+    "name": "Spaghetti",
+    "category": "Droogwaren",
+    "description": "Spaghetti no. 5 (500 g)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 540
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE",
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000611",
+    "name": "Jasmijnrijst",
+    "category": "Droogwaren",
+    "description": "Jasmijnrijst (1 kg)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 540
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE",
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000628",
+    "name": "Tarwemeel",
+    "category": "Droogwaren",
+    "description": "Tarwemeel type 40 (1 kg)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 240
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE",
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000635",
+    "name": "Kristalsuiker",
+    "category": "Droogwaren",
+    "description": "Kristalsuiker (1 kg)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 720
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE",
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000642",
+    "name": "Fijnzout",
+    "category": "Droogwaren",
+    "description": "Fijnzout (500 g)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 720
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE",
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000659",
+    "name": "Olijfolie",
+    "category": "Droogwaren",
+    "description": "Extra vierge olijfolie (75 cl)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 365
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE",
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000666",
+    "name": "Ciderazijn",
+    "category": "Droogwaren",
+    "description": "Ciderazijn (50 cl)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 540
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE",
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000673",
+    "name": "Honing",
+    "category": "Droogwaren",
+    "description": "Landelijke honing (500 g)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 720
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE",
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000680",
+    "name": "Pindakaas",
+    "category": "Droogwaren",
+    "description": "Pindakaas met stukjes (400 g)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 180
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE",
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000697",
+    "name": "Crackers",
+    "category": "Snacks",
+    "description": "Zoutarme crackers (200 g)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 120
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE",
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000703",
+    "name": "Aardappelchips",
+    "category": "Snacks",
+    "description": "Zoutarme aardappelchips (150 g)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 60
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE",
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000710",
+    "name": "Notenmix",
+    "category": "Snacks",
+    "description": "Geroosterde notenmix (200 g)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 90
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE",
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000727",
+    "name": "Pure chocolate",
+    "category": "Snacks",
+    "description": "Pure dark chocolate (100 g)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 240
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE"
+    ]
+  },
+  {
+    "ean13": "8710000000734",
+    "name": "Diepvriespitapasta",
+    "category": "Bevroren",
+    "description": "Diepvriespitapasta (450 g)",
+    "defaultLocation": "FREEZER",
+    "storageRules": [
+      {
+        "location": "FREEZER",
+        "shelfLifeDays": 180
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000741",
+    "name": "Diepvriessuikererwten",
+    "category": "Bevroren",
+    "description": "Diepvriessuikererwten (500 g)",
+    "defaultLocation": "FREEZER",
+    "storageRules": [
+      {
+        "location": "FREEZER",
+        "shelfLifeDays": 240
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000758",
+    "name": "Diepvriesbosbessen",
+    "category": "Bevroren",
+    "description": "Diepvriesbosbessen (500 g)",
+    "defaultLocation": "FREEZER",
+    "storageRules": [
+      {
+        "location": "FREEZER",
+        "shelfLifeDays": 300
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000765",
+    "name": "Vanille-ijs",
+    "category": "Bevroren",
+    "description": "Vanille-ijs (1 liter)",
+    "defaultLocation": "FREEZER",
+    "storageRules": [
+      {
+        "location": "FREEZER",
+        "shelfLifeDays": 180
+      }
+    ],
+    "forbiddenLocations": []
+  },
+  {
+    "ean13": "8710000000772",
+    "name": "Pizzasaus",
+    "category": "Sauzen",
+    "description": "Basissaus pizza (500 g)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 365
+      },
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 365
+      }
+    ],
+    "forbiddenLocations": [
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000789",
+    "name": "Mayonaise",
+    "category": "Sauzen",
+    "description": "Mayonaise (50 cl)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 120
+      },
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 120
+      }
+    ],
+    "forbiddenLocations": [
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000796",
+    "name": "Sojasaus",
+    "category": "Sauzen",
+    "description": "Natuurlijke sojasaus (25 cl)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 365
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE",
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000802",
+    "name": "Grove mosterd",
+    "category": "Sauzen",
+    "description": "Grove mosterd (20 cl)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 240
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE",
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000819",
+    "name": "Provencaalse kruiden",
+    "category": "Kruiden",
+    "description": "Provencaalse kruidenmix (20 g)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 365
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE",
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000826",
+    "name": "Speculaaskruiden",
+    "category": "Kruiden",
+    "description": "Speculaaskruiden (15 g)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 365
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE",
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000833",
+    "name": "Eieren",
+    "category": "Eieren",
+    "description": "Losse eieren MA (6 stuks)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 21
+      }
+    ],
+    "forbiddenLocations": [
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000840",
+    "name": "Vloeibaar eiproduct",
+    "category": "Eieren",
+    "description": "Vloeibaar eiproduct (25 cl)",
+    "defaultLocation": "FRIDGE",
+    "storageRules": [
+      {
+        "location": "FRIDGE",
+        "shelfLifeDays": 5
+      }
+    ],
+    "forbiddenLocations": [
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000857",
+    "name": "Havermout",
+    "category": "Ontbijt",
+    "description": "Stoomvasthavermout (500 g)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 240
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE",
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000864",
+    "name": "Notengranola",
+    "category": "Ontbijt",
+    "description": "Notengranola met noten (400 g)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 180
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE",
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000871",
+    "name": "Ontbijtrepjes",
+    "category": "Ontbijt",
+    "description": "Volkoren ontbijtrepjes (6 stuks)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 90
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE",
+      "FREEZER"
+    ]
+  },
+  {
+    "ean13": "8710000000888",
+    "name": "Hagelslag",
+    "category": "Ontbijt",
+    "description": "Hagelslag melkchocolade (150 g)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 180
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE"
+    ]
+  },
+  {
+    "ean13": "8710000000895",
+    "name": "Tarwe-ontbijtvlokken",
+    "category": "Ontbijt",
+    "description": "Tarwe-ontbijtvlokken (500 g)",
+    "defaultLocation": "PANTRY",
+    "storageRules": [
+      {
+        "location": "PANTRY",
+        "shelfLifeDays": 240
+      }
+    ],
+    "forbiddenLocations": [
+      "FRIDGE",
+      "FREEZER"
+    ]
+  }
+]

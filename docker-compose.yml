@@ -116,6 +116,9 @@ services:
       - tools/dev-jwt-keys/dev-jwt.env
     environment:
       MONGO_URI: mongodb://mongo:27017/inventory_db
+      # Fase 3j: GLOBAL catalogus-seeds laden bij opstarten (idempotent; zie
+      # docs/seed-attribution.md). Default uit in de app zelf (test-isolatie).
+      SEED_PRODUCTS: "true"
     depends_on:
       mongo:
         condition: service_healthy
