@@ -34,7 +34,7 @@
         <maven.compiler.release>21</maven.compiler.release>
         <spring-cloud.version>2025.1.5</spring-cloud.version>
         <testcontainers.version>1.21.4</testcontainers.version>
-        <spotless.version>2.46.1</spotless.version>
+        <spotless.version>3.12.0</spotless.version>
         <archunit.version>1.4.1</archunit.version>
         <springdoc.version>3.2.1</springdoc.version>
         <!-- Fase 5 (default V11): ZXing voor QR-codes in invite-mails (Apache-2.0, puur Java).
