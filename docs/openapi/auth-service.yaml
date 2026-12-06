@@ -395,6 +395,27 @@ paths:
                 $ref: "#/components/schemas/UserSummary"
       security:
       - bearerAuth: []
+  /internal/households/{id}/diet-profiles:
+    get:
+      tags:
+      - "internal-diet-profiles-controller"
+      operationId: "dietProfiles"
+      parameters:
+      - name: "id"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                type: "array"
+                items:
+                  $ref: "#/components/schemas/DietProfile"
   /auth/me:
     get:
       tags:
@@ -834,6 +855,28 @@ components:
           type: "string"
         globalRole:
           type: "string"
+    DietProfile:
+      type: "object"
+      properties:
+        kind:
+          type: "string"
+        id:
+          type: "string"
+          format: "uuid"
+        displayName:
+          type: "string"
+        allergens:
+          type: "array"
+          items:
+            type: "string"
+        preferences:
+          type: "array"
+          items:
+            type: "string"
+        dislikes:
+          type: "array"
+          items:
+            type: "string"
     HouseholdSummary:
       type: "object"
       description: "Samenvatting van een huishouden waar de user lid van is"
