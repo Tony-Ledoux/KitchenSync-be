@@ -12,7 +12,10 @@ public interface ProductRepository {
 
   Product save(Product product);
 
-  /** Zoekt op EAN-13 binnen de effectieve catalogus van dit huishouden. */
+  /**
+   * Zoekt op EAN-13 binnen de effectieve catalogus van dit huishouden. Forks (ean13=null) worden
+   * nooit gereturneerd: de EAN hoort bij de GLOBAL-bron (gebruikersbeslissing 3d).
+   */
   Optional<Product> findEffectiveByEan13(String ean13, UUID householdId);
 
   /**

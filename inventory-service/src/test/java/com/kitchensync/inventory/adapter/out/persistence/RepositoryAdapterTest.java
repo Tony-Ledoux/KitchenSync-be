@@ -158,6 +158,18 @@ class RepositoryAdapterTest {
   }
 
   @Test
+  void forkPersistsWithoutEanAndKeepsOrigin() {
+    Product global = products.save(globalProduct("8712345678906", "Volle melk"));
+    Product fork = products.save(Product.fork(UUID.randomUUID(), global, householdA));
+
+    Product loaded = products.findById(fork.id()).orElseThrow();
+    assertThat(loaded.ean13()).isNull();
+    assertThat(loaded.forkedFromProductId()).isEqualTo(global.id());
+    assertThat(loaded.scope()).isEqualTo(Scope.HOUSEHOLD);
+    assertThat(loaded.ownerHouseholdId()).isEqualTo(householdA);
+  }
+
+  @Test
   void searchFilterMatchesNameOrEan() {
     products.save(globalProduct("8712345678906", "Volle melk"));
     products.save(globalProduct("8712123456789", "Halvarre melk"));

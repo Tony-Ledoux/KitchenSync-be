@@ -1,5 +1,6 @@
 package com.kitchensync.inventory.adapter.in;
 
+import com.kitchensync.inventory.application.CatalogApiException;
 import com.kitchensync.inventory.domain.ForbiddenLocationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -23,6 +24,30 @@ public class ApiExceptionAdvice {
     ProblemDetail problem =
         ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage());
     problem.setProperty("code", "forbidden-location");
+    return problem;
+  }
+
+  @ExceptionHandler(CatalogApiException.class)
+  public ProblemDetail handleCatalogApi(CatalogApiException ex) {
+    ProblemDetail problem =
+        ProblemDetail.forStatusAndDetail(HttpStatus.valueOf(ex.status()), ex.getMessage());
+    problem.setProperty("code", ex.code().wire());
+    return problem;
+  }
+
+  @ExceptionHandler(IllegalArgumentException.class)
+  public ProblemDetail handleIllegalArgument(IllegalArgumentException ex) {
+    ProblemDetail problem =
+        ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+    problem.setProperty("code", "bad-request");
+    return problem;
+  }
+
+  @ExceptionHandler(IllegalStateException.class)
+  public ProblemDetail handleIllegalState(IllegalStateException ex) {
+    ProblemDetail problem =
+        ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage());
+    problem.setProperty("code", "not-allowed");
     return problem;
   }
 }

@@ -37,10 +37,14 @@ class ProductRepositoryAdapter implements ProductRepository {
 
   @Override
   public Optional<Product> findEffectiveByEan13(String ean13, UUID householdId) {
-    Query query = new Query(effectiveCriteria(householdId, null, null, null));
-    query.addCriteria(Criteria.where("ean13").is(ean13));
+    // Composeer de effectieve-cataloguscriteria + EAN-voorwaarde in ÉÉN andOperator.
+    // new Query(fieldless orCriteria) + addCriteria laat de toegevoegde criteria
+    // stilzwijgend vallen (gereproduceerd in EanFilterReproTest): de EAN-filter
+    // werd genegeerd en elke EAN gaf het eerste effectieve product terug.
+    Criteria effective = effectiveCriteria(householdId, null, null, null);
+    Criteria combined = new Criteria().andOperator(effective, Criteria.where("ean13").is(ean13));
     // MongoTemplate.findOne geeft T terug (nullable), geen Optional — daarom ofNullable.
-    return Optional.ofNullable(mongo.findOne(query, ProductEntity.class))
+    return Optional.ofNullable(mongo.findOne(Query.query(combined), ProductEntity.class))
         .map(ProductEntity::toDomain);
   }
 

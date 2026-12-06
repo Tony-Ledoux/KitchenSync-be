@@ -25,7 +25,8 @@ import org.springframework.data.mongodb.core.mapping.Document;
 })
 class ProductEntity {
 
-  @Id private String id;
+  // Package-private (geen private): test-access via ProductEntityTestAccess (slice 3d).
+  @Id String id;
 
   @Indexed private String ean13;
   private String name;

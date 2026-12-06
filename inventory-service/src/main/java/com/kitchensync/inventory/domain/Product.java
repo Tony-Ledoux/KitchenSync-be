@@ -58,7 +58,10 @@ public final class Product {
     this.forkedFromProductId = forkedFromProductId;
   }
 
-  /** Nieuw privé-product (scope=HOUSEHOLD) — POST /api/catalog/products. */
+  /**
+   * Nieuw privé-product (scope=HOUSEHOLD) — POST /api/catalog/products. EAN is optioneel
+   * (gebruikersbeslissing slice 3d: minimale DTO); indien opgegeven: 13 cijfers.
+   */
   public static Product createHousehold(
       UUID id,
       UUID householdId,
@@ -69,7 +72,7 @@ public final class Product {
       List<StorageRule> storageRules,
       Set<StorageLocation> forbiddenLocations,
       StorageLocation defaultLocation) {
-    validateEan13(ean13);
+    validateEan13Optional(ean13);
     validateDefaults(defaultLocation, forbiddenLocations);
     return new Product(
         id,
@@ -117,14 +120,19 @@ public final class Product {
         null);
   }
 
-  /** Kopie van een GLOBAL entry → eigen HOUSEHOLD-entry met herkomst (spec §4.3 fork). */
+  /**
+   * Kopie van een GLOBAL entry → eigen HOUSEHOLD-entry met herkomst (spec §4.3 fork). Bewust ZONDER
+   * EAN: een geforkt product is een privé-variant; de EAN hoort bij de GLOBAL-bron
+   * (gebruikersbeslissing slice 3d). Daarmee blijft de duplicate-ean-check beperkt tot EAN-dragers
+   * en nooit forks elkaar in de weg staan.
+   */
   public static Product fork(UUID newId, Product global, UUID householdId) {
     if (global.scope != Scope.GLOBAL) {
       throw new IllegalStateException("Alleen GLOBAL producten kunnen geforkt worden");
     }
     return new Product(
         newId,
-        global.ean13,
+        null,
         global.name,
         global.category,
         global.description,
@@ -265,6 +273,13 @@ public final class Product {
 
   private static void validateEan13(String ean13) {
     if (ean13 == null || !ean13.matches("\\d{13}")) {
+      throw new IllegalArgumentException("EAN-13 bestaat uit 13 cijfers");
+    }
+  }
+
+  /** EAN is optioneel voor privé-producten (slice 3d): null is ok, anders 13 cijfers. */
+  private static void validateEan13Optional(String ean13) {
+    if (ean13 != null && !ean13.isBlank() && !ean13.matches("\\d{13}")) {
       throw new IllegalArgumentException("EAN-13 bestaat uit 13 cijfers");
     }
   }

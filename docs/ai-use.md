@@ -3,9 +3,10 @@
 > Beschrijving van hoe Agentic AI is ingezet tijdens dit project, conform de
 > opdracht-eis "Beschrijving hoe je Agentic AI hebt gebruikt" (mag extern document).
 >
-> **Laatste update:** fase 3 slices 3a–3c (domein, Mongo-persistentie, security-laag)
-> afgerond — incl. de gedeelde RS256-sleutelinfrastructuur en de Mongo-URI-binding-bug
-> (§8.29 + docs/beperking-8.29.md). Zie §9 (fase 2) en §9-bis (fase 3).
+> **Laatste update:** fase 3 slices 3a–3d (domein, Mongo-persistentie, security-laag,
+> catalogus-API) afgerond — incl. de gedeelde RS256-sleutelinfrastructuur, de
+> Mongo-URI-binding-bug (§8.29 + docs/beperking-8.29.md) en de gebruikersbeslissingen
+> voor de catalogus-API. Zie §9 (fase 2) en §9-bis (fase 3).
 
 ---
 
@@ -258,6 +259,23 @@ compose `env_file` (`JWT_PRIVATE_KEY_PEM` / `JWT_PUBLIC_KEY_PEM`).
 
 **Rood/groen-telling slice 3c**: inventory 44 → 59 tests (security 10 + advice 1 +
 key-parsing 4 + URI-customizer 3… en de 2 auth-tests), auth 76 → 78.
+
+**Slice 3d (catalogus-API)** — gebruikersbeslissingen vooraf via question-tool: minimale
+DTO (YAGNI), 409 bij dubbele EAN, 409 `already-forked`, **fork zonder EAN** (EAN hoort bij
+de GLOBAL-bron; de gebruiker corrigeerde halverwege: "ean is not mandatory on fork,
+remove ean"). Drie lessen (→ AGENTS §8.33–8.35):
+
+1. **Mongo-quiet-filter**: `new Query(orCriteria)` + `addCriteria(ean)` liet de EAN-filter
+   stilzwijgend vallen — elke EAN gaf het eerste product. De bestaande test miste een
+   negative case (andere EAN → leeg). Repro-test `EanFilterReproTest` blijft staan als
+   bewaker; fix = alle criteria in één `andOperator`.
+2. **`@AuthenticationPrincipal Jwt`** levert het principal-object, niet de
+   `JwtAuthenticationToken` — token-type gaf stil null (NPE in de helper).
+3. **Token-subs moeten UUID's zijn** in API-tests: `"u-a"` werd via `UUID.fromString` een
+   still 400 (de status leek alsof de request zelf fout was).
+
+Test-telling slice 3d: inventory 59 → 81 (CatalogApiTest 12, EanFilterReproTest 1,
+advice +3, fork-domein/persistentie-aanpassingen). `mvn verify` + spotless groen.
 
 ---
 

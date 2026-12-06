@@ -25,7 +25,8 @@
 |---|---|---|---|
 | 3a | Domein: Product (scope, StorageRule, forbiddenLocations), Item (expiry + herberekening), DiscardedItem; pure domein-tests | ✅ groen (29 tests) | `b5c545d` |
 | 3b | Persistentie: Mongo Testcontainers, repositories (effectieve-catalogus-query, tenant-filter), ArchUnit | ✅ groen (44 tests) | `c82476d` |
-| 3c | Security: RS256-JWT, ROLE_ADMIN, X-Household-Id ↔ hh-claim, RFC-7807 | ✅ groen (inv 59 + auth 78 tests; compose+draaiend bewezen) | zie commit hieronder |
+| 3c | Security: RS256-JWT, ROLE_ADMIN, X-Household-Id ↔ hh-claim, RFC-7807 | ✅ groen (inv 59 + auth 78 tests; compose+draaiend bewezen) | `80f2417` |
+| 3d | Catalogus-API: GET list/detail, POST HOUSEHOLD, submit-for-review, fork | ✅ groen (inv 81 tests) | zie commit hieronder |
 | 3d | Catalogus-API: GET list/detail, POST HOUSEHOLD, submit-for-review, fork | — | — |
 | 3e | Items-API: GET/POST/PATCH/discard, 422 forbidden location | — | — |
 | 3f | Afvalhistoriek + GET /api/waste/summary (stats: totaal/per maand/per categorie) | — | — |
@@ -96,6 +97,32 @@
     `@Order(LOWEST_PRECEDENCE)` hebben — Boot's eigen `StandardMongoClientSettingsBuilderCustomizer`
     (order 0) past de kapotte localhost-URI ná een customizer met gelage/hogere order, en
     overschrijft die dan. Eerdere `@Order(0)`-poging faalde daarom (gemeten, niet aangenomen).
+13. **Mongo `Query.addCriteria` na `new Query(orCriteria)` laat criteria stilzwijgend vallen**
+    (AGENTS §8.33): `findEffectiveByEan13` gaf het eerste effectieve product terug voor
+    ÉLKE EAN — de toegevoegde ean13-criteria werd genegeerd. Fix: alle criteria in één
+    `new Criteria().andOperator(effective, eanCriteria)` + `Query.query(...)`. Bewaakt door
+    `EanFilterReproTest`. Lessie: filters die via addCriteriacomposition komen moeten op
+    een ANDERE EAN geverifieerd worden (negative case), niet alleen presence/absence.
+14. **`@AuthenticationPrincipal` levert de principal (het `Jwt`-object), niet de
+    `JwtAuthenticationToken`** (AGENTS §8.34): een controller-parameter van type
+    `JwtAuthenticationToken` is stil `null` → NPE in de helper. Gebruik `Jwt jwt` en
+    `jwt.getClaimAsString("hh")` / `jwt.getSubject()`.
+15. **Token-subs in API-tests moeten UUID's zijn**: de controller mapt `sub → UUID`;
+    `"u-a"` geeft een still 400 bad-request via de IAE-advice.
+
+## Gebruikersbeslissingen slice 3d (2026-12-06)
+
+- **Minimale DTO** (YAGNI) voor POST /api/catalog/products: name + defaultLocation
+  verplicht; ean13 optioneel (domein: `validateEan13Optional`), category/description/
+  storageRules/forbiddenLocations optioneel.
+- **Dubbele EAN → 409** `duplicate-ean` (binnen de effectieve catalogus van het huishouden).
+- **Fork → 409** `already-forked` als het huishouden de fork al heeft
+  (forkedFromProductId-check); fork van niet-GLOBAL → 422.
+- **Fork ZONDER EAN** (gebruikersbeslissing): `Product.fork` zet `ean13=null` — de EAN
+  hoort bij de GLOBAL-bron; forks staan nooit in de weg van een duplicate-ean-check.
+- **PATCH /api/items/{id} (slice 3e, vooruitbeslist)**: expiryDate mag handmatig
+  overschreven worden (etiket-aflezing); indien niet gegeven → herberekenen uit de
+  bewaarregel.
 
 ## Sleutel-infrastructuur (slice 3c)
 
@@ -110,16 +137,17 @@
 
 ## Volgende stap
 
-Slice 3d: catalogus-API — GET /api/catalog/products (lijst, paginatie, zoek/scope-filter),
-GET /api/catalog/products/{ean13} (barcode-scan), POST /api/catalog/products (HOUSEHOLD),
-POST .../{id}/submit-for-review, POST .../{id}/fork. Patroon: use-case in `application`,
-DTO's + mapper, controller in `adapter.in`; household-context komt uit de
-X-Household-Id-header (al gevalideerd door HouseholdContextFilter — slice 3c).
+Slice 3e: Items-API — GET /api/items (filter: location, expiringWithin), POST /api/items
+(product- of handmatig item; EAN → product-regels toepassen; forbidden location → 422),
+PATCH /api/items/{id} (quantity, location → verval herberekenen; expiryDate handmatig
+overschrijfbaar conform gebruikersbeslissing 3d — indien niet gegeven herberekenen),
+POST /api/items/{id}/discard ({reason} → DiscardedItem-historiek). Patroon als 3d:
+use-case in `application`, DTO's, controller in `adapter.in`; household-context uit de
+gevalideerde token-claims.
 
 **Ontwerpschuld (bewust opgeschoven):**
-- `Product`-`ean13`-validatie: alleen 13 cijfers, géén check-digit (seeds gebruiken echte
-  EAN's maar de domeinlaag blijft per spec simpelijk).
 - `/internal/**` is in SecurityConfig nog permitAll — de X-Internal-Secret-check komt met
   de interne endpoints (slice 3h).
+- `Product`-`ean13`-validatie: alleen 13 cijfers, géén check-digit.
 
 

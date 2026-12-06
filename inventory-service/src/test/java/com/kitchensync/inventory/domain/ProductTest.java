@@ -187,7 +187,7 @@ class ProductTest {
   // --- Fork (spec §4.3: kopie van GLOBAL → eigen HOUSEHOLD-entry) ---
 
   @Test
-  void forkCreatesHouseholdCopyWithOrigin() {
+  void forkCreatesHouseholdCopyWithoutEanWithOrigin() {
     Product original = global();
     UUID newId = UUID.randomUUID();
     Product fork = Product.fork(newId, original, HH_A);
@@ -196,7 +196,9 @@ class ProductTest {
     assertThat(fork.scope()).isEqualTo(Scope.HOUSEHOLD);
     assertThat(fork.ownerHouseholdId()).isEqualTo(HH_A);
     assertThat(fork.forkedFromProductId()).isEqualTo(original.id());
-    assertThat(fork.ean13()).isEqualTo(original.ean13());
+    // Gebruikersbeslissing slice 3d: een fork is een privé-variant ZONDER EAN —
+    // de EAN hoort bij de GLOBAL-bron.
+    assertThat(fork.ean13()).isNull();
     assertThat(fork.name()).isEqualTo(original.name());
   }
 
