@@ -1,8 +1,8 @@
 # Handoff — Fase 4 (recipe-service)
 
 > Live bijgewerkt per afgeronde slice. Doel: een volgende sessie (of mens) kan
-> hier zonder contextverlies verder werken. **Laatst bijgewerkt: slice 4b (Flyway +
-> JPA-persistentie + Testcontainers MySQL) afgerond — volgende: 4c (security-laag).**
+> hier zonder contextverlies verder werken. **Laatst bijgewerkt: slice 4c (security)
+> + WebClient-fundering afgerond — volgende: 4d (recepten-API).**
 
 ## State
 
@@ -10,21 +10,24 @@
   `docs/handoff-fase3.md` voor de inventory-state en -patronen).
 - **Fase 4 = recipe-service** (spec §3.4 datamodellen, §4.4 recipe-API, §4.2 admin,
   §4.7 interne API's, §5.3 AI-zonder-LLM, §5.4 laag 2 caching). MySQL `recipe_db`,
-  poort 8082. Scaffold bestaat al: pom (JPA, mysql-connector, Testcontainers mysql +
-  junit-jupiter), smoke-test, compose-entry, Dockerfile.
-- Test-`application.yml`-exclusies zijn verwijderd (valkuil #8: weghalen zodra
-  Testcontainers/JPA binnengaat — gebeurd in slice 4b). Testcontainers MySQL via
-  gedeelde `MySqlTestSupport` (mysql:8.4, lazy static init, één container voor alle
-  testklassen).
-- Gateway-route recipe dekt `/api/recipes/**` — **nog géén `/admin/**`-predicate naar
-  recipe-service** (valkuil #22/#37; fixen in slice 4g: een `recipe-admin` route VÓÓR
-  de bestaande `inventory-admin` `/admin/**`-route, want de gateway neemt de eerste
-  match).
-- Security-patroon om te kopiëren uit inventory: `SecurityConfig` (RS256-decode met
-  public key uit env, fail-fast), `InternalSecretFilter` (order -102, secret uit env,
-  fail-closed 404), `HouseholdContextFilter` (X-Household-Id ↔ hh-claim), RFC-7807-advice.
-- Domein-patroon om te volgen (inventory `Product`): immutabele final klassen +
-  factory-methods (`createX/restore/fork`), handgeschreven accessors (geen `@Data`),
+  poort 8082. Scaffold bestaat al: pom (JPA, mysql-connector, Flyway, Testcontainers
+  mysql + junit-jupiter, oauth2-resource-server, spring-webflux-library), smoke-test,
+  compose-entry, Dockerfile.
+- **Slice 4c + WebClient-fundering zijn afgerond**: security-laag compleet
+  (RS256-decode, ROLE_ADMIN, HouseholdContextFilter, InternalSecretFilter, RFC-7807)
+  + `WebClientConfig` met singleton `inventoryWebClient` (zie "WebClient-fundering"
+  hieronder). Test-`application.yml`-exclusies zijn verwijderd (valkuil #8).
+  Testcontainers MySQL via gedeelde `MySqlTestSupport` (mysql:8.4, lazy static init).
+- **Gateway-route recipe dekt `/api/recipes/**`** — nog géén `/admin/**`-predicate
+  naar recipe-service (valkuil #22/#37; fixen in slice 4g: een `recipe-admin` route
+  VÓÓR de bestaande `inventory-admin` `/admin/**`-route, want de gateway neemt de
+  eerste match).
+- Security-patroon is nu gekopieerd uit inventory (slice 3c): `SecurityConfig`
+  (RS256-decode met public key uit env, fail-fast; **/error moet permitAll zijn** —
+  zie les 8 hieronder), `InternalSecretFilter` (order -102), `HouseholdContextFilter`
+  (X-Household-Id ↔ hh-claim), `ApiExceptionAdvice` (RFC-7807).
+- Domein-patroon (inventory `Product`): immutabele final klassen + factory-methods
+  (`createX/restore/fork`), handgeschreven accessors (geen `@Data`),
   `IllegalStateException` voor ongeldige statusovergangen, `IllegalArgumentException`
   voor ongeldige input.
 
@@ -34,7 +37,7 @@
 |---|---|---|---|
 | 4a | Domein: Recipe (scope, submit/approve/reject/fork/update), RecipeIngredient, Rating/RatingSummary; repository-ports; pure domein-tests | ✅ groen (32 tests: 24+7+1 smoke) | `c86a81c` |
 | 4b | Flyway-migraties (recipes/recipe_ingredients/recipe_tags/ratings) + JPA-entities + repository-adapters (effectieve-catalogus-query, tenant-filter), Testcontainers MySQL, ArchUnit | ✅ groen (52 tests: +20 persistentie/smoke) | `fa5bd7c` |
-| 4c | Security: RS256-JWT, ROLE_ADMIN, X-Household-Id ↔ hh-claim, RFC-7807, InternalSecretFilter | — | — |
+| 4c | Security: RS256-JWT, ROLE_ADMIN, X-Household-Id ↔ hh-claim, RFC-7807, InternalSecretFilter + WebClient-fundering (singleton inventoryWebClient) | ✅ groen (72 tests: +16 security/wiring/parse) | zie commit hieronder |
 | 4d | Recepten-API: GET list/detail (incl. rating-gemiddelde), POST handmatig, submit-for-review, fork | — | — |
 | 4e | Ratings: POST /api/recipes/{id}/ratings (score 1-5 + comment) | — | — |
 | 4f | Available + generate: GET /api/recipes/available (rule-based, voorraad-scoring via inventory-client) + POST /api/recipes/generate (LlmClient-port + stub; zonder LLM → bestaand beste recept, §5.3) | — | — |
@@ -85,6 +88,39 @@
    /ratings blijft de enige write.
 3. Slice-orde 4a-4k zoals hierboven bevestigd.
 
+## WebClient-fundering (gebruikersbeslissing, slice 4c)
+
+**Patroon (verplicht voor élke service die met een andere service praat)**: één
+singleton `WebClient`-bean per downstream-service, gebouwd in een `WebClientConfig`
+in `adapter.out.clients`, met base-url uit config (env-var, compose-netwerk-default).
+De clients die de WebClient nodig hebben krijgen die via **constructor-injectie**
+(geen field-injectie, geen `new WebClient` in de code). De
+`X-Internal-Secret`-header hoort **niet** in de config maar per-request in de
+adapter-die de interne route aanroept (één WebClient kan zowel interne als
+niet-interne calls doen; de secret is een concern van de interne calls).
+
+Recept (al gebouwd in 4c):
+
+```java
+// adapter/out/clients/WebClientConfig.java
+@Bean
+public WebClient inventoryWebClient(
+    @Value("${recipe.clients.inventory.base-url:http://inventory-service:8081}")
+        String inventoryBaseUrl) {
+  return WebClient.builder().baseUrl(inventoryBaseUrl).build();
+}
+```
+
+Config (`application.yml`): `recipe.clients.inventory.base-url` (env
+`INVENTORY_SERVICE_BASEURL`) + `recipe.clients.inventory.internal-secret` (env
+`INTERNAL_SHARED_SECRET`). Dependency: **alleen `spring-webflux`-library** (geen
+`starter-webflux` — de app blijft servlet-MVC). Wiring bewaakt door
+`WebClientConfigTest` (singleton + de request-URL is de geconfigureerde base-url).
+
+**Fase 5** (menu, shopping-list, notification) volgt hetzelfde patroon: eigen
+`WebClientConfig` per service met beans voor élke downstream (menu→auth/recipe/
+inventory; shopping-list→recipe/inventory). Zie "Fase 5" hieronder.
+
 ## Valkuilen / lessen (live)
 
 1. **`Recipe.restore(...)` is het enige pad naar een GLOBAL entry met
@@ -110,17 +146,57 @@
    serverTimezone=UTC` toevoegen (mysql-connector-j 9+ tegen caching_sha2_password
    over unencrypted TCP) — zie `MySqlTestSupport`. Eén gedeelde container voor alle
    testklassen (lazy static init) i.p.v. één per klasse.
+8. **`/error`-forward moet permitAll zijn in de security-chain** (gemeten, slice 4c):
+   een request naar een unmapped pad (nog geen controller → 404) forwardt naar
+   `/error`; `AuthorizationFilter` heeft `filterErrorDispatch=true`, dus anonieme
+   404's kregen **401** i.p.v. 404 (security-tests met "404 = door de security-laag"
+   faalden dan schitterend verward). Fix: `.requestMatchers("/error").permitAll()` vóór
+   de `/internal/**`-regel. Dit gold alléén omdat de security-tests een pad without
+   controller raakten; in de app zelf is `/error` al bereikbaar via de container.
+   → Mogelijk ook in **inventory/auth** aanwezig (daar zijn de tests op 404-ankers
+   gebouwd — check of die 404's überhaupt "echt" zijn of toevallig doorkwamen;
+   AGENTS §8.38 is hier de verwante les).
+9. **WebClient fout-messaging isnull**: `WebClientRequestException` heeft een
+   `null`-message; het URL-bewijs zit in de reactor-checkpoint-log. Test de base-url
+   dus niet via `hasMessageContaining` maar via een `ExchangeFilterFunction` die de
+   gebouwde `ClientRequest.url()` vangt (zie `WebClientConfigTest`).
+10. **Edit-tool-pom.xml-corruptie**: twee edits met een kapotte parameterstructuur
+    hebben `recipe-service/pom.xml` één keer beschadigd (gerepliceerde regels).
+    Lessie: na een pom-edit altijd `read` op het gewijzigde bereik vóór de build;
+    XML heeft geen compiler die dit voor je checkt (de Maven-POM-parse wel, maar
+    dan is de build al gestart).
+
+## Fase 5 — wat er nog komt (spec §9: menu + shopping-list + notification)
+
+Fase 5 is de laatste grote fase vóór polish (fase 6). Opdrachtgever (gebruiker)
+wil dat **élke service die met een andere service praat het WebClient-singleton-
+patroon** hierboven toepast. Concreet:
+
+- **menu-service** (poort 8083): `WebClientConfig` met beans voor auth
+  (`/internal/households/{id}/diet-profiles`), recipe (`/internal/recipes`,
+  `/internal/recipes/search`) en inventory (`/internal/items`). Rule-based engine +
+  LlmClient-port (OpenAI-compatibel) + fallback (spec §5.1/§5.2). SSE niet hier.
+- **shopping-list-service** (poort 8085): `WebClientConfig` met recipe + inventory
+  clients; SSE-stream voor list-updates; generate-from-menu.
+- **notification-service** (poort 8086): stateless; SMTP → Mailpit in dev; QR voor
+  invites; expiring/submission/invite-mails. Geen WebClient nodig (ontvangt alleen).
+- **Gateway (fase 5-deel)**: JWT-filter + rate limiting op de gateway zelf (nu nog
+  scaffold uit fase 1), `/admin/**`-ADMIN-claim-check, client-caches (laag 1).
+- **Fase-4-rest** (4d–4k) moet vóór/aan fase 5 af zijn: 4d recepten-API, 4e ratings,
+  4f available+generate (gebruikt de `inventoryWebClient`-singleton), 4g admin +
+  gateway-predicate, 4h interne API's, 4i cache laag 2, 4j seeds, 4k afsluiting.
 
 ## Volgende stap
 
-**Slice 4c — security-laag** (patroon inventory 3c):
-- `SecurityConfig`: RS256-decode met public key uit `recipe.jwt.public-key-pem`
-  (env `JWT_PUBLIC_KEY_PEM`, fail-fast), ROLE_ADMIN op `/admin/**`, `/internal/**`
-  permitAll + secret-guard, `/api/**` authenticated.
-- `InternalSecretFilter` (order -102, secret uit `INTERNAL_SHARED_SECRET`,
-  fail-closed 404) + `HouseholdContextFilter` (X-Household-Id ↔ hh-claim).
-- RFC-7807 `ApiExceptionAdvice` (ISE → 409/422? inventory-patroon: ISE → conflict,
-  IAE → 400; exacte mapping overnemen uit inventory `ApiExceptionAdvice`).
-- compose: `JWT_PUBLIC_KEY_PEM` env_file (dev-jwt.env) + `INTERNAL_SHARED_SECRET`
-  + depends_on auth-service? (inventory-patroon: alleen env, geen depends_on nodig
-  behalve DB). Test: SecurityFilterChainTest-patroon uit inventory.
+**Slice 4d — recepten-API** (spec §4.4):
+- `application`-laag: `RecipeDtos` (records, skill java21-springboot4: @JsonProperty
+  op élk veld) + `RecipeUseCases` (list/detail incl. rating-summary, create HOUSEHOLD,
+  submit-for-review, fork). DTO-mapping domein→response.
+- `adapter.in`: `RecipeController` (`/api/recipes` GET list + detail, POST create,
+  POST submit, POST fork). X-Household-Id via `@AuthenticationPrincipal Jwt` +
+  `hh`-claim (§8.34) — NOOIT `JwtAuthenticationToken` als parameter.
+- SecurityFilterChainTest: de 404-asserties `validTokenPassesSecurityAndFilter` en
+  `adminOnAdminPathPassesToTheController** updaten naar 200 zodra de controller
+  bestaat (valkuil #38).
+- Tests: `RecipeApiTest` (RestTestClient-patroon uit inventory CatalogApiTest;
+  tokens via TestTokens; subs moeten UUID's zijn — §8.35).

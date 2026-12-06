@@ -32,6 +32,18 @@
             <artifactId>mysql-connector-j</artifactId>
             <scope>runtime</scope>
         </dependency>
+        <!-- RS256-JWT-decode van access tokens die auth-service uitvaardigt (slice 4c). -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+        </dependency>
+        <!-- WebClient (singleton per downstream-service) voor service-to-service calls
+             (spec §4.7 interne API's; slice 4f: recipe → inventory /internal/items).
+             Alleen de library: de app blijft servlet-MVC (geen starter-webflux). -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-webflux</artifactId>
+        </dependency>
         <!-- Flyway: versioned migrations (prod: ddl-auto validate — het schema komt uit
              migraties, niet uit Hibernate). Let op Boot 4: de Flyway-autoconfiguration zit
              in spring-boot-flyway (niet in flyway-core); Flyway 10+ splitst de DB-support

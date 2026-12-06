@@ -132,11 +132,17 @@ services:
     image: kitchensync/recipe-service:0.0.1
     ports:
       - "8082:8082"
+    # Zelfde dev-keypair als auth-service/inventory-service: recipe decodeert met
+    # JWT_PUBLIC_KEY_PEM (fail-fast bij start als deze ontbreekt — slice 4c).
+    env_file:
+      - tools/dev-jwt-keys/dev-jwt.env
     environment:
       MYSQL_HOST: mysql
       MYSQL_PORT: "3306"
       MYSQL_USER: ${MYSQL_USER:-kitchensync}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-devonly-not-for-prod}
+      # DEV-only shared secret voor /internal/** (X-Internal-Secret). NOOIT in prod.
+      INTERNAL_SHARED_SECRET: dev-internal-secret
     depends_on:
       mysql:
         condition: service_healthy

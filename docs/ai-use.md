@@ -388,6 +388,25 @@ op runtime (stale-class-effect, §8.16-verwant). Plus twee kleinere lessen:
 BigDecimal-schaal in roundtrip-tests (vergelijk met `isEqualByComparingTo`) en
 ratings-FK → integratietests moeten eerst een echt recept aanmaken.
 
+**Slice 4c (security) + WebClient-fundering** — security-laag overgenomen uit
+inventory (RS256-decode met fail-fast public key, ROLE_ADMIN-claim → authorities,
+HouseholdContextFilter, InternalSecretFilter, RFC-7807-advice) + compose-env
+(`dev-jwt.env` env_file + `INTERNAL_SHARED_SECRET`). 16 nieuwe tests → 72 groen.
+
+Gebruikersbeslissing midden in 4c: **WebClient-singleton-patroon** — één
+`WebClient`-bean per downstream-service (`WebClientConfig` in `adapter.out.clients`,
+base-url uit config, constructor-injectie; secret per-request in de adapter). De
+fundering (`inventoryWebClient` + `WebClientConfigTest`) staat er al; slice 4f
+(available-scoring) is de eerste consument. Fase 5-services volgt hetzelfde
+patroon (AGENTS §8.47, handoff-fase4 "WebClient-fundering").
+
+Twee echte valkuilen opgelopen (→ AGENTS §8.44-45): de `/error`-forward van
+onmappable paden kreeg 401 i.p.v. 404 (AuthorizationFilter dispatcht errors —
+`.requestMatchers("/error").permitAll()` fixt dit); `WebClientRequestException`
+heeft een null-message (URL-bewijs via `ExchangeFilterFunction` afvangen). De
+eigen 404-ankers in de security-tests zijn bewust 404-gebleven tot de controllers
+in 4d/4g komen (§8.38-patroon, nu explicit in de test-javadoc).
+
 ---
 
 ## 4. Kwaliteitsgarde (agent readiness)
