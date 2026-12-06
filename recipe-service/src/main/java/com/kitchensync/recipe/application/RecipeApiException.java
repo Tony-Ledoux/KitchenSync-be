@@ -10,7 +10,12 @@ public class RecipeApiException extends RuntimeException {
   public enum Code {
     NOT_FOUND("not-found"),
     FORBIDDEN("forbidden"),
-    NOT_ALLOWED("not-allowed");
+    NOT_ALLOWED("not-allowed"),
+    // JWT-trust-retrofit (fase 5-slice 0): X-Household-Id-problemen op /api-endpoints — de
+    // gateway valideert header↔token, maar de service blijft fail-closed op een ontbrekende/
+    // kapotte header (400, eigen code; patrol inventory slice 0).
+    HOUSEHOLD_REQUIRED("household-context-required"),
+    HOUSEHOLD_INVALID("household-context-invalid");
 
     private final String wire;
 

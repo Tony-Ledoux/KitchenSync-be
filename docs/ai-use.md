@@ -502,6 +502,50 @@ EAN-bron). `SeedRecipeRunner` (idempotent via naam-check; `recipe.seed.enabled`
 default uit, compose `SEED_RECIPES=true`) + `RecipeRepository.findAll()` +
 seed-attribution.md. Runner-test (2) → 120 groen.
 
+## 9-quater. Fase 5 — slice 0: JWT-trust-retrofit (auth/inventory/recipe)
+
+Gebruikersbeslissing dec 2026 (hybride gateway-model, spec §10): de gateway valideert
+het RS256-JWT één keer en stuurt de claims door als headers (`X-User-Id`,
+`X-Household-Id`, `X-Role`) + `X-Gateway-Secret`; de services trusten die headers +
+secret-guard i.p.v. zelf te decoderen. Slice 0 retrofitte de drie bestaande services;
+de nieuwe fase-5-services (menu, shopping-list) worden direct op dit model gebouwd.
+
+**Uitvoering (rood/groen per service)**: per service dezelfde vertikale snede —
+RS256-decode + `HouseholdContextFilter` weg, nieuwe `GatewayClaimsFilter`
+(headers → SecurityContext, fail-closed op secret), controllers lezen de
+household-header als gevalideerd feit (eigen wire-codes `household-context-required`/
+`-invalid`, 400), tests gemigreerd van token-signing naar
+header-helper `GatewayHeaders` (goedkoper: geen RS256-boilerplate meer in API-tests).
+auth 83 groen · inventory 123 groen · recipe 117 groen. auth kreeg daarnaast het
+interne diet-profiles-endpoint (V16: `GET /internal/households/{id}/diet-profiles` +
+use-case + tests) dat menu-scoring in latere slices nodig heeft.
+
+**Drie gemeten Security-7-valkuilen** (→ AGENTS §8.50-52; alle drie eerst rood,
+daarna groen met een gerichte fix):
+
+1. een filter die de SecurityContext BUITEN de chain vulde (FilterRegistrationBean)
+   werd stilzwijgend overschreven door `SecurityContextHolderFilter` → 403 ondanks
+   geldige headers; fix: `addFilterBefore(..., AnonymousAuthenticationFilter.class)`.
+2. zonder `oauth2ResourceServer`-config geeft Security 7 als default-entry-point een
+   403; anonieme requests kregen dus 403 i.p.v. 401; fix: expliciete
+   `HttpStatusEntryPoint(401)` via `.exceptionHandling(...)`.
+3. de 403 van `AccessDeniedHandlerImpl` komt via `sendError` → forward naar `/error`;
+   de chain draait op de ERROR-dispatch opnieuw maar `OncePerRequestFilter`s slaan die
+   over → de anonieme `/error`-dispatch gaf een entry-point-401 dat de oorspronkelijke
+   403 overschreef (USER op `/admin/**` = 401 i.p.v. 403); fix:
+   `.requestMatchers("/error").permitAll()` (verwant aan §8.44, maar dan in een chain
+   zónder resource-server).
+
+**Test-migratie-les**: de `GatewayHeaders`-helper overloadt op de concrete
+RestTestClient-typen (`RequestHeadersUriSpec` / `RequestBodyUriSpec`) — één generieke
+methode brak de chain-capture (compile-fout, gemeten in inventory CatalogApiTest).
+Ook: na de migratie viel `TestTokens` (RS256-signing) in alle drie de services dood en
+is verwijderd; de `recipe.jwt.public-key-pem`-registraties in test-configs gingen mee.
+
+**Eerlijk**: de gateway zelf (JWT-GlobalFilter + strip/inject, V8) bestaat nog niet —
+zolang die er niet is is het nieuwe model end-to-end niet bereikbaar (services
+accepteren headers alleen met geldige secret). Dat is de eerstvolgende slice.
+
 ---
 
 ## 4. Kwaliteitsgarde (agent readiness)
@@ -549,7 +593,10 @@ De `LlmClient` is een **port** in de application-laag; de rule-based engine is d
   notification-service.
 - **Fase 3 is afgerond** (inventory-service: 126 tests, compose + e2e bewezen).
 - **Fase 4 is afgerond** (recipe-service: slices 4a–4k, 120 tests; compose + e2e
-  bewezen — 25 seed-recepten via de gateway). De JWT-trust-retrofit
-  (hybride gateway-model) is **fase 5-slice 0** en wordt vóór de nieuwe services
-  uitgevoerd (beslissing dec 2026, spec §10 + docs/handoff-next.md). Openstaande
-  aangenomen defaults staan in `docs/open-questions-fase4-5.md`.
+  bewezen — 25 seed-recepten via de gateway).
+- **Fase 5-slice 0 (JWT-trust-retrofit) is afgerond voor de drie bestaande services**
+  (auth 83 · inventory 123 · recipe 117 groen; hybrid gateway-model, gebruikersbeslissing
+  dec 2026, spec §10). De gateway zelf (JWT-GlobalFilter + strip/inject) is de
+  eerstvolgende slice — zolang die er niet is, is het header-model end-to-end nog niet
+  bereikbaar. Openstaande aangenomen defaults staan in
+  `docs/open-questions-fase4-5.md`.

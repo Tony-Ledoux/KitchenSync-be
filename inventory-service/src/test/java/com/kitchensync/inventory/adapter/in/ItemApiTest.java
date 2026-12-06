@@ -23,6 +23,9 @@ import org.testcontainers.utility.DockerImageName;
  * Slice 3e — items-API tegen de draaiende app op echte Mongo: POST (product-/handmatig item, expiry
  * berekenen of handmatig overschrijven), GET met filters, PATCH (location → herberekening,
  * expiry-overschrijving, forbidden location → 422), discard → historiek-record.
+ *
+ * <p>JWT-trust-retrofit (fase 5-slice 0): authenticatie via gateway-headers (X-User-Id/X-Household-
+ * Id/X-Role + X-Gateway-Secret) i.p.v. RS256-tokens; user-id blijft een UUID (§8.35).
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
@@ -36,22 +39,19 @@ class ItemApiTest {
   @DynamicPropertySource
   static void properties(DynamicPropertyRegistry registry) {
     registry.add("spring.data.mongodb.uri", MONGO::getReplicaSetUrl);
-    registry.add("inventory.jwt.public-key-pem", TestTokens::base64DerPublicKey);
+    // JWT-trust-retrofit: inventory decodeert geen RS256 meer — alleen de gateway-secret telt.
   }
 
   @Autowired private RestTestClient restTestClient;
   @Autowired private MongoTemplate mongoTemplate;
 
   private UUID householdA;
-  private String tokenA;
+  private UUID userA;
 
   @BeforeEach
   void setup() {
     householdA = UUID.randomUUID();
-    tokenA =
-        "Bearer "
-            + TestTokens.token(
-                UUID.randomUUID().toString(), "USER", householdA, TestTokens.expiresIn());
+    userA = UUID.randomUUID();
     mongoTemplate.dropCollection("products");
     mongoTemplate.dropCollection("items");
     mongoTemplate.dropCollection("discard_history");
@@ -64,11 +64,8 @@ class ItemApiTest {
     String productId = createProduct("Kipfilet", "5411188117297", "FRIDGE", 3, null);
 
     String response =
-        restTestClient
-            .post()
+        GatewayHeaders.apply(restTestClient.post(), userA, householdA, "USER")
             .uri("/api/items")
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .contentType(MediaType.APPLICATION_JSON)
             .body(
                 """
@@ -90,11 +87,8 @@ class ItemApiTest {
   @Test
   void createManualItemHasNoExpiryUnlessGiven() {
     String response =
-        restTestClient
-            .post()
+        GatewayHeaders.apply(restTestClient.post(), userA, householdA, "USER")
             .uri("/api/items")
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .contentType(MediaType.APPLICATION_JSON)
             .body(
                 """
@@ -114,11 +108,8 @@ class ItemApiTest {
     String productId = createProduct("Kipfilet", "5411188117297", "FRIDGE", 3, null);
 
     String response =
-        restTestClient
-            .post()
+        GatewayHeaders.apply(restTestClient.post(), userA, householdA, "USER")
             .uri("/api/items")
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .contentType(MediaType.APPLICATION_JSON)
             .body(
                 """
@@ -140,11 +131,8 @@ class ItemApiTest {
     String productId = createProduct("Eieren", "5411188112345", "FRIDGE", 21, "FREEZER");
 
     String response =
-        restTestClient
-            .post()
+        GatewayHeaders.apply(restTestClient.post(), userA, householdA, "USER")
             .uri("/api/items")
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .contentType(MediaType.APPLICATION_JSON)
             .body(
                 """
@@ -162,11 +150,8 @@ class ItemApiTest {
 
   @Test
   void createWithUnknownProductIs404() {
-    restTestClient
-        .post()
+    GatewayHeaders.apply(restTestClient.post(), userA, householdA, "USER")
         .uri("/api/items")
-        .header("Authorization", tokenA)
-        .header("X-Household-Id", householdA.toString())
         .contentType(MediaType.APPLICATION_JSON)
         .body(
             """
@@ -187,11 +172,8 @@ class ItemApiTest {
     discard(itemId);
 
     String response =
-        restTestClient
-            .get()
+        GatewayHeaders.apply(restTestClient.get(), userA, householdA, "USER")
             .uri("/api/items")
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .exchange()
             .expectStatus()
             .isOk()
@@ -207,11 +189,8 @@ class ItemApiTest {
     createItemReturningId(productId, "FRIDGE", null);
 
     String within =
-        restTestClient
-            .get()
+        GatewayHeaders.apply(restTestClient.get(), userA, householdA, "USER")
             .uri("/api/items?expiringWithin=3")
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .exchange()
             .expectStatus()
             .isOk()
@@ -220,11 +199,8 @@ class ItemApiTest {
     assertThat(within).contains("Kipfilet");
 
     String outside =
-        restTestClient
-            .get()
+        GatewayHeaders.apply(restTestClient.get(), userA, householdA, "USER")
             .uri("/api/items?expiringWithin=1")
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .exchange()
             .expectStatus()
             .isOk()
@@ -241,11 +217,8 @@ class ItemApiTest {
     String itemId = createItemReturningId(productId, "FRIDGE", null);
 
     String response =
-        restTestClient
-            .patch()
+        GatewayHeaders.apply(restTestClient.patch(), userA, householdA, "USER")
             .uri("/api/items/{id}", itemId)
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .contentType(MediaType.APPLICATION_JSON)
             .body("{\"expiryDate\":\"2027-02-01\"}")
             .exchange()
@@ -263,11 +236,8 @@ class ItemApiTest {
     String itemId = createItemReturningId(productId, "FRIDGE", null);
 
     String response =
-        restTestClient
-            .patch()
+        GatewayHeaders.apply(restTestClient.patch(), userA, householdA, "USER")
             .uri("/api/items/{id}", itemId)
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .contentType(MediaType.APPLICATION_JSON)
             .body("{\"location\":\"FREEZER\"}")
             .exchange()
@@ -288,11 +258,8 @@ class ItemApiTest {
     String itemId = createItemReturningId(productId, "FRIDGE", null);
 
     String response =
-        restTestClient
-            .patch()
+        GatewayHeaders.apply(restTestClient.patch(), userA, householdA, "USER")
             .uri("/api/items/{id}", itemId)
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .contentType(MediaType.APPLICATION_JSON)
             .body("{\"location\":\"FREEZER\"}")
             .exchange()
@@ -306,11 +273,8 @@ class ItemApiTest {
 
   @Test
   void patchOfUnknownItemIs404() {
-    restTestClient
-        .patch()
+    GatewayHeaders.apply(restTestClient.patch(), userA, householdA, "USER")
         .uri("/api/items/{id}", UUID.randomUUID())
-        .header("Authorization", tokenA)
-        .header("X-Household-Id", householdA.toString())
         .contentType(MediaType.APPLICATION_JSON)
         .body("{\"quantity\":2}")
         .exchange()
@@ -326,11 +290,8 @@ class ItemApiTest {
     String itemId = createItemReturningId(productId, "FRIDGE", null);
 
     String response =
-        restTestClient
-            .post()
+        GatewayHeaders.apply(restTestClient.post(), userA, householdA, "USER")
             .uri("/api/items/{id}/discard", itemId)
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .contentType(MediaType.APPLICATION_JSON)
             .body("{\"reason\":\"EXPIRED\"}")
             .exchange()
@@ -349,11 +310,8 @@ class ItemApiTest {
     String productId = createProduct("Kipfilet", "5411188117297", "FRIDGE", 3, null);
     String itemId = createItemReturningId(productId, "FRIDGE", null);
 
-    restTestClient
-        .post()
+    GatewayHeaders.apply(restTestClient.post(), userA, householdA, "USER")
         .uri("/api/items/{id}/discard", itemId)
-        .header("Authorization", tokenA)
-        .header("X-Household-Id", householdA.toString())
         .contentType(MediaType.APPLICATION_JSON)
         .body("{}")
         .exchange()
@@ -367,11 +325,8 @@ class ItemApiTest {
       String name, String ean, String defaultLocation, int shelfLifeDays, String forbidden) {
     String forbiddenJson = forbidden == null ? "[]" : "[\"" + forbidden + "\"]";
     String response =
-        restTestClient
-            .post()
+        GatewayHeaders.apply(restTestClient.post(), userA, householdA, "USER")
             .uri("/api/catalog/products")
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .contentType(MediaType.APPLICATION_JSON)
             .body(
                 """
@@ -400,11 +355,8 @@ class ItemApiTest {
               {"productId":"%s","quantity":1,"unit":"st","location":"%s","expiryDate":"%s"}
               """
                 .formatted(productId, location, expiryDate);
-    return restTestClient
-        .post()
+    return GatewayHeaders.apply(restTestClient.post(), userA, householdA, "USER")
         .uri("/api/items")
-        .header("Authorization", tokenA)
-        .header("X-Household-Id", householdA.toString())
         .contentType(MediaType.APPLICATION_JSON)
         .body(body)
         .exchange()
@@ -417,11 +369,8 @@ class ItemApiTest {
   }
 
   private void discard(String itemId) {
-    restTestClient
-        .post()
+    GatewayHeaders.apply(restTestClient.post(), userA, householdA, "USER")
         .uri("/api/items/{id}/discard", itemId)
-        .header("Authorization", tokenA)
-        .header("X-Household-Id", householdA.toString())
         .contentType(MediaType.APPLICATION_JSON)
         .body("{\"reason\":\"SPOILED\"}")
         .exchange()

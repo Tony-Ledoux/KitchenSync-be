@@ -12,7 +12,12 @@ public class CatalogApiException extends RuntimeException {
     ALREADY_FORKEDED("already-forked"),
     NOT_FOUND("not-found"),
     FORBIDDEN("forbidden"),
-    NOT_ALLOWED("not-allowed");
+    NOT_ALLOWED("not-allowed"),
+    // JWT-trust-retrofit (fase 5-slice 0): X-Household-Id-problemen op /api-endpoints — de
+    // gateway valideert header↔token, maar de service blijft fail-closed op een ontbrekende/
+    // kapotte header (400, eigen code i.p.v. de oude household-context-required/invalid).
+    HOUSEHOLD_REQUIRED("household-context-required"),
+    HOUSEHOLD_INVALID("household-context-invalid");
 
     private final String wire;
 

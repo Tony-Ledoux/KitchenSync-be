@@ -14,12 +14,12 @@ spring:
       ddl-auto: validate # schema komt uit Flyway-migraties (zelfde als prod)
     open-in-view: false # zelfde als prod (application.yml)
 
-# Gedeelde RS256-public-key (slice 4c). Default = de DEV-public-key uit
-# tools/dev-jwt-keys (niet-vertrouwelijk; de private key tekent alleen in auth-service).
-# SecurityFilterChainTest plant een eigen test-keypair in via @DynamicPropertySource.
+# JWT-trust-retrofit (fase 5-slice 0): recipe decodeert GEEN RS256 meer — de gateway
+# valideert één keer en stuurt claims als headers (X-User-Id/X-Household-Id/X-Role) +
+# X-Gateway-Secret. Zonder secret trust de GatewayClaimsFilter de headers niet (fail-closed).
 recipe:
-  jwt:
-    public-key-pem: ${JWT_PUBLIC_KEY_PEM:MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwITk923GavqpXdgnPVwo1F1EUbSIj5j3vukE6VeG7M/kbTUDrF1eQkKqc5yEuSFvZ5Gx94L61TvCykddXhNyY3MzuBlDriJRrQwxHlfcYM6ctgnkO6tMSl3KE3/ty0aoQT/bwZ6Clsc+jaZLyGVA7GTIsXgseU9IxyCrm5qaRxs4Jvf5yrIFHUhXnRmCfoEVBj0HMlFfSCAe4t1QLFH3Tbo8N6PuV7p/bCVy6ZkVLydtIPxkS7krSsBZA6gf1ya5NcgL+OK92lRDEc7WJ1uTdqjOZEsUy5kZdFDvjwMO/kHSStwctYRxd/sZLKBPbaxgWAuKgKKg/+owq7/yKEzkMQIDAQAB}
+  gateway:
+    secret: test-gateway-secret
   # Test-secret voor de X-Internal-Secret-guard (slice 4h).
   internal:
     secret: test-internal-secret

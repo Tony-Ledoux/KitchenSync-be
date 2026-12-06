@@ -22,8 +22,10 @@ import org.testcontainers.utility.DockerImageName;
 /**
  * Slice 3d — catalogus-API tegen de draaiende app op echte Mongo (Testcontainers): GET list/detail
  * (effectieve catalogus + tenant-isolatie), POST HOUSEHOLD (minimale DTO, 409 duplicate-ean),
- * submit-for-review (HOUSEHOLD → PENDING) en fork (ZONDER EAN, 409 already-forked). Tokens via
- * {@link TestTokens}; X-Household-Id hoort bij hh-claim.
+ * submit-for-review (HOUSEHOLD → PENDING) en fork (ZONDER EAN, 409 already-forked).
+ *
+ * <p>JWT-trust-retrofit (fase 5-slice 0): tests sturen gateway-headers (X-User-Id/X-Household-Id/
+ * X-Role + X-Gateway-Secret) i.p.v. RS256-tokens; subs blijven UUID's (§8.35).
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
@@ -37,7 +39,9 @@ class CatalogApiTest {
   @DynamicPropertySource
   static void properties(DynamicPropertyRegistry registry) {
     registry.add("spring.data.mongodb.uri", MONGO::getReplicaSetUrl);
-    registry.add("inventory.jwt.public-key-pem", TestTokens::base64DerPublicKey);
+    registry.add("inventory.gateway.secret", () -> "test-gateway-secret");
+    // JWT-trust-retrofit: inventory decodeert geen RS256 meer — de dev-public-key uit de
+    // test-yml is niet meer nodig (alleen inventory.gateway.secret telt).
   }
 
   @Autowired private RestTestClient restTestClient;
@@ -45,29 +49,39 @@ class CatalogApiTest {
 
   private UUID householdA;
   private UUID householdB;
-  private String tokenA;
-  private String tokenB;
+  private UUID userA;
+  private UUID userB;
 
   @BeforeEach
   void setup() {
-    // Valkuil: token-subs moeten UUID's zijn (auth-service issued UUID-subs) — de
-    // controller mapt sub → UUID; "u-a" zou een 400 bad-request geven.
     householdA = UUID.randomUUID();
     householdB = UUID.randomUUID();
-    tokenA =
-        bearer(
-            TestTokens.token(
-                UUID.randomUUID().toString(), "USER", householdA, TestTokens.expiresIn()));
-    tokenB =
-        bearer(
-            TestTokens.token(
-                UUID.randomUUID().toString(), "USER", householdB, TestTokens.expiresIn()));
+    userA = UUID.randomUUID();
+    userB = UUID.randomUUID();
     mongoTemplate.dropCollection("products");
   }
 
-  private static String bearer(String token) {
-    // Valkuil §8.15: zelf "Bearer " + token — een kaal token geeft een stille 401.
-    return "Bearer " + token;
+  /**
+   * Gateway-headers-set (JWT-trust): userId + household + role + secret. Overloaden op het concrete
+   * type (RequestHeadersUriSpec / RequestBodyUriSpec) — generiek zou de chain-caputure breken
+   * (gemeten, compile-fout). De headers worden vóór uri/body gezet; de chain blijft fluent.
+   */
+  private RestTestClient.RequestHeadersUriSpec<?> gw(
+      RestTestClient.RequestHeadersUriSpec<?> spec, UUID userId, UUID householdId, String role) {
+    return (RestTestClient.RequestHeadersUriSpec<?>)
+        spec.header("X-User-Id", userId.toString())
+            .header("X-Household-Id", householdId.toString())
+            .header("X-Role", role)
+            .header("X-Gateway-Secret", "test-gateway-secret");
+  }
+
+  private RestTestClient.RequestBodyUriSpec gw(
+      RestTestClient.RequestBodyUriSpec spec, UUID userId, UUID householdId, String role) {
+    return (RestTestClient.RequestBodyUriSpec)
+        spec.header("X-User-Id", userId.toString())
+            .header("X-Household-Id", householdId.toString())
+            .header("X-Role", role)
+            .header("X-Gateway-Secret", "test-gateway-secret");
   }
 
   // --- POST /api/catalog/products (minimale DTO + duplicate-ean 409) ---
@@ -80,11 +94,8 @@ class CatalogApiTest {
         """;
 
     String response =
-        restTestClient
-            .post()
+        gw(restTestClient.post(), userA, householdA, "USER")
             .uri("/api/catalog/products")
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .contentType(MediaType.APPLICATION_JSON)
             .body(body)
             .exchange()
@@ -103,11 +114,8 @@ class CatalogApiTest {
     create("8712345678906", "Volle melk");
 
     String response =
-        restTestClient
-            .post()
+        gw(restTestClient.post(), userA, householdA, "USER")
             .uri("/api/catalog/products")
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .contentType(MediaType.APPLICATION_JSON)
             .body(
                 "{\"name\":\"Andere"
@@ -125,11 +133,8 @@ class CatalogApiTest {
   void sameEanInAnotherHouseholdIsAllowed() {
     create("8712345678906", "Volle melk");
 
-    restTestClient
-        .post()
+    gw(restTestClient.post(), userB, householdB, "USER")
         .uri("/api/catalog/products")
-        .header("Authorization", tokenB)
-        .header("X-Household-Id", householdB.toString())
         .contentType(MediaType.APPLICATION_JSON)
         .body(
             "{\"name\":\"Volle melk\",\"ean13\":\"8712345678906\",\"defaultLocation\":\"FRIDGE\"}")
@@ -140,11 +145,8 @@ class CatalogApiTest {
 
   @Test
   void missingNameIs400() {
-    restTestClient
-        .post()
+    gw(restTestClient.post(), userA, householdA, "USER")
         .uri("/api/catalog/products")
-        .header("Authorization", tokenA)
-        .header("X-Household-Id", householdA.toString())
         .contentType(MediaType.APPLICATION_JSON)
         .body("{\"defaultLocation\":\"FRIDGE\"}")
         .exchange()
@@ -161,14 +163,11 @@ class CatalogApiTest {
         com.kitchensync.inventory.adapter.out.persistence.ProductEntityTestAccess.globalEntity(
             "8712345678906", "Volle melk"));
     create("5411188117297", "Kipfilet");
-    createAs(tokenB, householdB, "5411188112345", "Eieren");
+    createAs(userB, householdB, "5411188112345", "Eieren");
 
     String response =
-        restTestClient
-            .get()
+        gw(restTestClient.get(), userA, householdA, "USER")
             .uri("/api/catalog/products")
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .exchange()
             .expectStatus()
             .isOk()
@@ -184,11 +183,8 @@ class CatalogApiTest {
     create("5411188117297", "Kipfilet");
 
     String response =
-        restTestClient
-            .get()
+        gw(restTestClient.get(), userA, householdA, "USER")
             .uri("/api/catalog/products/5411188117297")
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .exchange()
             .expectStatus()
             .isOk()
@@ -200,11 +196,8 @@ class CatalogApiTest {
 
   @Test
   void listByUnknownEan13Is404() {
-    restTestClient
-        .get()
+    gw(restTestClient.get(), userA, householdA, "USER")
         .uri("/api/catalog/products/0000000000000")
-        .header("Authorization", tokenA)
-        .header("X-Household-Id", householdA.toString())
         .exchange()
         .expectStatus()
         .isNotFound();
@@ -217,11 +210,8 @@ class CatalogApiTest {
     String id = createReturningId("5411188117297", "Kipfilet");
 
     String response =
-        restTestClient
-            .post()
+        gw(restTestClient.post(), userA, householdA, "USER")
             .uri("/api/catalog/products/{id}/submit-for-review", id)
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .exchange()
             .expectStatus()
             .isOk()
@@ -234,13 +224,10 @@ class CatalogApiTest {
 
   @Test
   void submitOfForeignProductIs403() {
-    String id = createAsReturningId(tokenB, householdB, "5411188112345", "Eieren");
+    String id = createAsReturningId(userB, householdB, "5411188112345", "Eieren");
 
-    restTestClient
-        .post()
+    gw(restTestClient.post(), userA, householdA, "USER")
         .uri("/api/catalog/products/{id}/submit-for-review", id)
-        .header("Authorization", tokenA)
-        .header("X-Household-Id", householdA.toString())
         .exchange()
         .expectStatus()
         .isForbidden();
@@ -253,11 +240,8 @@ class CatalogApiTest {
     String globalId = createGlobal("8712345678906", "Volle melk");
 
     String response =
-        restTestClient
-            .post()
+        gw(restTestClient.post(), userA, householdA, "USER")
             .uri("/api/catalog/products/{id}/fork", globalId)
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .exchange()
             .expectStatus()
             .isCreated()
@@ -275,11 +259,8 @@ class CatalogApiTest {
     fork(globalId);
 
     String response =
-        restTestClient
-            .post()
+        gw(restTestClient.post(), userA, householdA, "USER")
             .uri("/api/catalog/products/{id}/fork", globalId)
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .exchange()
             .expectStatus()
             .isEqualTo(HttpStatus.CONFLICT)
@@ -294,11 +275,8 @@ class CatalogApiTest {
     String householdProductId = createReturningId("5411188117297", "Kipfilet");
 
     // Valkuil §8.14: geen isUnprocessableContent() in RestTestClient — vergelijk de status.
-    restTestClient
-        .post()
+    gw(restTestClient.post(), userA, householdA, "USER")
         .uri("/api/catalog/products/{id}/fork", householdProductId)
-        .header("Authorization", tokenA)
-        .header("X-Household-Id", householdA.toString())
         .exchange()
         .expectStatus()
         .isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
@@ -307,15 +285,12 @@ class CatalogApiTest {
   // --- Helpers ---
 
   private void create(String ean, String name) {
-    createAs(tokenA, householdA, ean, name);
+    createAs(userA, householdA, ean, name);
   }
 
-  private void createAs(String token, UUID householdId, String ean, String name) {
-    restTestClient
-        .post()
+  private void createAs(UUID userId, UUID householdId, String ean, String name) {
+    gw(restTestClient.post(), userId, householdId, "USER")
         .uri("/api/catalog/products")
-        .header("Authorization", token)
-        .header("X-Household-Id", householdId.toString())
         .contentType(MediaType.APPLICATION_JSON)
         .body(
             "{\"name\":\"%s\",\"ean13\":\"%s\",\"defaultLocation\":\"FRIDGE\"}"
@@ -326,15 +301,12 @@ class CatalogApiTest {
   }
 
   private String createReturningId(String ean, String name) {
-    return createAsReturningId(tokenA, householdA, ean, name);
+    return createAsReturningId(userA, householdA, ean, name);
   }
 
-  private String createAsReturningId(String token, UUID householdId, String ean, String name) {
-    return restTestClient
-        .post()
+  private String createAsReturningId(UUID userId, UUID householdId, String ean, String name) {
+    return gw(restTestClient.post(), userId, householdId, "USER")
         .uri("/api/catalog/products")
-        .header("Authorization", token)
-        .header("X-Household-Id", householdId.toString())
         .contentType(MediaType.APPLICATION_JSON)
         .body(
             "{\"name\":\"%s\",\"ean13\":\"%s\",\"defaultLocation\":\"FRIDGE\"}"
@@ -355,11 +327,8 @@ class CatalogApiTest {
   }
 
   private void fork(String globalId) {
-    restTestClient
-        .post()
+    gw(restTestClient.post(), userA, householdA, "USER")
         .uri("/api/catalog/products/{id}/fork", globalId)
-        .header("Authorization", tokenA)
-        .header("X-Household-Id", householdA.toString())
         .exchange()
         .expectStatus()
         .isCreated();

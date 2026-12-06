@@ -33,6 +33,13 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
         </dependency>
+        <!-- WebClient-library (geen starter — de app blijft servlet-MVC) voor
+             service-to-service calls: auth roept notification-service aan (invite-mail,
+             fase 5). Patroon: WebClient-singleton per downstream (§8.47). -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-webflux</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>

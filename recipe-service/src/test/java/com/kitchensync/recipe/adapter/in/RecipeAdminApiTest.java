@@ -26,7 +26,10 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 /**
  * Slice 4g — admin-recepten (spec §4.2): submit-queue (PENDING), approve (→ GLOBAL), reject
  * (+reason, → HOUSEHOLD), directe GLOBAL-aanmaak en GLOBAL-only wijzigen. ROLE_ADMIN afgedwongen
- * door SecurityConfig (USER → 403). Tokens via {@link TestTokens}; subs zijn UUID's (§8.35).
+ * door SecurityConfig (USER → 403).
+ *
+ * <p>JWT-trust-retrofit (fase 5-slice 0): authenticatie via gateway-headers (X-User-Id/X-Household-
+ * Id/X-Role + X-Gateway-Secret) i.p.v. RS256-tokens; subs zijn UUID's (§8.35).
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
@@ -35,7 +38,7 @@ class RecipeAdminApiTest {
   @DynamicPropertySource
   static void properties(DynamicPropertyRegistry registry) {
     MySqlTestSupport.registerDatasourceProperties(registry);
-    registry.add("recipe.jwt.public-key-pem", TestTokens::base64DerPublicKey);
+    // JWT-trust-retrofit: recipe decodeert geen RS256 meer — alleen de gateway-secret telt.
   }
 
   @Autowired private RestTestClient restTestClient;
@@ -43,20 +46,14 @@ class RecipeAdminApiTest {
   @Autowired private JdbcTemplate jdbc;
 
   private UUID householdA;
-  private String userToken;
-  private String adminToken;
+  private UUID adminUserId;
+  private UUID userUserId;
 
   @BeforeEach
   void setup() {
     householdA = UUID.randomUUID();
-    userToken =
-        bearer(
-            TestTokens.token(
-                UUID.randomUUID().toString(), "USER", householdA, TestTokens.expiresIn()));
-    adminToken =
-        bearer(
-            TestTokens.token(
-                UUID.randomUUID().toString(), "ADMIN", householdA, TestTokens.expiresIn()));
+    adminUserId = UUID.randomUUID();
+    userUserId = UUID.randomUUID();
     cleanDatabase();
   }
 
@@ -70,10 +67,6 @@ class RecipeAdminApiTest {
     jdbc.execute("DELETE FROM recipe_ingredients");
     jdbc.execute("DELETE FROM recipe_tags");
     jdbc.execute("DELETE FROM recipes");
-  }
-
-  private static String bearer(String token) {
-    return "Bearer " + token;
   }
 
   private UUID seedPendingRecipe(String name) {
@@ -98,10 +91,8 @@ class RecipeAdminApiTest {
     seedPendingRecipe("Wortelpasta");
 
     String body =
-        restTestClient
-            .get()
+        GatewayHeaders.apply(restTestClient.get(), adminUserId, householdA, "ADMIN")
             .uri("/admin/submissions/recipes")
-            .header("Authorization", adminToken)
             .exchange()
             .expectStatus()
             .isOk()
@@ -114,10 +105,8 @@ class RecipeAdminApiTest {
 
   @Test
   void userOnAdminPathIs403() {
-    restTestClient
-        .get()
+    GatewayHeaders.apply(restTestClient.get(), userUserId, householdA, "USER")
         .uri("/admin/submissions/recipes")
-        .header("Authorization", userToken)
         .exchange()
         .expectStatus()
         .isForbidden();
@@ -130,10 +119,8 @@ class RecipeAdminApiTest {
     UUID pendingId = seedPendingRecipe("Wortelpasta");
 
     String body =
-        restTestClient
-            .post()
+        GatewayHeaders.apply(restTestClient.post(), adminUserId, householdA, "ADMIN")
             .uri("/admin/submissions/recipes/" + pendingId + "/approve")
-            .header("Authorization", adminToken)
             .exchange()
             .expectStatus()
             .isOk()
@@ -163,10 +150,8 @@ class RecipeAdminApiTest {
             .id();
 
     String body =
-        restTestClient
-            .post()
+        GatewayHeaders.apply(restTestClient.post(), adminUserId, householdA, "ADMIN")
             .uri("/admin/submissions/recipes/" + householdRecipeId + "/approve")
-            .header("Authorization", adminToken)
             .exchange()
             .expectStatus()
             .isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT)
@@ -183,10 +168,8 @@ class RecipeAdminApiTest {
     UUID pendingId = seedPendingRecipe("Wortelpasta");
 
     String body =
-        restTestClient
-            .post()
+        GatewayHeaders.apply(restTestClient.post(), adminUserId, householdA, "ADMIN")
             .uri("/admin/submissions/recipes/" + pendingId + "/reject")
-            .header("Authorization", adminToken)
             .contentType(MediaType.APPLICATION_JSON)
             .body("{\"reason\":\"te weinig ingredienten\"}")
             .exchange()
@@ -204,10 +187,8 @@ class RecipeAdminApiTest {
     UUID pendingId = seedPendingRecipe("Wortelpasta");
 
     String body =
-        restTestClient
-            .post()
+        GatewayHeaders.apply(restTestClient.post(), adminUserId, householdA, "ADMIN")
             .uri("/admin/submissions/recipes/" + pendingId + "/reject")
-            .header("Authorization", adminToken)
             .contentType(MediaType.APPLICATION_JSON)
             .body("{}")
             .exchange()
@@ -231,10 +212,8 @@ class RecipeAdminApiTest {
         """;
 
     String response =
-        restTestClient
-            .post()
+        GatewayHeaders.apply(restTestClient.post(), adminUserId, householdA, "ADMIN")
             .uri("/admin/recipes")
-            .header("Authorization", adminToken)
             .contentType(MediaType.APPLICATION_JSON)
             .body(body)
             .exchange()
@@ -251,10 +230,8 @@ class RecipeAdminApiTest {
   void createWithoutIngredientsIs400() {
     String body = "{\"name\":\"Leeg\",\"servings\":2,\"ingredients\":[]}";
 
-    restTestClient
-        .post()
+    GatewayHeaders.apply(restTestClient.post(), adminUserId, householdA, "ADMIN")
         .uri("/admin/recipes")
-        .header("Authorization", adminToken)
         .contentType(MediaType.APPLICATION_JSON)
         .body(body)
         .exchange()
@@ -285,10 +262,8 @@ class RecipeAdminApiTest {
         """;
 
     String response =
-        restTestClient
-            .put()
+        GatewayHeaders.apply(restTestClient.put(), adminUserId, householdA, "ADMIN")
             .uri("/admin/recipes/" + globalId)
-            .header("Authorization", adminToken)
             .contentType(MediaType.APPLICATION_JSON)
             .body(body)
             .exchange()
@@ -322,10 +297,8 @@ class RecipeAdminApiTest {
         """;
 
     String response =
-        restTestClient
-            .put()
+        GatewayHeaders.apply(restTestClient.put(), adminUserId, householdA, "ADMIN")
             .uri("/admin/recipes/" + householdRecipeId)
-            .header("Authorization", adminToken)
             .contentType(MediaType.APPLICATION_JSON)
             .body(body)
             .exchange()

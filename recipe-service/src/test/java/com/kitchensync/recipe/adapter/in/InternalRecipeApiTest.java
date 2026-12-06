@@ -34,7 +34,8 @@ class InternalRecipeApiTest {
   @DynamicPropertySource
   static void properties(DynamicPropertyRegistry registry) {
     MySqlTestSupport.registerDatasourceProperties(registry);
-    registry.add("recipe.jwt.public-key-pem", TestTokens::base64DerPublicKey);
+    // JWT-trust-retrofit: recipe decodeert geen RS256 meer — /internal/** gebruikt de
+    // X-Internal-Secret-guard (test-yml: recipe.internal.secret).
   }
 
   @Autowired private RestTestClient restTestClient;

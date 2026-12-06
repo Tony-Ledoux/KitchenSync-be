@@ -3,7 +3,6 @@ package com.kitchensync.recipe.adapter.in;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.kitchensync.recipe.MySqlTestSupport;
-import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,14 +14,15 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 /**
- * Slice 4c — security-laag op de draaiende app (spec §4.7): RS256-decode met de gedeelde public-key
- * (recipe.jwt.public-key-pem), role-claim → ROLE_-authorities (/admin/** → 403 voor USER) en
- * X-Household-Id ↔ hh-claim validatie op /api/** (400 bij ontbreekt/ongeldig, 403 bij mismatch).
+ * Slice 4c (herzien, JWT-trust-retrofit fase 5-slice 0) — security-laag op de draaiende app:
+ * authenticatie via gateway-headers (X-User-Id/X-Household-Id/X-Role + X-Gateway-Secret); zonder
+ * secret/headers → 401; X-Role stuurt de ROLE_-authorities (/admin/** → 403 voor USER); de
+ * household-context is een gevalideerd feit (gateway) — de service blijft fail-closed op een
+ * ontbrekende/kapotte X-Household-Id (400 met eigen code).
  *
- * <p>Slice 4d: /api/recipes bestaat → "door de security-laag" is een 200 op de list; "erachter
- * geblokkerd" blijft 400/401/403. NB valkuil #38: 404-ankers verouderen per slice — de
- * list-assertie is bij 4d naar 200 bijgewerkt. Tokens: TestTokens (eigen test-keypair, ingeplant
- * via {@code recipe.jwt.public-key-pem}).
+ * <p>Slice 4d/4g: /api/recipes en /admin/submissions/recipes hebben controllers → "door de
+ * security-laag" is een 200; "erachter geblokkerd" blijft 400/401/403. NB valkuil #38: 404-ankers
+ * verouderen per slice — de 200-asserties zijn bij 4d/4g bijgewerkt.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
@@ -31,44 +31,85 @@ class SecurityFilterChainTest {
   @DynamicPropertySource
   static void properties(DynamicPropertyRegistry registry) {
     MySqlTestSupport.registerDatasourceProperties(registry);
-    registry.add("recipe.jwt.public-key-pem", TestTokens::base64DerPublicKey);
+    // JWT-trust-retrofit: recipe decodeert geen RS256 meer — alleen de gateway-secret telt.
   }
 
   @Autowired private RestTestClient restTestClient;
 
   private static final UUID HH_A = UUID.randomUUID();
-  private static final UUID HH_B = UUID.randomUUID();
 
-  // --- JWT-checks (geen geldige token → 401) ---
+  // --- Geen geldige authenticatie → 401 (security-chain, geen problem+json) ---
 
   @Test
-  void apiWithoutTokenIs401() {
+  void apiWithoutHeadersIs401() {
     restTestClient.get().uri("/api/recipes").exchange().expectStatus().isUnauthorized();
   }
 
   @Test
-  void expiredTokenIs401() {
-    String token = TestTokens.token("u-1", "USER", HH_A, Instant.now().minusSeconds(60));
+  void apiWithHeadersButNoSecretIs401() {
     restTestClient
         .get()
         .uri("/api/recipes")
-        .header("Authorization", "Bearer " + token)
+        .header("X-User-Id", UUID.randomUUID().toString())
         .header("X-Household-Id", HH_A.toString())
+        .header("X-Role", "USER")
         .exchange()
         .expectStatus()
         .isUnauthorized();
   }
 
-  // --- X-Household-Id ↔ hh-claim (spec §4.7: gevalideerd tegen de token-claims) ---
+  @Test
+  void apiWithWrongSecretIs401() {
+    restTestClient
+        .get()
+        .uri("/api/recipes")
+        .header("X-User-Id", UUID.randomUUID().toString())
+        .header("X-Household-Id", HH_A.toString())
+        .header("X-Role", "USER")
+        .header("X-Gateway-Secret", "fout-secret")
+        .exchange()
+        .expectStatus()
+        .isUnauthorized();
+  }
+
+  @Test
+  void apiWithSecretButNoUserIdHeaderIs401() {
+    restTestClient
+        .get()
+        .uri("/api/recipes")
+        .header("X-Household-Id", HH_A.toString())
+        .header("X-Role", "USER")
+        .header("X-Gateway-Secret", GatewayHeaders.SECRET)
+        .exchange()
+        .expectStatus()
+        .isUnauthorized();
+  }
+
+  @Test
+  void apiWithNonUuidUserIdIs401() {
+    restTestClient
+        .get()
+        .uri("/api/recipes")
+        .header("X-User-Id", "geen-uuid")
+        .header("X-Household-Id", HH_A.toString())
+        .header("X-Role", "USER")
+        .header("X-Gateway-Secret", GatewayHeaders.SECRET)
+        .exchange()
+        .expectStatus()
+        .isUnauthorized();
+  }
+
+  // --- X-Household-Id: fail-closed housekeeping op de service (400, eigen code) ---
 
   @Test
   void missingHouseholdHeaderIs400() {
-    String token = TestTokens.token("u-1", "USER", HH_A, TestTokens.expiresIn());
     String body =
         restTestClient
             .get()
             .uri("/api/recipes")
-            .header("Authorization", "Bearer " + token)
+            .header("X-User-Id", UUID.randomUUID().toString())
+            .header("X-Role", "USER")
+            .header("X-Gateway-Secret", GatewayHeaders.SECRET)
             .exchange()
             .expectStatus()
             .isEqualTo(HttpStatus.BAD_REQUEST)
@@ -79,13 +120,14 @@ class SecurityFilterChainTest {
 
   @Test
   void malformedHouseholdHeaderIs400() {
-    String token = TestTokens.token("u-1", "USER", HH_A, TestTokens.expiresIn());
     String body =
         restTestClient
             .get()
             .uri("/api/recipes")
-            .header("Authorization", "Bearer " + token)
+            .header("X-User-Id", UUID.randomUUID().toString())
             .header("X-Household-Id", "geen-uuid")
+            .header("X-Role", "USER")
+            .header("X-Gateway-Secret", GatewayHeaders.SECRET)
             .exchange()
             .expectStatus()
             .isEqualTo(HttpStatus.BAD_REQUEST)
@@ -95,61 +137,32 @@ class SecurityFilterChainTest {
   }
 
   @Test
-  void foreignHouseholdIs403() {
-    String token = TestTokens.token("u-1", "USER", HH_A, TestTokens.expiresIn());
-    String body =
-        restTestClient
-            .get()
-            .uri("/api/recipes")
-            .header("Authorization", "Bearer " + token)
-            .header("X-Household-Id", HH_B.toString())
-            .exchange()
-            .expectStatus()
-            .isEqualTo(HttpStatus.FORBIDDEN)
-            .returnResult(String.class)
-            .getResponseBody();
-    assertThat(body).contains("\"code\":\"household-context-mismatch\"");
-  }
-
-  @Test
-  void tokenWithoutHouseholdClaimOnApiIs403() {
-    // Token zonder hh-claim (bootstrap-patroon issueWithoutHousehold): geen referentie om
-    // de header tegenaan te testen → mismatch.
-    String token = TestTokens.tokenWithoutHousehold("admin-1", "ADMIN", TestTokens.expiresIn());
+  void ownHouseholdPassesSecurityAndReachesTheController() {
+    // Slice 4d: /api/recipes heeft een controller — 200 met (lege) lijst betekent
+    // "door security + filter + mapping".
     restTestClient
         .get()
         .uri("/api/recipes")
-        .header("Authorization", "Bearer " + token)
+        .header("X-User-Id", UUID.randomUUID().toString())
         .header("X-Household-Id", HH_A.toString())
-        .exchange()
-        .expectStatus()
-        .isEqualTo(HttpStatus.FORBIDDEN);
-  }
-
-  @Test
-  void validTokenPassesSecurityAndFilter() {
-    String token = TestTokens.token("u-1", "USER", HH_A, TestTokens.expiresIn());
-    // Slice 4d: /api/recipes bestaat → 200 betekent "door security + filter + controller".
-    // (Valkuil #38: deze 404-anker was bewust 404 in slice 4c.)
-    restTestClient
-        .get()
-        .uri("/api/recipes")
-        .header("Authorization", "Bearer " + token)
-        .header("X-Household-Id", HH_A.toString())
+        .header("X-Role", "USER")
+        .header("X-Gateway-Secret", GatewayHeaders.SECRET)
         .exchange()
         .expectStatus()
         .isOk();
   }
 
-  // --- ROLE_ADMIN-claim → authorities (spec §4.7: /admin/** → 403 anders) ---
+  // --- X-Role → ROLE_-authorities (spec §4.7: /admin/** → 403 anders) ---
 
   @Test
   void userOnAdminPathIs403() {
-    String token = TestTokens.token("u-1", "USER", HH_A, TestTokens.expiresIn());
     restTestClient
         .get()
-        .uri("/admin/submissions")
-        .header("Authorization", "Bearer " + token)
+        .uri("/admin/submissions/recipes")
+        .header("X-User-Id", UUID.randomUUID().toString())
+        .header("X-Household-Id", HH_A.toString())
+        .header("X-Role", "USER")
+        .header("X-Gateway-Secret", GatewayHeaders.SECRET)
         .exchange()
         .expectStatus()
         .isForbidden();
@@ -157,19 +170,21 @@ class SecurityFilterChainTest {
 
   @Test
   void adminOnAdminPathPassesToTheController() {
-    String token = TestTokens.token("admin-1", "ADMIN", HH_A, TestTokens.expiresIn());
     // Slice 4g: /admin/submissions/recipes bestaat (RecipeAdminController) → 200 betekent
-    // "ROLE_ADMIN-doorgelaten". (Valkuil #38: dit was bewust 404 in slice 4c.)
+    // "ROLE_ADMIN-doorgelaten".
     restTestClient
         .get()
         .uri("/admin/submissions/recipes")
-        .header("Authorization", "Bearer " + token)
+        .header("X-User-Id", UUID.randomUUID().toString())
+        .header("X-Household-Id", HH_A.toString())
+        .header("X-Role", "ADMIN")
+        .header("X-Gateway-Secret", GatewayHeaders.SECRET)
         .exchange()
         .expectStatus()
         .isOk();
   }
 
-  // --- /internal/**: secret-guard, geen JWT (slice 4h voegt de endpoints toe) ---
+  // --- /internal/**: secret-guard, geen gateway-auth (slice 4h) ---
 
   @Test
   void internalWithoutSecretIs404() {

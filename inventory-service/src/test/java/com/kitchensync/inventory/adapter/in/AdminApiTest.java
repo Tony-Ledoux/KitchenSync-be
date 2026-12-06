@@ -21,7 +21,10 @@ import org.testcontainers.utility.DockerImageName;
 /**
  * Slice 3g — admin-catalogus (spec §4.2): submit-queue, approve (PENDING → GLOBAL), reject
  * (+reason), directe GLOBAL-aanmaak met EAN-uniciteits-check. ROLE_ADMIN afgedwongen door
- * SecurityConfig (USER → 403).
+ * SecurityConfig (X-Role-header USER → 403).
+ *
+ * <p>JWT-trust-retrofit (fase 5-slice 0): authenticatie via gateway-headers (X-User-Id/X-Household-
+ * Id/X-Role + X-Gateway-Secret) i.p.v. RS256-tokens.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
@@ -35,36 +38,28 @@ class AdminApiTest {
   @DynamicPropertySource
   static void properties(DynamicPropertyRegistry registry) {
     registry.add("spring.data.mongodb.uri", MONGO::getReplicaSetUrl);
-    registry.add("inventory.jwt.public-key-pem", TestTokens::base64DerPublicKey);
+    // JWT-trust-retrofit: inventory decodeert geen RS256 meer — alleen de gateway-secret telt.
   }
 
   @Autowired private RestTestClient restTestClient;
   @Autowired private MongoTemplate mongoTemplate;
 
   private UUID householdA;
-  private String userToken;
-  private String adminToken;
+  private UUID userA;
+  private UUID adminUser;
 
   @BeforeEach
   void setup() {
     householdA = UUID.randomUUID();
-    userToken =
-        "Bearer "
-            + TestTokens.token(
-                UUID.randomUUID().toString(), "USER", householdA, TestTokens.expiresIn());
-    adminToken =
-        "Bearer "
-            + TestTokens.token(
-                UUID.randomUUID().toString(), "ADMIN", householdA, TestTokens.expiresIn());
+    userA = UUID.randomUUID();
+    adminUser = UUID.randomUUID();
     mongoTemplate.dropCollection("products");
   }
 
   @Test
   void userOnAdminPathIs403() {
-    restTestClient
-        .get()
+    GatewayHeaders.apply(restTestClient.get(), userA, householdA, "USER")
         .uri("/admin/submissions")
-        .header("Authorization", userToken)
         .exchange()
         .expectStatus()
         .isForbidden();
@@ -78,10 +73,8 @@ class AdminApiTest {
     createGlobalProduct("Volle melk", "8712345678906");
 
     String response =
-        restTestClient
-            .get()
+        GatewayHeaders.apply(restTestClient.get(), adminUser, householdA, "ADMIN")
             .uri("/admin/submissions")
-            .header("Authorization", adminToken)
             .exchange()
             .expectStatus()
             .isOk()
@@ -97,10 +90,8 @@ class AdminApiTest {
     submitForReview(productId);
 
     String response =
-        restTestClient
-            .post()
+        GatewayHeaders.apply(restTestClient.post(), adminUser, householdA, "ADMIN")
             .uri("/admin/submissions/products/{id}/approve", productId)
-            .header("Authorization", adminToken)
             .exchange()
             .expectStatus()
             .isOk()
@@ -111,18 +102,11 @@ class AdminApiTest {
     // Audit blijft bewaard (spec §4.2: submittedBy/submittedAt).
     assertThat(response).contains("\"submittedByUserId\":");
 
-    // Het product is nu effectief voor een ANDER huishouden (hh-claim == header!).
+    // Het product is nu effectief voor een ANDER huishouden (gateway-headers = gevalideerd feit).
     java.util.UUID otherHousehold = UUID.randomUUID();
-    String otherToken =
-        "Bearer "
-            + TestTokens.token(
-                UUID.randomUUID().toString(), "USER", otherHousehold, TestTokens.expiresIn());
     String list =
-        restTestClient
-            .get()
+        GatewayHeaders.apply(restTestClient.get(), UUID.randomUUID(), otherHousehold, "USER")
             .uri("/api/catalog/products")
-            .header("Authorization", otherToken)
-            .header("X-Household-Id", otherHousehold.toString())
             .exchange()
             .expectStatus()
             .isOk()
@@ -137,10 +121,8 @@ class AdminApiTest {
     submitForReview(productId);
 
     String response =
-        restTestClient
-            .post()
+        GatewayHeaders.apply(restTestClient.post(), adminUser, householdA, "ADMIN")
             .uri("/admin/submissions/products/{id}/reject", productId)
-            .header("Authorization", adminToken)
             .contentType(MediaType.APPLICATION_JSON)
             .body("{\"reason\":\"Dubbele entry van bestaand product\"}")
             .exchange()
@@ -158,10 +140,8 @@ class AdminApiTest {
     String productId = createHouseholdProduct("Kipfilet", "5411188117297");
     submitForReview(productId);
 
-    restTestClient
-        .post()
+    GatewayHeaders.apply(restTestClient.post(), adminUser, householdA, "ADMIN")
         .uri("/admin/submissions/products/{id}/reject", productId)
-        .header("Authorization", adminToken)
         .contentType(MediaType.APPLICATION_JSON)
         .body("{}")
         .exchange()
@@ -174,10 +154,8 @@ class AdminApiTest {
     String productId = createHouseholdProduct("Kipfilet", "5411188117297");
 
     String response =
-        restTestClient
-            .post()
+        GatewayHeaders.apply(restTestClient.post(), adminUser, householdA, "ADMIN")
             .uri("/admin/submissions/products/{id}/approve", productId)
-            .header("Authorization", adminToken)
             .exchange()
             // Valkuil §8.14: geen isUnprocessableContent() — vergelijk de status.
             .expectStatus()
@@ -193,10 +171,8 @@ class AdminApiTest {
     createGlobalProduct("Volle melk", "8712345678906");
 
     String response =
-        restTestClient
-            .post()
+        GatewayHeaders.apply(restTestClient.post(), adminUser, householdA, "ADMIN")
             .uri("/admin/products")
-            .header("Authorization", adminToken)
             .contentType(MediaType.APPLICATION_JSON)
             .body(
                 """
@@ -215,10 +191,8 @@ class AdminApiTest {
   @Test
   void createGlobalProductSucceeds() {
     String response =
-        restTestClient
-            .post()
+        GatewayHeaders.apply(restTestClient.post(), adminUser, householdA, "ADMIN")
             .uri("/admin/products")
-            .header("Authorization", adminToken)
             .contentType(MediaType.APPLICATION_JSON)
             .body(
                 """
@@ -239,11 +213,8 @@ class AdminApiTest {
   // --- Helpers ---
 
   private String createHouseholdProduct(String name, String ean) {
-    return restTestClient
-        .post()
+    return GatewayHeaders.apply(restTestClient.post(), userA, householdA, "USER")
         .uri("/api/catalog/products")
-        .header("Authorization", userToken)
-        .header("X-Household-Id", householdA.toString())
         .contentType(MediaType.APPLICATION_JSON)
         .body(
             """
@@ -261,21 +232,16 @@ class AdminApiTest {
   }
 
   private void submitForReview(String productId) {
-    restTestClient
-        .post()
+    GatewayHeaders.apply(restTestClient.post(), userA, householdA, "USER")
         .uri("/api/catalog/products/{id}/submit-for-review", productId)
-        .header("Authorization", userToken)
-        .header("X-Household-Id", householdA.toString())
         .exchange()
         .expectStatus()
         .isOk();
   }
 
   private void createGlobalProduct(String name, String ean) {
-    restTestClient
-        .post()
+    GatewayHeaders.apply(restTestClient.post(), adminUser, householdA, "ADMIN")
         .uri("/admin/products")
-        .header("Authorization", adminToken)
         .contentType(MediaType.APPLICATION_JSON)
         .body(
             """

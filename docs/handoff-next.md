@@ -170,11 +170,28 @@ gateway-headers + `X-Gateway-Secret`-guard (hybride model, zie "JWT-architectuur
   - ⚠️ `SecurityConfig` registreert `GatewayClaimsFilter` nog via **FilterRegistrationBean**
     (order -101) → **dezelfde addFilterBefore-fix toepassen** als inventory.
   - `spring-webflux`-dependency toegevoegd (invite-mail-client, fase 5 — nog niet gebouwd).
-- **Valkuil (nog niet in AGENTS §8 — bij commit toevoegen)**: Security 7's
-  `SecurityContextHolderFilter` laadt aan het begin van de chain een verse (lege, stateless)
-  context; een authenticatie die een BUITEN-de-chain-filter (FilterRegistrationBean) zette werd
-  stilzwijgend overschreven → 403 ondanks geldige headers. Fix: filter in de chain zetten via
+- **Valkuil 1 (opgelost, gemeten)**: Security 7's `SecurityContextHolderFilter` laadt aan het
+  begin van de chain een verse (lege, stateless) context; een authenticatie die een BUITEN-de-
+  chain-filter (FilterRegistrationBean) zette werd stilzwijgend overschreven → 403 ondanks
+  geldige headers. Fix: filter in de chain zetten via
   `addFilterBefore(..., AnonymousAuthenticationFilter.class)`.
+- **Valkuil 2 (opgelost, gemeten — §8.44-variant)**: zonder `oauth2ResourceServer`-config is
+  Security 7's default-entry-point een 403 → anonieme requests kregen 403 i.p.v. 401. Fix:
+  expliciete `HttpStatusEntryPoint(401)` via `.exceptionHandling(...)`.
+- **Valkuil 3 (opgelost, gemeten — §8.44-variant, subtieler)**: de 403 van
+  `AccessDeniedHandlerImpl` komt via `sendError` → forward naar `/error`; de chain draait op de
+  ERROR-dispatch opnieuw maar `GatewayClaimsFilter` (OncePerRequestFilter) slaat die over →
+  anonieme `/error`-dispatch → entry-point-401 **overschreef de oorspronkelijke 403**
+  (symptoom: USER-op-/admin/** gaf 401 i.p.v. 403, terwijl de filter-de-log aantoonde dat de
+  authenticatie WEL gezet was). Fix: `.requestMatchers("/error").permitAll()` (zelfde fix als
+  recipe slice 4c, §8.44 — maar dan in een chain zonder resource-server).
+- **Inventory-tests gemigreerd** (header-model, helper `GatewayHeaders`): ItemApiTest,
+  AdminApiTest, WasteApiTest, SecurityFilterChainTest, InternalItemApiTest,
+  InternalProductApiTest; `TestTokens` + `RsaPublicKeyParsingTest` verwijderd;
+  test-yml: `inventory.jwt.public-key-pem` weg. Nieuwe wire-codes voor
+  household-header-problemen: `household-context-required`/`-invalid` (400).
+- **Inventory: 123 tests groen** (dec 2026). Auth: chain-fix + `/internal/**` permitAll
+  toegepast (test-run loopt).
 - **recipe-service**: nog op het RS256-model — retrofit nog te doen (na inventory/auth bewezen).
 - **api-gateway**: JWT-GlobalFilter + header-injectie + header-stripping (V8) nog niet gebouwd;
   zolang die er niet is is het nieuwe model end-to-end niet testbaar (services accepteren

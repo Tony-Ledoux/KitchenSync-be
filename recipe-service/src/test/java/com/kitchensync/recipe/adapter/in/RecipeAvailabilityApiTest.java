@@ -35,6 +35,9 @@ import org.springframework.test.web.servlet.client.RestTestClient;
  * (coverage-ranking + missingOnly + allergeen-filter) en POST /api/recipes/generate (zonder LLM →
  * bestaand beste recept, 200 + metadata). De InventoryClient is een stub (test-config) — geen
  * outbound calls.
+ *
+ * <p>JWT-trust-retrofit (fase 5-slice 0): authenticatie via gateway-headers (X-User-Id/X-Household-
+ * Id/X-Role + X-Gateway-Secret) i.p.v. RS256-tokens.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
@@ -44,7 +47,7 @@ class RecipeAvailabilityApiTest {
   @DynamicPropertySource
   static void properties(DynamicPropertyRegistry registry) {
     MySqlTestSupport.registerDatasourceProperties(registry);
-    registry.add("recipe.jwt.public-key-pem", TestTokens::base64DerPublicKey);
+    // JWT-trust-retrofit: recipe decodeert geen RS256 meer — alleen de gateway-secret telt.
   }
 
   @TestConfiguration
@@ -76,15 +79,12 @@ class RecipeAvailabilityApiTest {
   @Autowired private JdbcTemplate jdbc;
 
   private UUID householdA;
-  private String tokenA;
+  private UUID userA;
 
   @BeforeEach
   void setup() {
     householdA = HH_AHolder.HH_A;
-    tokenA =
-        bearer(
-            TestTokens.token(
-                UUID.randomUUID().toString(), "USER", householdA, TestTokens.expiresIn()));
+    userA = UUID.randomUUID();
     cleanDatabase();
   }
 
@@ -98,10 +98,6 @@ class RecipeAvailabilityApiTest {
     jdbc.execute("DELETE FROM recipe_ingredients");
     jdbc.execute("DELETE FROM recipe_tags");
     jdbc.execute("DELETE FROM recipes");
-  }
-
-  private static String bearer(String token) {
-    return "Bearer " + token;
   }
 
   private void seedGlobalRecipe(String name, String... eans) {
@@ -123,11 +119,8 @@ class RecipeAvailabilityApiTest {
     seedGlobalRecipe("Broodbeleg", EAN_MELK, "8719999999999"); // halve coverage
 
     String body =
-        restTestClient
-            .get()
+        GatewayHeaders.apply(restTestClient.get(), userA, householdA, "USER")
             .uri("/api/recipes/available")
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .exchange()
             .expectStatus()
             .isOk()
@@ -146,11 +139,8 @@ class RecipeAvailabilityApiTest {
     seedGlobalRecipe("Broodbeleg", EAN_MELK, "8719999999999");
 
     String body =
-        restTestClient
-            .get()
+        GatewayHeaders.apply(restTestClient.get(), userA, householdA, "USER")
             .uri("/api/recipes/available?missingOnly=true")
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .exchange()
             .expectStatus()
             .isOk()
@@ -167,11 +157,8 @@ class RecipeAvailabilityApiTest {
     seedGlobalRecipe("Havermout", EAN_MELK);
 
     String body =
-        restTestClient
-            .get()
+        GatewayHeaders.apply(restTestClient.get(), userA, householdA, "USER")
             .uri("/api/recipes/available?avoidAllergen=gluten")
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .exchange()
             .expectStatus()
             .isOk()
@@ -188,11 +175,8 @@ class RecipeAvailabilityApiTest {
     seedGlobalRecipe("Broodbeleg", EAN_MELK, "8719999999999");
 
     String body =
-        restTestClient
-            .post()
+        GatewayHeaders.apply(restTestClient.post(), userA, householdA, "USER")
             .uri("/api/recipes/generate")
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .contentType(MediaType.APPLICATION_JSON)
             .body("{}")
             .exchange()
@@ -211,11 +195,8 @@ class RecipeAvailabilityApiTest {
   void generateWithoutAnyRecipeIs404() {
     // Schone catalogus (geen GLOBAL/HOUSEHOLD-recepten).
     String response =
-        restTestClient
-            .post()
+        GatewayHeaders.apply(restTestClient.post(), userA, householdA, "USER")
             .uri("/api/recipes/generate")
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .contentType(MediaType.APPLICATION_JSON)
             .body("{}")
             .exchange()

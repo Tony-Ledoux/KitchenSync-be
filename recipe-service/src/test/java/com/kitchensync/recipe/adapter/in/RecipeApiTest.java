@@ -27,7 +27,10 @@ import org.springframework.test.web.servlet.client.RestTestClient;
  * Slice 4d — recepten-API tegen de draaiende app op echte MySQL (Testcontainers): GET list/detail
  * (effectieve catalogus + tenant-isolatie + rating-summary-velden), POST handmatig (HOUSEHOLD),
  * submit-for-review (HOUSEHOLD → PENDING, 422 voor GLOBAL) en fork (GLOBAL → eigen HOUSEHOLD, 422
- * voor niet-GLOBAL). Tokens via {@link TestTokens}; subs zijn UUID's (§8.35).
+ * voor niet-GLOBAL).
+ *
+ * <p>JWT-trust-retrofit (fase 5-slice 0): authenticatie via gateway-headers (X-User-Id/X-Household-
+ * Id/X-Role + X-Gateway-Secret) i.p.v. RS256-tokens; subs blijven UUID's (§8.35).
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
@@ -36,7 +39,7 @@ class RecipeApiTest {
   @DynamicPropertySource
   static void properties(DynamicPropertyRegistry registry) {
     MySqlTestSupport.registerDatasourceProperties(registry);
-    registry.add("recipe.jwt.public-key-pem", TestTokens::base64DerPublicKey);
+    // JWT-trust-retrofit: recipe decodeert geen RS256 meer — alleen de gateway-secret telt.
   }
 
   @Autowired private RestTestClient restTestClient;
@@ -45,22 +48,16 @@ class RecipeApiTest {
 
   private UUID householdA;
   private UUID householdB;
-  private String tokenA;
-  private String tokenB;
+  private UUID userA;
+  private UUID userB;
   private UUID globalRecipeId;
 
   @BeforeEach
   void setup() {
     householdA = UUID.randomUUID();
     householdB = UUID.randomUUID();
-    tokenA =
-        bearer(
-            TestTokens.token(
-                UUID.randomUUID().toString(), "USER", householdA, TestTokens.expiresIn()));
-    tokenB =
-        bearer(
-            TestTokens.token(
-                UUID.randomUUID().toString(), "USER", householdB, TestTokens.expiresIn()));
+    userA = UUID.randomUUID();
+    userB = UUID.randomUUID();
     // Schone slate: de gedeelde Testcontainers-MySQL overleeft testklassen (FK-volgorde:
     // kind-tabellen eerst).
     cleanDatabase();
@@ -93,11 +90,6 @@ class RecipeApiTest {
     jdbc.execute("DELETE FROM recipes");
   }
 
-  private static String bearer(String token) {
-    // Valkuil §8.15: zelf "Bearer " + token — een kaal token geeft een stille 401.
-    return "Bearer " + token;
-  }
-
   private String createRecipeA(String name, String ean13) {
     String body =
         """
@@ -106,11 +98,8 @@ class RecipeApiTest {
          "tags":["diner"]}
         """
             .formatted(name, ean13);
-    return restTestClient
-        .post()
+    return GatewayHeaders.apply(restTestClient.post(), userA, householdA, "USER")
         .uri("/api/recipes")
-        .header("Authorization", tokenA)
-        .header("X-Household-Id", householdA.toString())
         .contentType(MediaType.APPLICATION_JSON)
         .body(body)
         .exchange()
@@ -143,11 +132,8 @@ class RecipeApiTest {
         """;
 
     String response =
-        restTestClient
-            .post()
+        GatewayHeaders.apply(restTestClient.post(), userA, householdA, "USER")
             .uri("/api/recipes")
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .contentType(MediaType.APPLICATION_JSON)
             .body(body)
             .exchange()
@@ -166,11 +152,8 @@ class RecipeApiTest {
 {"name":"Fout","servings":2,"ingredients":[{"productEan13":"geen-ean","quantity":1,"unit":"g"}]}
 """;
 
-    restTestClient
-        .post()
+    GatewayHeaders.apply(restTestClient.post(), userA, householdA, "USER")
         .uri("/api/recipes")
-        .header("Authorization", tokenA)
-        .header("X-Household-Id", householdA.toString())
         .contentType(MediaType.APPLICATION_JSON)
         .body(body)
         .exchange()
@@ -185,11 +168,8 @@ class RecipeApiTest {
     createRecipeA("Spaghetti Bolognese", "8712345678913");
 
     String listA =
-        restTestClient
-            .get()
+        GatewayHeaders.apply(restTestClient.get(), userA, householdA, "USER")
             .uri("/api/recipes")
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .exchange()
             .expectStatus()
             .isOk()
@@ -200,11 +180,8 @@ class RecipeApiTest {
     assertThat(listA).contains("\"total\":2");
 
     String listB =
-        restTestClient
-            .get()
+        GatewayHeaders.apply(restTestClient.get(), userB, householdB, "USER")
             .uri("/api/recipes")
-            .header("Authorization", tokenB)
-            .header("X-Household-Id", householdB.toString())
             .exchange()
             .expectStatus()
             .isOk()
@@ -219,11 +196,8 @@ class RecipeApiTest {
     createRecipeA("Spaghetti Bolognese", "8712345678913");
 
     String filtered =
-        restTestClient
-            .get()
+        GatewayHeaders.apply(restTestClient.get(), userA, householdA, "USER")
             .uri("/api/recipes?tag=diner")
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .exchange()
             .expectStatus()
             .isOk()
@@ -241,11 +215,8 @@ class RecipeApiTest {
     String id = extractId(created);
 
     String detail =
-        restTestClient
-            .get()
+        GatewayHeaders.apply(restTestClient.get(), userA, householdA, "USER")
             .uri("/api/recipes/" + id)
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .exchange()
             .expectStatus()
             .isOk()
@@ -261,11 +232,8 @@ class RecipeApiTest {
     String id = extractId(created);
 
     String response =
-        restTestClient
-            .get()
+        GatewayHeaders.apply(restTestClient.get(), userB, householdB, "USER")
             .uri("/api/recipes/" + id)
-            .header("Authorization", tokenB)
-            .header("X-Household-Id", householdB.toString())
             .exchange()
             .expectStatus()
             .isEqualTo(HttpStatus.FORBIDDEN)
@@ -277,11 +245,8 @@ class RecipeApiTest {
 
   @Test
   void detailOfUnknownRecipeIs404() {
-    restTestClient
-        .get()
+    GatewayHeaders.apply(restTestClient.get(), userA, householdA, "USER")
         .uri("/api/recipes/" + UUID.randomUUID())
-        .header("Authorization", tokenA)
-        .header("X-Household-Id", householdA.toString())
         .exchange()
         .expectStatus()
         .isNotFound();
@@ -295,11 +260,8 @@ class RecipeApiTest {
     String id = extractId(created);
 
     String response =
-        restTestClient
-            .post()
+        GatewayHeaders.apply(restTestClient.post(), userA, householdA, "USER")
             .uri("/api/recipes/" + id + "/submit-for-review")
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .exchange()
             .expectStatus()
             .isOk()
@@ -312,11 +274,8 @@ class RecipeApiTest {
   @Test
   void submitGlobalRecipeIs422() {
     String response =
-        restTestClient
-            .post()
+        GatewayHeaders.apply(restTestClient.post(), userA, householdA, "USER")
             .uri("/api/recipes/" + globalRecipeId + "/submit-for-review")
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .exchange()
             .expectStatus()
             .isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT)
@@ -331,11 +290,8 @@ class RecipeApiTest {
   @Test
   void forkGlobalCreatesOwnHouseholdEntry() {
     String response =
-        restTestClient
-            .post()
+        GatewayHeaders.apply(restTestClient.post(), userA, householdA, "USER")
             .uri("/api/recipes/" + globalRecipeId + "/fork")
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .exchange()
             .expectStatus()
             .isCreated()
@@ -354,11 +310,8 @@ class RecipeApiTest {
     String id = extractId(created);
 
     String response =
-        restTestClient
-            .post()
+        GatewayHeaders.apply(restTestClient.post(), userA, householdA, "USER")
             .uri("/api/recipes/" + id + "/fork")
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .exchange()
             .expectStatus()
             .isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT)
@@ -370,11 +323,8 @@ class RecipeApiTest {
 
   @Test
   void forkUnknownRecipeIs404() {
-    restTestClient
-        .post()
+    GatewayHeaders.apply(restTestClient.post(), userA, householdA, "USER")
         .uri("/api/recipes/" + UUID.randomUUID() + "/fork")
-        .header("Authorization", tokenA)
-        .header("X-Household-Id", householdA.toString())
         .exchange()
         .expectStatus()
         .isNotFound();
@@ -388,11 +338,8 @@ class RecipeApiTest {
     String id = extractId(created);
 
     String response =
-        restTestClient
-            .post()
+        GatewayHeaders.apply(restTestClient.post(), userA, householdA, "USER")
             .uri("/api/recipes/" + id + "/ratings")
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .contentType(MediaType.APPLICATION_JSON)
             .body("{\"score\":5,\"comment\":\"Lekker\"}")
             .exchange()
@@ -406,11 +353,8 @@ class RecipeApiTest {
     assertThat(response).contains("\"ratingCount\":1");
 
     String detail =
-        restTestClient
-            .get()
+        GatewayHeaders.apply(restTestClient.get(), userA, householdA, "USER")
             .uri("/api/recipes/" + id)
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .exchange()
             .expectStatus()
             .isOk()
@@ -425,8 +369,8 @@ class RecipeApiTest {
     String created = createRecipeA("Spaghetti Bolognese", "8712345678913");
     String id = extractId(created);
 
-    String first = rate(id, tokenA, householdA, "{\"score\":5}");
-    String second = rate(id, tokenA, householdA, "{\"score\":3,\"comment\":\"tweede keer\"}");
+    String first = rate(id, userA, householdA, "{\"score\":5}");
+    String second = rate(id, userA, householdA, "{\"score\":3,\"comment\":\"tweede keer\"}");
 
     // Upsert: zelfde id, nieuwe score; summary blijft 1 stem (gebruikersbeslissing V1).
     String firstId = extractId(first);
@@ -443,11 +387,8 @@ class RecipeApiTest {
     String id = extractId(created);
 
     String response =
-        restTestClient
-            .post()
+        GatewayHeaders.apply(restTestClient.post(), userA, householdA, "USER")
             .uri("/api/recipes/" + id + "/ratings")
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .contentType(MediaType.APPLICATION_JSON)
             .body("{\"score\":6}")
             .exchange()
@@ -464,11 +405,8 @@ class RecipeApiTest {
     String created = createRecipeA("Spaghetti Bolognese", "8712345678913");
     String id = extractId(created);
 
-    restTestClient
-        .post()
+    GatewayHeaders.apply(restTestClient.post(), userB, householdB, "USER")
         .uri("/api/recipes/" + id + "/ratings")
-        .header("Authorization", tokenB)
-        .header("X-Household-Id", householdB.toString())
         .contentType(MediaType.APPLICATION_JSON)
         .body("{\"score\":4}")
         .exchange()
@@ -478,11 +416,8 @@ class RecipeApiTest {
 
   @Test
   void rateUnknownRecipeIs404() {
-    restTestClient
-        .post()
+    GatewayHeaders.apply(restTestClient.post(), userA, householdA, "USER")
         .uri("/api/recipes/" + UUID.randomUUID() + "/ratings")
-        .header("Authorization", tokenA)
-        .header("X-Household-Id", householdA.toString())
         .contentType(MediaType.APPLICATION_JSON)
         .body("{\"score\":4}")
         .exchange()
@@ -492,12 +427,9 @@ class RecipeApiTest {
 
   // --- Helper ---
 
-  private String rate(String recipeId, String token, UUID householdId, String body) {
-    return restTestClient
-        .post()
+  private String rate(String recipeId, UUID userId, UUID householdId, String body) {
+    return GatewayHeaders.apply(restTestClient.post(), userId, householdId, "USER")
         .uri("/api/recipes/" + recipeId + "/ratings")
-        .header("Authorization", token)
-        .header("X-Household-Id", householdId.toString())
         .contentType(MediaType.APPLICATION_JSON)
         .body(body)
         .exchange()

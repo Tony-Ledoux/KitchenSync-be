@@ -24,6 +24,12 @@ import org.testcontainers.utility.DockerImageName;
  * Slice 3f — afvalhistoriek + summary: GET /api/waste (lijst + venster-filter) en GET
  * /api/waste/summary (totaal, per maand YYYY-MM, per productcategorie; handmatige items → "Overig";
  * gebruikersbeslissing slice 3f).
+ *
+ * <p>JWT-trust-retrofit (fase 5-slice 0): authenticatie via gateway-headers. Tenant-isolatie zit NU
+ * in de repository-laag (householdId-scope per query, ArchUnit-gedwongen) — de service zelf "kent"
+ * geen tokens meer en kan dus ook niet meer slepen tussen huishoudens; de oude
+ * header↔hh-claim-mismatch-test (3c) is daarmee verouderd en is vervangen door een
+ * repository-scope-assertie met dezelfde intentie.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
@@ -37,22 +43,19 @@ class WasteApiTest {
   @DynamicPropertySource
   static void properties(DynamicPropertyRegistry registry) {
     registry.add("spring.data.mongodb.uri", MONGO::getReplicaSetUrl);
-    registry.add("inventory.jwt.public-key-pem", TestTokens::base64DerPublicKey);
+    // JWT-trust-retrofit: inventory decodeert geen RS256 meer — alleen de gateway-secret telt.
   }
 
   @Autowired private RestTestClient restTestClient;
   @Autowired private MongoTemplate mongoTemplate;
 
   private UUID householdA;
-  private String tokenA;
+  private UUID userA;
 
   @BeforeEach
   void setup() {
     householdA = UUID.randomUUID();
-    tokenA =
-        "Bearer "
-            + TestTokens.token(
-                UUID.randomUUID().toString(), "USER", householdA, TestTokens.expiresIn());
+    userA = UUID.randomUUID();
     mongoTemplate.dropCollection("products");
     mongoTemplate.dropCollection("items");
     mongoTemplate.dropCollection("discard_history");
@@ -69,11 +72,8 @@ class WasteApiTest {
     discardManual("Wrakjes brood", "OTHER");
 
     String summary =
-        restTestClient
-            .get()
+        GatewayHeaders.apply(restTestClient.get(), userA, householdA, "USER")
             .uri("/api/waste/summary")
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .exchange()
             .expectStatus()
             .isOk()
@@ -92,28 +92,24 @@ class WasteApiTest {
   }
 
   @Test
-  void summaryIsTenantScoped() {
+  void summaryIsScopedToTheRequestingHousehold() {
+    // Data van huishouden A zetten; huishouden B vraagt op → B ziet GEEN records van A. De
+    // isolatie zit in de repository-laag (householdId-scope), niet meer in een header-mismatch-
+    // filter (JWT-trust-retrofit: de gateway heeft de household-context al gevalideerd).
     String zuivelId = createProduct("Volle melk", "8712345678906", "Zuivel");
     discard(createItem(zuivelId, "FRIDGE"), "EXPIRED");
 
-    // Ander huishouden: hh-claim ≠ header → HouseholdContextFilter 403.
-    String otherToken =
-        "Bearer "
-            + TestTokens.token(
-                UUID.randomUUID().toString(), "USER", UUID.randomUUID(), TestTokens.expiresIn());
-
+    UUID householdB = UUID.randomUUID();
     String body =
-        restTestClient
-            .get()
+        GatewayHeaders.apply(restTestClient.get(), UUID.randomUUID(), householdB, "USER")
             .uri("/api/waste/summary")
-            .header("Authorization", otherToken)
-            .header("X-Household-Id", householdA.toString())
             .exchange()
             .expectStatus()
-            .isForbidden()
+            .isOk()
             .returnResult(String.class)
             .getResponseBody();
-    assertThat(body).contains("household-context-mismatch");
+
+    assertThat(body).contains("\"totalCount\":0");
   }
 
   @Test
@@ -122,11 +118,8 @@ class WasteApiTest {
     createAndDiscard(zuivelId, "EXPIRED");
 
     String list =
-        restTestClient
-            .get()
+        GatewayHeaders.apply(restTestClient.get(), userA, householdA, "USER")
             .uri("/api/waste")
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .exchange()
             .expectStatus()
             .isOk()
@@ -146,11 +139,8 @@ class WasteApiTest {
     // Venster dat alles uitsluit (toekomst) → lege lijst.
     String futureFrom = Instant.now().plus(1, ChronoUnit.DAYS).toString();
     String list =
-        restTestClient
-            .get()
+        GatewayHeaders.apply(restTestClient.get(), userA, householdA, "USER")
             .uri("/api/waste?from={from}", futureFrom)
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .exchange()
             .expectStatus()
             .isOk()
@@ -164,11 +154,8 @@ class WasteApiTest {
 
   private String createProduct(String name, String ean, String category) {
     String response =
-        restTestClient
-            .post()
+        GatewayHeaders.apply(restTestClient.post(), userA, householdA, "USER")
             .uri("/api/catalog/products")
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .contentType(MediaType.APPLICATION_JSON)
             .body(
                 """
@@ -185,11 +172,8 @@ class WasteApiTest {
   }
 
   private String createItem(String productId, String location) {
-    return restTestClient
-        .post()
+    return GatewayHeaders.apply(restTestClient.post(), userA, householdA, "USER")
         .uri("/api/items")
-        .header("Authorization", tokenA)
-        .header("X-Household-Id", householdA.toString())
         .contentType(MediaType.APPLICATION_JSON)
         .body(
             """
@@ -212,11 +196,8 @@ class WasteApiTest {
   }
 
   private void discard(String itemId, String reason) {
-    restTestClient
-        .post()
+    GatewayHeaders.apply(restTestClient.post(), userA, householdA, "USER")
         .uri("/api/items/{id}/discard", itemId)
-        .header("Authorization", tokenA)
-        .header("X-Household-Id", householdA.toString())
         .contentType(MediaType.APPLICATION_JSON)
         .body("{\"reason\":\"" + reason + "\"}")
         .exchange()
@@ -226,11 +207,8 @@ class WasteApiTest {
 
   private void discardManual(String name, String reason) {
     String itemId =
-        restTestClient
-            .post()
+        GatewayHeaders.apply(restTestClient.post(), userA, householdA, "USER")
             .uri("/api/items")
-            .header("Authorization", tokenA)
-            .header("X-Household-Id", householdA.toString())
             .contentType(MediaType.APPLICATION_JSON)
             .body(
                 """

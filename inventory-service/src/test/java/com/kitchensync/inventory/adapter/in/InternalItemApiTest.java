@@ -35,17 +35,19 @@ class InternalItemApiTest {
   @DynamicPropertySource
   static void properties(DynamicPropertyRegistry registry) {
     registry.add("spring.data.mongodb.uri", MONGO::getReplicaSetUrl);
-    registry.add("inventory.jwt.public-key-pem", TestTokens::base64DerPublicKey);
+    // JWT-trust-retrofit: inventory decodeert geen RS256 meer — alleen de gateway-secret telt.
   }
 
   @Autowired private RestTestClient restTestClient;
   @Autowired private MongoTemplate mongoTemplate;
 
   private UUID householdId;
+  private UUID userA;
 
   @BeforeEach
   void setup() {
     householdId = UUID.randomUUID();
+    userA = UUID.randomUUID();
     mongoTemplate.dropCollection("products");
     mongoTemplate.dropCollection("items");
     mongoTemplate.dropCollection("discard_history");
@@ -78,17 +80,10 @@ class InternalItemApiTest {
 
   @Test
   void internalItemsWithSecretReturnsHouseholdStock() {
-    // Eerst een item zetten via de publieke API (valid JWT + hh-claim).
-    String token =
-        "Bearer "
-            + TestTokens.token(
-                UUID.randomUUID().toString(), "USER", householdId, TestTokens.expiresIn());
+    // Eerst een item zetten via de publieke API (gateway-headers, JWT-trust).
     String productId =
-        restTestClient
-            .post()
+        GatewayHeaders.apply(restTestClient.post(), userA, householdId, "USER")
             .uri("/api/catalog/products")
-            .header("Authorization", token)
-            .header("X-Household-Id", householdId.toString())
             .contentType(MediaType.APPLICATION_JSON)
             .body(
                 """
@@ -102,11 +97,8 @@ class InternalItemApiTest {
             .getResponseBody()
             .id()
             .toString();
-    restTestClient
-        .post()
+    GatewayHeaders.apply(restTestClient.post(), userA, householdId, "USER")
         .uri("/api/items")
-        .header("Authorization", token)
-        .header("X-Household-Id", householdId.toString())
         .contentType(MediaType.APPLICATION_JSON)
         .body(
             """

@@ -14,12 +14,11 @@ import com.kitchensync.recipe.application.RecipeDtos.RecipeResponse;
 import com.kitchensync.recipe.application.RecipeGenerationUseCases;
 import com.kitchensync.recipe.application.RecipeUseCases;
 import com.kitchensync.recipe.domain.Scope;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -31,11 +30,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Recepten-API (spec §4.4): GET list/detail (incl. rating-gemiddelde), POST handmatig,
- * submit-for-review, fork. De household-context komt uit de gevalideerde token-claims (hh) — {@link
- * HouseholdContextFilter} heeft X-Household-Id ↔ hh al gevalideerd (slice 4c).
+ * submit-for-review, fork, ratings.
  *
- * <p>NB: {@code @AuthenticationPrincipal} levert de <em>principal</em> (het {@link Jwt}-object),
- * niet de {@code JwtAuthenticationToken} (AGENTS §8.34).
+ * <p>JWT-trust-retrofit (fase 5-slice 0): de household-context komt uit de {@code X-Household-Id}-
+ * header (de gateway heeft die gevalideerd tegen het token-claim); {@link GatewayClaimsFilter} vult
+ * de SecurityContext uit de headers + secret. De user-id staat als principal (UUID) in de
+ * authenticatie.
  */
 @RestController
 @RequestMapping("/api/recipes")
@@ -63,13 +63,13 @@ public class RecipeController {
       @RequestParam(required = false) Scope scope,
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "20") int size,
-      @AuthenticationPrincipal Jwt jwt) {
-    return useCases.listEffective(householdId(jwt), tag, scope, page, size);
+      HttpServletRequest request) {
+    return useCases.listEffective(householdId(request), tag, scope, page, size);
   }
 
   @GetMapping("/{id}")
-  public RecipeResponse getById(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
-    return useCases.getDetail(id, householdId(jwt));
+  public RecipeResponse getById(@PathVariable UUID id, HttpServletRequest request) {
+    return useCases.getDetail(id, householdId(request));
   }
 
   /**
@@ -81,7 +81,7 @@ public class RecipeController {
   public AvailablePage available(
       @RequestParam(defaultValue = "false") boolean missingOnly,
       @RequestParam(name = "avoidAllergen", required = false) List<String> avoidAllergen,
-      @AuthenticationPrincipal Jwt jwt) {
+      HttpServletRequest request) {
     Set<String> avoid =
         avoidAllergen == null
             ? Set.of()
@@ -89,7 +89,7 @@ public class RecipeController {
                 .map(a -> a.trim().toLowerCase(java.util.Locale.ROOT))
                 .filter(a -> !a.isBlank())
                 .collect(java.util.stream.Collectors.toSet());
-    return availabilityUseCases.available(householdId(jwt), missingOnly, avoid);
+    return availabilityUseCases.available(householdId(request), missingOnly, avoid);
   }
 
   /**
@@ -98,10 +98,10 @@ public class RecipeController {
    */
   @PostMapping("/generate")
   public GenerateResponse generate(
-      @RequestBody(required = false) GenerateRequest request, @AuthenticationPrincipal Jwt jwt) {
+      @RequestBody(required = false) GenerateRequest request, HttpServletRequest request2) {
     List<String> itemIds =
         request == null || request.itemIds() == null ? List.of() : request.itemIds();
-    return generationUseCases.generate(householdId(jwt), itemIds);
+    return generationUseCases.generate(householdId(request2), itemIds);
   }
 
   /** POST /api/recipes/generate — optionele input: item-IDs uit de voorraad (§4.4). */
@@ -110,19 +110,19 @@ public class RecipeController {
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
   public RecipeResponse create(
-      @RequestBody CreateRecipeRequest request, @AuthenticationPrincipal Jwt jwt) {
-    return useCases.createHousehold(householdId(jwt), request);
+      @RequestBody CreateRecipeRequest request, HttpServletRequest httpRequest) {
+    return useCases.createHousehold(householdId(httpRequest), request);
   }
 
   @PostMapping("/{id}/submit-for-review")
-  public RecipeResponse submitForReview(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
-    return useCases.submitForReview(id, householdId(jwt), userId(jwt));
+  public RecipeResponse submitForReview(@PathVariable UUID id, HttpServletRequest request) {
+    return useCases.submitForReview(id, householdId(request), userId(request));
   }
 
   @PostMapping("/{id}/fork")
   @ResponseStatus(HttpStatus.CREATED)
-  public RecipeResponse fork(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
-    return useCases.fork(id, householdId(jwt));
+  public RecipeResponse fork(@PathVariable UUID id, HttpServletRequest request) {
+    return useCases.fork(id, householdId(request));
   }
 
   /**
@@ -131,8 +131,8 @@ public class RecipeController {
    */
   @PostMapping("/{id}/ratings")
   public RatingResponse rate(
-      @PathVariable UUID id, @RequestBody RateRequest request, @AuthenticationPrincipal Jwt jwt) {
-    RatingResult result = ratingUseCases.rate(id, householdId(jwt), request);
+      @PathVariable UUID id, @RequestBody RateRequest request, HttpServletRequest httpRequest) {
+    RatingResult result = ratingUseCases.rate(id, householdId(httpRequest), request);
     return new RatingResponse(
         result.rating().id(),
         result.rating().recipeId(),
@@ -143,18 +143,34 @@ public class RecipeController {
         result.summary().count());
   }
 
-  // --- Helpers (patroon inventory CatalogController) ---
+  // --- Helpers (patroon inventory CatalogController; JWT-trust: claims uit headers) ---
 
-  static UUID householdId(Jwt jwt) {
-    String hh = jwt.getClaimAsString("hh");
-    if (hh == null || hh.isBlank()) {
+  static UUID householdId(HttpServletRequest request) {
+    String header = request.getHeader(GatewayClaimsFilter.HOUSEHOLD_ID_HEADER);
+    if (header == null || header.isBlank()) {
       throw new RecipeApiException(
-          "Token heeft geen huishouden-claim", RecipeApiException.Code.FORBIDDEN, 403);
+          "X-Household-Id header ontbreekt (vereist voor /api-endpoints)",
+          RecipeApiException.Code.HOUSEHOLD_REQUIRED,
+          400);
     }
-    return UUID.fromString(hh);
+    try {
+      return UUID.fromString(header.trim());
+    } catch (IllegalArgumentException e) {
+      throw new RecipeApiException(
+          "X-Household-Id is geen geldige UUID", RecipeApiException.Code.HOUSEHOLD_INVALID, 400);
+    }
   }
 
-  static UUID userId(Jwt jwt) {
-    return UUID.fromString(jwt.getSubject());
+  /** User-id uit de SecurityContext (GatewayClaimsFilter zet de UUID als principal). */
+  static UUID userId(HttpServletRequest request) {
+    Object principal =
+        org.springframework.security.core.context.SecurityContextHolder.getContext()
+            .getAuthentication()
+            .getPrincipal();
+    if (principal instanceof UUID uuid) {
+      return uuid;
+    }
+    throw new RecipeApiException(
+        "Geen geldige user-context", RecipeApiException.Code.FORBIDDEN, 403);
   }
 }

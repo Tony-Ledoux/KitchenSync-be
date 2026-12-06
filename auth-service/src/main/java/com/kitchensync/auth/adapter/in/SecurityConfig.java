@@ -3,6 +3,8 @@ package com.kitchensync.auth.adapter.in;
 import com.kitchensync.auth.application.JwtTokenIssuer;
 import java.util.Collection;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
@@ -31,8 +33,12 @@ public class SecurityConfig {
 
   private final JwtTokenIssuer jwtIssuer;
 
-  public SecurityConfig(JwtTokenIssuer jwtIssuer) {
+  private final String gatewaySecret;
+
+  public SecurityConfig(
+      JwtTokenIssuer jwtIssuer, @Value("${auth.gateway.secret:}") String gatewaySecret) {
     this.jwtIssuer = jwtIssuer;
+    this.gatewaySecret = gatewaySecret;
   }
 
   @Bean
@@ -40,6 +46,17 @@ public class SecurityConfig {
     http.csrf(csrf -> csrf.disable())
         .sessionManagement(
             session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        // JWT-trust-retrofit (fase 5-slice 0): gateway-headers → SecurityContext zodra de
+        // X-Gateway-Secret klopt (auth kan ook achter de gateway draaien). INSIDE de chain via
+        // addFilterBefore(AnonymousAuthenticationFilter) — NIET als losse FilterRegistrationBean:
+        // Security 7's SecurityContextHolderFilter laadt aan het begin van de chain een verse
+        // (lege, stateless) context en overschrijft een buiten-de-chain gezette authenticatie
+        // stilzwijgend (403 ondanks geldige headers; gemeten in inventory, zie AGENTS §8).
+        // RS256-bearer decode blijft leidend: de filter vult alleen aan als er nog geen
+        // authenticatie is (bearer-filter draait eerder in de chain).
+        .addFilterBefore(
+            new GatewayClaimsFilter(gatewaySecret),
+            org.springframework.security.web.authentication.AnonymousAuthenticationFilter.class)
         .authorizeHttpRequests(
             auth ->
                 auth.requestMatchers(
@@ -48,6 +65,11 @@ public class SecurityConfig {
                         "/auth/refresh",
                         "/auth/logout",
                         "/invites/accept")
+                    .permitAll()
+                    // /internal/**: geen JWT/gateway-headers — de guard is InternalSecretFilter
+                    // (X-Internal-Secret), als FilterRegistrationBean order -102 vóór deze chain.
+                    // Zonder permitAll hier faalt de interne call op authenticated() → 401.
+                    .requestMatchers("/internal/**")
                     .permitAll()
                     // NB: /v3/api-docs.yaml is een zusterpad van /v3/api-docs/** — expliciet noemen
                     .requestMatchers(
@@ -98,5 +120,20 @@ public class SecurityConfig {
   @Bean
   public PasswordEncoder passwordEncoder() {
     return PasswordEncoderFactories.createDelegatingPasswordEncoder();
+  }
+
+  /**
+   * X-Internal-Secret-guard op /internal/** (spec §4.7; fase 5: diet-profiles-endpoint). Order
+   * -102: vóór de security-chain (-100). Secret uit env {@code INTERNAL_SHARED_SECRET} (leeg →
+   * fail-closed: alles 404).
+   */
+  @Bean
+  public FilterRegistrationBean<InternalSecretFilter> internalSecretFilter(
+      @Value("${auth.internal.secret:}") String secret) {
+    FilterRegistrationBean<InternalSecretFilter> registration =
+        new FilterRegistrationBean<>(new InternalSecretFilter(secret));
+    registration.addUrlPatterns("/internal/*");
+    registration.setOrder(-102);
+    return registration;
   }
 }

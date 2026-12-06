@@ -19,6 +19,12 @@ server:
 auth:
   cache:
     household-check-ttl-seconds: ${CACHE_TTL_SECONDS:300}
+  # Fase 5: interne API's (X-Internal-Secret-guard) + gateway-claims (fase 5-slice 0).
+  # Leeg → fail-closed (alles 404) resp. gateway-headers worden genegeerd.
+  internal:
+    secret: ${INTERNAL_SHARED_SECRET:}
+  gateway:
+    secret: ${GATEWAY_SHARED_SECRET:}
   # RS256-sleutelpaar (slice 3c): downstream services decoderen met dezelfde public key.
   # Expliziet via env-placeholder (geen relaxed-binding-gis op AUTH_JWT_*-namen).
   # Leeg → JwtTokenIssuer genereert een dev-keypair (alleen OK zolang niemand meekijkt).
