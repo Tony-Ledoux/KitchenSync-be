@@ -12,5 +12,12 @@ public interface RatingRepository {
 
   Rating save(Rating rating);
 
+  /**
+   * Bestaande rating van één huishouden aan één recept — input voor de upsert-semantiek
+   * (gebruikersbeslissing V1, docs/open-questions-fase4-5.md): {@code Optional.empty()} als het
+   * huishouden het recept nog niet heeft beoordeeld.
+   */
+  Optional<Rating> findByRecipeIdAndHouseholdId(UUID recipeId, UUID householdId);
+
   Optional<RatingSummary> findSummaryByRecipeId(UUID recipeId);
 }

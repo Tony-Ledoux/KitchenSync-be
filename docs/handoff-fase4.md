@@ -39,7 +39,7 @@
 | 4b | Flyway-migraties (recipes/recipe_ingredients/recipe_tags/ratings) + JPA-entities + repository-adapters (effectieve-catalogus-query, tenant-filter), Testcontainers MySQL, ArchUnit | âœ… groen (52 tests: +20 persistentie/smoke) | `fa5bd7c` |
 | 4c | Security: RS256-JWT, ROLE_ADMIN, X-Household-Id â†” hh-claim, RFC-7807, InternalSecretFilter + WebClient-fundering (singleton inventoryWebClient) | âœ… groen (72 tests: +16 security/wiring/parse) | `3d68640` |
 | 4d | Recepten-API: GET list/detail (incl. rating-gemiddelde), POST handmatig, submit-for-review, fork | âœ… groen (83 tests: +11 API + security-404â†’200) | *deze commit* |
-| 4e | Ratings: POST /api/recipes/{id}/ratings (score 1-5 + comment) | â€” | â€” |
+| 4e | Ratings: POST /api/recipes/{id}/ratings (score 1-5 + comment) — upsert per huishouden (default V1) | ✅ groen (88 tests: +5 API) | *deze commit* |
 | 4f | Available + generate: GET /api/recipes/available (rule-based, voorraad-scoring via inventory-client) + POST /api/recipes/generate (LlmClient-port + stub; zonder LLM â†’ bestaand beste recept, Â§5.3) | â€” | â€” |
 | 4g | Admin: /admin/submissions/recipes (list/approve/reject) + /admin/recipes (POST/PUT) + gateway-route vÃ³Ã³r inventory-admin | â€” | â€” |
 | 4h | Interne API's: GET /internal/recipes?ids=â€¦ + /internal/recipes/search?ingredients=â€¦ + secret-guard | â€” | â€” |
@@ -194,26 +194,26 @@ patroon** hierboven toepast. Concreet:
 
 ## Volgende stap
 
-**Slice 4e â€” ratings** (spec Â§4.4 + default V1 `docs/open-questions-fase4-5.md`:
-**upsert per huishouden**):
-- `RatingRepository`-port uitbreiden met `findByRecipeIdAndHouseholdId(...)` (upsert-
- semantiek) + adapter-methode.
-- `application`: `RatingUseCases.rate(recipeId, householdId, request)` â€” bestaande rating
-  per huishouden bijwerken (score 1-5 + optionele comment), anders aanmaken; recept moet
-  effectief zijn (404/403-patroon 4d).
-- `adapter.in`: `POST /api/recipes/{id}/ratings` in `RecipeController` (statuskeuze:
-  200 â€” upsert kan een bestaande rating bijwerken).
-- Tests: `RecipeApiTest` uitbreiden (rate nieuw â†’ summary zichtbaar in detail; rate
-  opnieuw â†’ upsert, gemiddelde/aantal consistent; score 0/6 â†’ 400; vreemd huishouden
-  recept â†’ 403).
-- SecurityFilterChainTest: geen 404-ankers meer op /api/recipes (4d al bijgewerkt).
+**Slice 4f — available + generate** (spec §4.4/§5.3 + defaults V3/V4
+`docs/open-questions-fase4-5.md`):
+- `GET /api/recipes/available` (rule-based, **gebruikt `inventoryWebClient`** →
+  inventory `/internal/items?householdId=…`): coverage-ranking =
+  (aantal in voorraad / totaal), dalend; per recept matched/missing-ingredienten;
+  `missingOnly=true` → alleen recepten zonder missende ingredienten.
+- `POST /api/recipes/generate`: `LlmClient`-port (adapter.out.clients, OpenAI-compatibel,
+  timeout 15s) + stub: zonder LLM → bestaand beste recept (§5.3) met HTTP 200 +
+  metadata (default V4: geen HTTP 409).
+- `application`: `RecipeAvailabilityUseCases` + `RecipeGenerationUseCases`;
+  inventory-client in `adapter.out.clients` (singleton-patroon §8.47, secret per-request).
+- Tests: inventory-response stubben (MockRestServiceServer of fake transport).
+- Let op: V2 (allergeen-filter §4.4) komt hier — inventory krijgt eerst een
+  allergenen-veld + interne route (V2-default; inventory-slice vóór of tijdens 4f).
 
-**Slice 4d afgerond** â€” notities:
-- `RecipeApiTest` deelt de Testcontainers-MySQL; een GLOBAL recept uit deze klasse lekte
-  in `RecipeRepositoryAdapterTest` (die asserteert op schone state) â†’ `@AfterEach`-cleanup
-  toegevoegd. Lessie: nieuwe API-tests op een **gedeelde** container moeten nÃ¡
-  elke test opschonen, niet alleen vÃ³Ã³r.
-- SecurityFilterChainTest `validTokenPassesSecurityAndFilter`: 404 â†’ 200 (Â§8.38-patroon
-  zoals verwacht).
-- Defaults aangenomen uit `docs/open-questions-fase4-5.md`: V2 (allergeen-filter komt
-  in 4f + inventory-allergenen), V7 (eigen recept rating: ja â€” 4e).
+**Slice 4e afgerond** — notities:
+- Default V1 (upsert per huishouden) uitgevoerd: `findByRecipeIdAndHouseholdId`
+  in port + adapter; `RatingUseCases.rate` (bestaande rating → id meenemen;
+  response bevat het recept-summary: gemiddelde + aantal).
+- Twee bekende valkuilen opgelopen (§8.16/§8.43-patroon): ontbrekende imports gaven
+  stale-class "Unresolved compilation problem" (500 i.p.v. compile-fout) —
+  `clean test` was de refugee. Lessie: bij 500's in een nieuwe slice EERST
+  `clean test` voor debug-werk.

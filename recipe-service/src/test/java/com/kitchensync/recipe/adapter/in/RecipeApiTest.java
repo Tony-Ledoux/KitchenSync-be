@@ -380,7 +380,132 @@ class RecipeApiTest {
         .isNotFound();
   }
 
+  // --- POST /api/recipes/{id}/ratings (slice 4e: upsert per huishouden, default V1) ---
+
+  @Test
+  void rateNewRecipeShowsSummaryInDetail() {
+    String created = createRecipeA("Spaghetti Bolognese", "8712345678913");
+    String id = extractId(created);
+
+    String response =
+        restTestClient
+            .post()
+            .uri("/api/recipes/" + id + "/ratings")
+            .header("Authorization", tokenA)
+            .header("X-Household-Id", householdA.toString())
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("{\"score\":5,\"comment\":\"Lekker\"}")
+            .exchange()
+            .expectStatus()
+            .isOk()
+            .returnResult(String.class)
+            .getResponseBody();
+
+    assertThat(response).contains("\"score\":5");
+    assertThat(response).contains("\"averageScore\":5.0");
+    assertThat(response).contains("\"ratingCount\":1");
+
+    String detail =
+        restTestClient
+            .get()
+            .uri("/api/recipes/" + id)
+            .header("Authorization", tokenA)
+            .header("X-Household-Id", householdA.toString())
+            .exchange()
+            .expectStatus()
+            .isOk()
+            .returnResult(String.class)
+            .getResponseBody();
+    assertThat(detail).contains("\"averageScore\":5.0");
+    assertThat(detail).contains("\"ratingCount\":1");
+  }
+
+  @Test
+  void rateTwiceUpsertsPerHousehold() {
+    String created = createRecipeA("Spaghetti Bolognese", "8712345678913");
+    String id = extractId(created);
+
+    String first = rate(id, tokenA, householdA, "{\"score\":5}");
+    String second = rate(id, tokenA, householdA, "{\"score\":3,\"comment\":\"tweede keer\"}");
+
+    // Upsert: zelfde id, nieuwe score; summary blijft 1 stem (gebruikersbeslissing V1).
+    String firstId = extractId(first);
+    String secondId = extractId(second);
+    assertThat(secondId).isEqualTo(firstId);
+    assertThat(second).contains("\"score\":3");
+    assertThat(second).contains("\"averageScore\":3.0");
+    assertThat(second).contains("\"ratingCount\":1");
+  }
+
+  @Test
+  void rateWithInvalidScoreIs400() {
+    String created = createRecipeA("Spaghetti Bolognese", "8712345678913");
+    String id = extractId(created);
+
+    String response =
+        restTestClient
+            .post()
+            .uri("/api/recipes/" + id + "/ratings")
+            .header("Authorization", tokenA)
+            .header("X-Household-Id", householdA.toString())
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("{\"score\":6}")
+            .exchange()
+            .expectStatus()
+            .isBadRequest()
+            .returnResult(String.class)
+            .getResponseBody();
+
+    assertThat(response).contains("\"code\":\"bad-request\"");
+  }
+
+  @Test
+  void rateForeignHouseholdRecipeIs403() {
+    String created = createRecipeA("Spaghetti Bolognese", "8712345678913");
+    String id = extractId(created);
+
+    restTestClient
+        .post()
+        .uri("/api/recipes/" + id + "/ratings")
+        .header("Authorization", tokenB)
+        .header("X-Household-Id", householdB.toString())
+        .contentType(MediaType.APPLICATION_JSON)
+        .body("{\"score\":4}")
+        .exchange()
+        .expectStatus()
+        .isEqualTo(HttpStatus.FORBIDDEN);
+  }
+
+  @Test
+  void rateUnknownRecipeIs404() {
+    restTestClient
+        .post()
+        .uri("/api/recipes/" + UUID.randomUUID() + "/ratings")
+        .header("Authorization", tokenA)
+        .header("X-Household-Id", householdA.toString())
+        .contentType(MediaType.APPLICATION_JSON)
+        .body("{\"score\":4}")
+        .exchange()
+        .expectStatus()
+        .isNotFound();
+  }
+
   // --- Helper ---
+
+  private String rate(String recipeId, String token, UUID householdId, String body) {
+    return restTestClient
+        .post()
+        .uri("/api/recipes/" + recipeId + "/ratings")
+        .header("Authorization", token)
+        .header("X-Household-Id", householdId.toString())
+        .contentType(MediaType.APPLICATION_JSON)
+        .body(body)
+        .exchange()
+        .expectStatus()
+        .isOk()
+        .returnResult(String.class)
+        .getResponseBody();
+  }
 
   /** Eerste "id"-veld uit een JSON-antwoord (test-hulp, geen JSON-library-nodig). */
   private static String extractId(String json) {

@@ -1,5 +1,9 @@
 package com.kitchensync.recipe.adapter.in;
 
+import com.kitchensync.recipe.application.RatingUseCases;
+import com.kitchensync.recipe.application.RatingUseCases.RateRequest;
+import com.kitchensync.recipe.application.RatingUseCases.RatingResponse;
+import com.kitchensync.recipe.application.RatingUseCases.RatingResult;
 import com.kitchensync.recipe.application.RecipeApiException;
 import com.kitchensync.recipe.application.RecipeDtos.CreateRecipeRequest;
 import com.kitchensync.recipe.application.RecipeDtos.RecipePage;
@@ -32,9 +36,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class RecipeController {
 
   private final RecipeUseCases useCases;
+  private final RatingUseCases ratingUseCases;
 
-  public RecipeController(RecipeUseCases useCases) {
+  public RecipeController(RecipeUseCases useCases, RatingUseCases ratingUseCases) {
     this.useCases = useCases;
+    this.ratingUseCases = ratingUseCases;
   }
 
   @GetMapping
@@ -68,6 +74,24 @@ public class RecipeController {
   @ResponseStatus(HttpStatus.CREATED)
   public RecipeResponse fork(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
     return useCases.fork(id, householdId(jwt));
+  }
+
+  /**
+   * Beoordeling (spec §4.4, slice 4e): upsert per huishouden (gebruikersbeslissing V1) — 200 met de
+   * rating + het bijgewerkte recept-summary (gemiddelde + aantal).
+   */
+  @PostMapping("/{id}/ratings")
+  public RatingResponse rate(
+      @PathVariable UUID id, @RequestBody RateRequest request, @AuthenticationPrincipal Jwt jwt) {
+    RatingResult result = ratingUseCases.rate(id, householdId(jwt), request);
+    return new RatingResponse(
+        result.rating().id(),
+        result.rating().recipeId(),
+        result.rating().householdId(),
+        result.rating().score(),
+        result.rating().comment(),
+        result.summary().averageScore(),
+        result.summary().count());
   }
 
   // --- Helpers (patroon inventory CatalogController) ---

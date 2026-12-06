@@ -434,6 +434,16 @@ verzamelde-expliciet-request) met 18 open punten + defaults; de agent werkt de d
 uit zolang de gebruiker afwezig is. Aangenomen voor 4d/4e: V2 (allergeen-filter komt
 met inventory-allergenen in 4f), V7 (elk effectief recept rating-baar).
 
+**Slice 4e (ratings)** — `POST /api/recipes/{id}/ratings` met **upsert-per-huishouden**
+(default V1): `RatingRepository.findByRecipeIdAndHouseholdId` + `RatingUseCases.rate`;
+de response bevat het recept-summary (gemiddelde + aantal). 5 API-tests → 88 groen.
+
+Twee bekende valkuilen opgelopen (beide §8.16/§8.43-patroon): een ontbrekende
+`Recipe`-import in een use-case gaf een stale-class-"Unresolved compilation problem"
+(500 i.p.v. compile-fout), en een vergeten class-import in de controller. Lessie:
+bij 500's in een nieuwe slice EERST `clean test` — de class-file liegt over
+compiler-fouten heen.
+
 ---
 
 ## 4. Kwaliteitsgarde (agent readiness)

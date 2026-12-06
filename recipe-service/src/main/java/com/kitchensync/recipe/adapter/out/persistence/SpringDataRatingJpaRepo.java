@@ -17,4 +17,7 @@ public interface SpringDataRatingJpaRepo extends JpaRepository<RatingEntity, UUI
    */
   @Query("select r.score from RatingEntity r where r.recipeId = :recipeId")
   List<Integer> scoresByRecipeId(UUID recipeId);
+
+  /** Upsert-input (slice 4e): bestaande rating van dit huishouden aan dit recept. */
+  RatingEntity findByRecipeIdAndHouseholdId(UUID recipeId, UUID householdId);
 }
