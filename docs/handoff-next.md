@@ -12,8 +12,8 @@
 | 1. Scaffold | ✅ afgerond | CI-groen |
 | 2. auth-service | ✅ afgerond | 78 |
 | 3. inventory-service | ✅ afgerond (compose + e2e bewezen) | 126 |
-| 4. recipe-service | ✅ afgerond (compose + e2e bewezen: 25 seed-recepten via gateway) | 120 |
-| 5. menu + shopping-list + notification + gateway | ⬜ nog niet gestart | — |
+| 4. recipe-service | ✅ afgerond (compose + e2e bewezen: 25 seed-recepten via gateway; commit `1a79156`) | 120 |
+| 5. menu + shopping-list + notification + gateway | 🟡 gestart — **slice 0 (JWT-trust-retrofit) half af, NIET gecommit** (zie hieronder) | — |
 | 6. Polish | ⬜ | — |
 
 ## Wat is er al klaar voor fase 4 (recipe-service)?
@@ -44,7 +44,7 @@
 | 4h | Interne API's: `GET /internal/recipes?ids=…` + `/internal/recipes/search?ingredients=…` + secret-guard | ✅ |
 | 4i | Catalogus-cache laag 2: Caffeine TTL 300s + invalidatie op mutaties (patroon inventory 3i) | ✅ |
 | 4j | Seeds: 25 GLOBAL recepten (eigen set, default V6 — TheMealDB afgezworen conform 3j) + runner + attribution | ✅ |
-| 4k | Fase-afsluiting: mvn verify, compose + e2e, ai-use.md, AGENTS §8 | open |
+| 4k | Fase-afsluiting: mvn verify, compose + e2e, ai-use.md, AGENTS §8 | ✅ |
 
 ## Wat moet er in fase 5? (spec §9)
 
@@ -147,10 +147,49 @@ $env:JAVA_HOME="C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot"
 docker compose up -d --build                    # hele stack
 ```
 
-## Openstaande vraag (voor de gebruiker, bij 4e)
+## Actuele staat — fase 5, slice 0: JWT-trust-retrofit (NOT gecommit, dec 2026)
 
-**Ratings-semantiek**: één rating per huishouden per recept (upsert) of meerdere
-ratings toegestaan (gemiddeld)? De spec (§3.4) zegt alleen "ratings (id,
-recipe_id, household_id, score, comment)". Het schema laat meerdere toe; de
-use-case moet kiezen. Advies: **upsert per huishouden** (één stem per huishouden,
-consistenter met "het huishouden beoordeelt").
+Werkboom na fase-4-commit `1a79156`. slice 0 ombouwt auth/inventory van RS256-decode naar
+gateway-headers + `X-Gateway-Secret`-guard (hybride model, zie "JWT-architectuurbeslissing").
+
+**Wat er al ligt (uncommitted):**
+
+- **inventory-service** (herkommings-route ≈ af):
+  - RS256-decode verwijderd (`inventory.jwt.public-key-pem` weg → `inventory.gateway.secret`);
+    `HouseholdContextFilter` + `RsaPublicKeyParsingTest` verwijderd.
+  - Nieuw: `GatewayClaimsFilter` (headers → SecurityContext, fail-closed op secret).
+  - Controllers (`CatalogController`, `ItemController`, `WasteController`) lezen
+    `X-Household-Id`-header i.p.v. hh-claim-uit-JWT.
+  - `SecurityConfig`: `GatewayClaimsFilter` zit INSIDE de chain via
+    `addFilterBefore(..., AnonymousAuthenticationFilter.class)` — de fix voor het
+    Security-7-probleem hieronder. **Nog niet gebuild/getest**: verifiëren met
+    `.\mvnw.cmd -q -pl inventory-service test` (CatalogApiTest deels herschreven).
+- **auth-service** (deels):
+  - Nieuw: `GatewayClaimsFilter`, `InternalSecretFilter`, `InternalDietProfilesController` +
+    `DietProfilesUseCases` (V16: `GET /internal/households/{id}/diet-profiles`), tests groen (83).
+  - ⚠️ `SecurityConfig` registreert `GatewayClaimsFilter` nog via **FilterRegistrationBean**
+    (order -101) → **dezelfde addFilterBefore-fix toepassen** als inventory.
+  - `spring-webflux`-dependency toegevoegd (invite-mail-client, fase 5 — nog niet gebouwd).
+- **Valkuil (nog niet in AGENTS §8 — bij commit toevoegen)**: Security 7's
+  `SecurityContextHolderFilter` laadt aan het begin van de chain een verse (lege, stateless)
+  context; een authenticatie die een BUITEN-de-chain-filter (FilterRegistrationBean) zette werd
+  stilzwijgend overschreven → 403 ondanks geldige headers. Fix: filter in de chain zetten via
+  `addFilterBefore(..., AnonymousAuthenticationFilter.class)`.
+- **recipe-service**: nog op het RS256-model — retrofit nog te doen (na inventory/auth bewezen).
+- **api-gateway**: JWT-GlobalFilter + header-injectie + header-stripping (V8) nog niet gebouwd;
+  zolang die er niet is is het nieuwe model end-to-end niet testbaar (services accepteren
+  headers alleen met geldige `X-Gateway-Secret`).
+
+**Volgorde vanaf hier** (docs/open-questions-fase4-5.md — defaults doorlopen met gebruiker,
+dec 2026; alle fase-5-defaults bevestigd, behoudens V1-override hieronder):
+1. inventory-test verifiëren (addFilterBefore-fix) → auth aan dezelfde fix → recipe-retrofit.
+2. **V1-override (gebruiker, dec 2026)**: recipe-service ratings van upsert-per-huishouden
+   verbouwen naar **meerdere ratings toegestaan, gemiddeld over alle rijen** — kleine refactor
+   (geen migratie; zie open-questions-fase4-5.md V1), eigen commit.
+3. Gateway: JWT-GlobalFilter + strip/inject + rate limiting (V8/V9).
+4. Nieuwe services: menu (V15-port-per-service/V17), shopping-list (V13/V14), notification
+   (V11/V12) — direct op het header-model.
+5. Compose-poorten op 127.0.0.1 (V10) + full-stack-e2e.
+
+**Vóór de slice-0-commit verplicht**: ai-use.md + AGENTS §8 bijwerken (§5.6/§10) — de
+SecurityContextHolderFilter-valkuil hierboven is §8-materiaal.

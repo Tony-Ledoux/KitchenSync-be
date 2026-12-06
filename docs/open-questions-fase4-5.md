@@ -4,6 +4,11 @@
 > werken. Elke open vraag hieronder heeft een **default** — de agent werkt die default
 > uit en markeert per slice waar een default is aangenomen. Overruling later is
 > meestal een kleine refactor (impact per vraag vermeld).
+>
+> **Update dec 2026 (sessie 2)**: fase 4 (V1–V7) is af en gecommit met de defaults
+> hieronder. Fase 5-slice 0 (JWT-trust-retrofit, V8/V18) is half af. De gebruiker
+> doorloopt nu de defaults vóórdat fase 5 verder gaat — statussen per vraag zijn
+> hieronder bijgewerkt; overruling na bevestiging = kleine refactor (impact vermeld).
 
 Legenda: ✅ = met default uitgewerkt · 🔶 = default aangenomen, later te verifiëren · ⬜ = open
 
@@ -11,18 +16,23 @@ Legenda: ✅ = met default uitgewerkt · 🔶 = default aangenomen, later te ver
 
 ## Fase 4 (recipe-service)
 
-### V1 (slice 4e) — Ratings-semantiek: upsert of meerdere ratings? 🔶
+### V1 (slice 4e) — Ratings-semantiek: upsert of meerdere ratings? 🔴 OVERRULDT door gebruiker (dec 2026) — refactor open
 
-- **Context**: spec §3.4-schema laat meerdere ratings per huishouden toe; de use-case
-  moet kiezen. Handoff adviseerde **upsert per huishouden** ("één stem per huishouden,
-  consistenter met 'het huishouden beoordeelt'").
-- **Default (uitgevoerd)**: **upsert per huishouden per recept** — POST met bestaande
-  rating werkt die bij (score + comment). Repository-port krijgt
-  `findByRecipeIdAndHouseholdId(...)`; het gemiddelde/aantal in het detail blijft
-  ongewijzigd (één rating per stem → gemiddeld over huishoudens).
-- **Impact bij overruling**: repository-port + adapter + 1-2 tests; summary-logica niet.
+- **Oorspronkelijke default (uitgevoerd, gecommit `824142a`)**: upsert per huishouden per
+  recept — POST met bestaande rating werkt die bij (score + comment).
+- **Gebruikersoverride (dec 2026)**: **meerdere ratings per huishouden toegestaan**; het
+  gemiddelde/aantal aggregateert over ALLE rating-rijen (het huishouden kan multiple stems
+  uitbrengen).
+- **Benodigde refactor** (klein; schema needs geen migratie — er is géén unique-constraint op
+  (recipe_id, household_id), de upsert zit puur in de applicatielaag):
+  - `RatingUseCases`: upsert-tak (`findByRecipeIdAndHouseholdId` → bestaande bijwerken)
+    vervangen door always-insert.
+  - `RatingRepository`-port + adapters: `findByRecipeIdAndHouseholdId` vervallen (of alleen
+    nog voor tests/audit).
+  - Tests: upsert-test → "twee ratings van hetzelfde huishouden" + gemiddelde-over-rijen-assert.
+  - Summary-logica (gemiddelde + aantal) blijft zoals is — die aggregateert al over alle rijen.
 
-### V2 (slice 4d/4f + fase 5 §5.2) — Allergeen-model ontbreekt ⬜
+### V2 (slice 4d/4f + fase 5 §5.2) — Allergeen-model ontbreekt ✅ (uitgevoerd, gecommit; fase-5-menu-scoring volgt dit model)
 
 - **Context**: spec §4.4 ("filter op tag/**allergeen**/scope") en §5.2 (hard
   allergeen-filter in menu-scoring) vragen allergeen-bewustzijn, maar **producten hebben
@@ -31,7 +41,7 @@ Legenda: ✅ = met default uitgewerkt · 🔶 = default aangenomen, later te ver
 - **Opties**: (a) allergenen-veld op `Product` (Mongo is schemaless → additief, geen
   migratie; seeds krijgen allergenen), (b) fuzzy name-match (fragiel, afgewezen),
   (c) uitstellen (schendt §4.4/§5.2).
-- **Default (uit te werken)**: **(a)** — optioneel `allergens`-veld (vrije strings,
+- **Default (uitgevoerd)**: **(a)** — optioneel `allergens`-veld (vrije strings,
   lowercase-genormaliseerd, idem-tag-patroon) op `Product`; seeds krijgen allergenen
   waar van toepassing (melk, eieren, gluten, noten, vis, …); inventory krijgt een
   interne route `GET /internal/products?allergens=…` (EAN's dat matchen); recipe-list
@@ -39,30 +49,30 @@ Legenda: ✅ = met default uitgewerkt · 🔶 = default aangenomen, later te ver
   inventory-client, conform handoff-fase4); menu-scoring (fase 5) gebruikt dezelfde data.
 - **Impact bij overruling**: inventory Product/DTO/seed + recipe-filter + menu-engine.
 
-### V3 (slice 4f) — Semantiek `GET /api/recipes/available` + `missingOnly` 🔶
+### V3 (slice 4f) — Semantiek `GET /api/recipes/available` + `missingOnly` ✅ (uitgevoerd, gecommit)
 
 - **Context**: spec §4.4: "Altijd rule-based: welk bestaand recept past best bij huidige
   voorraad (`missingOnly=true`)". Dekking: §5.3 noemt "3/5 ingredienten aanwezig" als
   voorbeeld.
-- **Default (uit te werken)**: ranking op **coverage** = (aantal ingredienten in voorraad
+- **Default (uitgevoerd)**: ranking op **coverage** = (aantal ingredienten in voorraad
   / totaal), dalend; respons bevat per recept `matchedIngredients`/`missingIngredients`
   + `coverage`. `missingOnly=true` → alleen recepten met **nul** missende ingredienten
   ("nu te koken"); default `false` → alles, gerangschikt. Optioneel `minCoverage`
   (default 0).
 - **Impact bij overruling**: alleen de filter-parameter + tests.
 
-### V4 (slice 4f) — Generate-fallback (§5.3): 200+metadata of HTTP 409? 🔶
+### V4 (slice 4f) — Generate-fallback (§5.3): 200+metadata of HTTP 409? ✅ (uitgevoerd, gecommit)
 
 - **Context**: §5.3: "zonder LLM geeft het bestaande best passende recept terug … met
   een `409 RecipeNotGenerated`-achtige melding **in metadata**". Dubbellezig: HTTP-409
   of alleen een metadata-melding?
-- **Default (uit te werken)**: **HTTP 200** met het bestaande beste recept + responsmetadata
+- **Default (uitgevoerd)**: **HTTP 200** met het bestaande beste recept + responsmetadata
   `generation: {performed: false, reason: "no-llm", fallbackRecipeId: …}`. Reden: een 409
   met een bruikbaar recept in de body is client-onvriendelijk; "in metadata" lezen wij als
   letterlijk metadata-veld. Geen gefingeerde recepten (spec-safe).
 - **Impact bij overruling**: statuscode + 1 test.
 
-### V5 (slice 4g) — Submit-queue-aggregatie over PRODUCT|RECIPE ⬜
+### V5 (slice 4g) — Submit-queue-aggregatie over PRODUCT|RECIPE ✅ (uitgevoerd, gecommit)
 
 - **Context**: spec §4.2: "Submit-queue over beide catalogustypes (gateway aggregaat of
   2 calls)".
@@ -72,7 +82,7 @@ Legenda: ✅ = met default uitgewerkt · 🔶 = default aangenomen, later te ver
   2 calls (inventory + recipe) en combineert client-side.
 - **Impact bij overruling**: gateway-filter + route (en de admin-security-tests).
 
-### V6 (slice 4j) — Recept-seeds: TheMealDB (spec §12.3) of eigen set (precedent 3j)? ⬜
+### V6 (slice 4j) — Recept-seeds: TheMealDB (spec §12.3) of eigen set (precedent 3j)? ✅ (uitgevoerd, gecommit)
 
 - **Context**: spec §12.3 zegt "recepten uit TheMealDB (free tier)"; het repo bevat
   géén `ingredient-mapping.json` en de generator draait niet (geen netwerk in build).
@@ -85,7 +95,7 @@ Legenda: ✅ = met default uitgewerkt · 🔶 = default aangenomen, later te ver
   bijgewerkt. TheMealDB blijft een optie voor fase 6 als de gebruiker dat liever heeft.
 - **Impact bij overruling**: alleen generator + seed-JSON + runner-input.
 
-### V7 (slice 4e) — Mag je je eigen (privé-)recept beoordelen? 🔶
+### V7 (slice 4e) — Mag je je eigen (privé-)recept beoordelen? ✅ (uitgevoerd, gecommit)
 
 - **Default (uit te werken)**: **ja** — elk effectief recept (GLOBAL of eigen
   HOUSEHOLD/PENDING) kan beoordeeld worden; simpelst, geen spec-verbod. Alleen-GLOBAL
@@ -95,7 +105,7 @@ Legenda: ✅ = met default uitgewerkt · 🔶 = default aangenomen, later te ver
 
 ## Fase 5 (menu + shopping-list + notification + gateway + JWT-retrofit)
 
-### V8 (slice 0 JWT-retrofit) — Gateway stript inkomende identiteits-headers ⬜
+### V8 (slice 0 JWT-retrofit) — Gateway stript inkomende identiteits-headers 🟡 (in uitvoering: services lezen headers + secret-guard; gateway-strip/inject nog te bouwen)
 
 - **Default (uit te werken)**: de gateway verwijdert **altijd** inkomende
   `X-User-Id`/`X-Household-Id`/`X-Role`/`X-Gateway-Secret`-headers van externe requests
@@ -155,7 +165,12 @@ Legenda: ✅ = met default uitgewerkt · 🔶 = default aangenomen, later te ver
   afgevinkt → status COMPLETED + event). Gateway: SSE-passthrough (geen buffering);
   geverifieerd in de full-stack-e2e.
 
-### V15 (fase 5) — LlmClient-port: één per service of gedeeld? 🔶
+### V15 (fase 5) — LlmClient-port: één per service of gedeeld? ✅ (bevestigd dec 2026: port per service)
+
+- **Beslissing (gebruiker, dec 2026)**: **port per service** — een dedicated llm-service is
+  afgewogen (voordeel: centralized keys/prompts/adapter; nadeel: +1 service-boilerplate,
+  afwijking van de spec-servicelijst, extra hop; rule-fallback moet bij de aanroeper blijven)
+  en bewust verworpen. Default hieronder staat als uitvoeringsplan.
 
 - **Default (uit te werken)**: **één `LlmClient`-port per service** die een LLM nodig
   heeft (menu + recipe), OpenAI-compatibele chat-completions-adapter in
@@ -163,7 +178,7 @@ Legenda: ✅ = met default uitgewerkt · 🔶 = default aangenomen, later te ver
   `MENU_ENGINE=auto|rules|llm`. Fout/timeout/geen-sleutel → rule-based fallback (nooit
   faalbaar). Prompts als template-bestand + voorbeeld in test (AGENTS §6-conventie).
 
-### V16 (fase 5) — Auth-interne diet-profiles-endpoint ⬜
+### V16 (fase 5) — Auth-interne diet-profiles-endpoint 🟡 (deels: endpoint + use-case gebouwd in auth, uncommitted; tests groen)
 
 - **Context**: spec §4.7 lijst `GET /internal/households/{id}/diet-profiles` — bestaat
   nog níét in auth-service (gevonden dec 2026).
@@ -179,7 +194,7 @@ Legenda: ✅ = met default uitgewerkt · 🔶 = default aangenomen, later te ver
   toevoegen aan menu-service** (secret-guarded, zelfde patroon) — consistent met de
   directe-REST-architectuur (geen broker). Spec §4.7-table later bijwerken (fase 6-docs).
 
-### V18 (fase 5) — Volgorde JWT-retrofit ⬜
+### V18 (fase 5) — Volgorde JWT-retrofit 🟡 (uitvoering gestart: slice 0 half af, zie docs/handoff-next.md "Actuele staat")
 
 - **Default (uit te werken)**: fase 4 (4d–4k) af op het **huidige** RS256-model (tests
   bestaan al), daarna **één "fase 5-slice 0: JWT-trust-retrofit"** vóór de nieuwe
@@ -190,23 +205,23 @@ Legenda: ✅ = met default uitgewerkt · 🔶 = default aangenomen, later te ver
 
 ## Samenvatting defaults (TL;DR)
 
-| # | Vraag | Default |
-|---|---|---|
-| V1 | Ratings | upsert per huishouden |
-| V2 | Allergenen | veld op Product + interne route + `avoidAllergen`-filter |
-| V3 | available | coverage-ranking; `missingOnly` = nul missend |
-| V4 | generate-fallback | 200 + metadata (géén HTTP 409) |
-| V5 | submit-queue | 2 calls, recipe-route vóór inventory-admin |
-| V6 | recept-seeds | eigen set (precedent 3j), EAN-referenties naar product-seed |
-| V7 | eigen recept rating | ja toegestaan |
-| V8 | gateway-headers | altijd strippen + injecteren |
-| V9 | rate limit | in-memory RateLimiter (géén Redis) |
-| V10 | poorten | services op 127.0.0.1 |
-| V11 | QR | ZXing + `INVITE_BASE_URL` |
-| V12 | mail-aanroepers | clients in auth/inventory/recipe; best-effort |
-| V13 | lijst-generate | actief menu dit weekeinde; 409 zonder menu |
-| V14 | SSE | SseEmitter + registry per lijst |
-| V15 | LLM | port per service; auto→rules-fallback |
-| V16 | diet-profiles | auth-interne route bouwen |
-| V17 | menu-interne API | `GET /internal/menus/active` bouwen |
-| V18 | volgorde | fase 4 eerst ( huidig model), dan retrofit, dan nieuwe services |
+| # | Vraag | Default | Status |
+|---|---|---|---|
+| V1 | Ratings | ~~upsert~~ → **meerdere ratings per huishouden (gemiddeld)** | 🔴 override — refactor open |
+| V2 | Allergenen | veld op Product + interne route + `avoidAllergen`-filter | ✅ uitgevoerd |
+| V3 | available | coverage-ranking; `missingOnly` = nul missend | ✅ uitgevoerd |
+| V4 | generate-fallback | 200 + metadata (géén HTTP 409) | ✅ uitgevoerd |
+| V5 | submit-queue | 2 calls, recipe-route vóór inventory-admin | ✅ uitgevoerd |
+| V6 | recept-seeds | eigen set (precedent 3j), EAN-referenties naar product-seed | ✅ uitgevoerd |
+| V7 | eigen recept rating | ja toegestaan | ✅ uitgevoerd |
+| V8 | gateway-headers | altijd strippen + injecteren | ✅ bevestigd; implementatie bij gateway-slice |
+| V9 | rate limit | in-memory RateLimiter (géén Redis) | ✅ bevestigd (dec 2026) |
+| V10 | poorten | services op 127.0.0.1 | ✅ bevestigd (dec 2026) |
+| V11 | QR | ZXing + `INVITE_BASE_URL` | ✅ bevestigd (dec 2026) |
+| V12 | mail-aanroepers | clients in auth/inventory/recipe; best-effort | ✅ bevestigd (dec 2026) |
+| V13 | lijst-generate | actief menu dit weekeinde; 409 zonder menu | ✅ bevestigd (dec 2026) |
+| V14 | SSE | SseEmitter + registry per lijst | ✅ bevestigd (dec 2026) |
+| V15 | LLM | port per service; auto→rules-fallback | ✅ bevestigd (dec 2026; llm-service afgewogen & verworpen) |
+| V16 | diet-profiles | auth-interne route bouwen | 🟡 bevestigd; deels gebouwd |
+| V17 | menu-interne API | `GET /internal/menus/active` bouwen | ✅ bevestigd (dec 2026) |
+| V18 | volgorde | fase 4 eerst, dan retrofit, dan nieuwe services | 🟡 retrofit half af |
