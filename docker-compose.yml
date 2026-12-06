@@ -179,9 +179,23 @@ services:
       MYSQL_PORT: "3306"
       MYSQL_USER: ${MYSQL_USER:-kitchensync}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-devonly-not-for-prod}
+      # Fase 5: gateway-claims trust (X-Gateway-Secret) + interne API's (X-Internal-Secret).
+      GATEWAY_SHARED_SECRET: dev-gateway-secret
+      INTERNAL_SHARED_SECRET: dev-internal-secret
+      # Downstream base-URL's (compose-netwerk).
+      AUTH_SERVICE_BASEURL: http://auth-service:8080
+      RECIPE_SERVICE_BASEURL: http://recipe-service:8082
+      INVENTORY_SERVICE_BASEURL: http://inventory-service:8081
+      # App-zonder-LLM: menu-LLM-client is een stub (rules-fallback, §5.1). Zonder LLM_API_KEY
+      # draait menu altijd rule-based.
+      SPRING_PROFILES_ACTIVE: stub-clients
     depends_on:
       mysql:
         condition: service_healthy
+      recipe-service:
+        condition: service_started
+      inventory-service:
+        condition: service_started
 
   shopping-list-service:
     build:

@@ -1,13 +1,34 @@
-﻿# Fase 1 smoke test: context laadt zonder databank (autoconfigure-classnamen per Boot 4)
+﻿# Test-config: Testcontainers MySQL levert de datasource (zie MySqlTestSupport +
+# @DynamicPropertySource in de testklassen). Geen autoconfigure-excludes — de app
+# draait in tests met echte MySQL (valkuil AGENTS §8.8: exclusies weghalen zodra
+# Testcontainers binnengaat).
 spring:
   application:
     name: menu-service-test
-  autoconfigure:
-    exclude:
-      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
-      - org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration
-      - org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration
-      - org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration
+  profiles:
+    # Actievere de stubs (app-zonder-clients + lege voorraad; StubClientConfig). De échte
+    # HTTP-clients gaan uit via menu.clients.*.enabled=false hieronder.
+    active: stub-clients
+  jpa:
+    hibernate:
+      ddl-auto: validate # schema komt uit Flyway-migraties (zelfde als prod)
+    open-in-view: false # zelfde als prod (application.yml)
+
+# JWT-trust (fase 5, hybride gateway-model): menu decodeert GEEN RS256 — de gateway
+# stuurt claims als headers + X-Gateway-Secret. Zonder secret trust de filter niet.
+menu:
+  gateway:
+    secret: test-gateway-secret
+  internal:
+    secret: test-internal-secret
+  engine: rules # tests exerciseerden de rule-based default (LLM-strategie is een stub)
+  clients:
+    auth:
+      enabled: false # tests stubben AuthClient zelf (geen outbound calls)
+    recipe:
+      enabled: false
+    inventory:
+      enabled: false
 
 server:
   port: 0

@@ -582,6 +582,28 @@ geeft `BaseBuilder<?>`, `MockServerWebExchange.from()` accepteert die direct —
 menu → lijst → SSE) is nog niet bewezen — menu/shopping-list/notification zijn nog
 scaffold. Volgende: menu-service.
 
+**Menu-service (fase 5, slice 1)** — volledig DDD-slice op het header-model (JWT-trust
+met X-Gateway-Secret, §8.50-52-patroon overgenomen): Flyway `V1__init_menu.sql`
+(menus/menu_items, MySQL 8.4), domein (`Menu` immutable + MenuItem-invarianten),
+`RuleBasedMenuStrategy` (spec §5.2: hard allergeen/dislike-filter, +30 voorraad,
++40 verbruik-eerst, +10 voorkeur, +15 variatie, 1× per week), `LlmClient`-port +
+OpenAI-compatibele adapter (`LLM_BASE_URL`/`LLM_API_KEY`, 15s timeout,
+`LlmUnavailableException` → rules-fallback §5.1), WebClient-singleton-patroon
+(auth/recipe/inventory-clients, §8.47) + stub-clients-profile, API
+(generate/next-week/PATCH/DELETE item) + interne recipe-route `/internal/recipes/all`
+(V17-achtig: de hele effectieve catalogus), ArchUnit + Testcontainers MySQL.
+25 nieuwe tests → menu 25 groen; volledige reactor groen.
+
+Twee gemeten lessen: (1) de allergeen-lookup hoort als expliciete field in de
+GenerationContext (een default-methode-op de interface is altijd leeg — de eerste
+versie van de filter-test faalde rood precies hierop); (2) "max 1× per week" is een
+selectie-regel, geen filter — een recept mag in de week zitten zolang het uniek is.
+
+**Eerlijk**: menu is nog niet end-to-end bewezen (compose + e2e komen bij
+fase-afsluiting); de LLM-prompt-template + parsing is een port — de adapter doet de
+ruwe chat-completions-roep, maar de menu-specifieke prompt/context-prompt komt in
+een latere slice (rules is de default backbone, §5.1).
+
 ---
 
 ## 4. Kwaliteitsgarde (agent readiness)

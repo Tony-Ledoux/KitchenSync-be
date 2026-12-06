@@ -11,7 +11,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Interne API (spec §4.7 + slice 4h): {@code GET /internal/recipes?ids=…} (receptdetails incl.
- * ingredienten voor menu-selectie) en {@code GET /internal/recipes/search?ingredients=…}
+ * ingredienten voor menu-selectie), {@code GET /internal/recipes/all?householdId=…} (hele
+ * effectieve catalogus, fase 5 menu-scoring) en {@code GET /internal/recipes/search?ingredients=…}
  * (catalogus-search voor AI-prompt-context).
  *
  * <p>Geen JWT hier: de guard is {@link InternalSecretFilter} (X-Internal-Secret). houseHoldId is
@@ -35,6 +36,15 @@ public class InternalRecipeController {
     return useCases.listEffective(householdId, null, null, 0, 500).recipes().stream()
         .filter(r -> ids.contains(r.id()))
         .toList();
+  }
+
+  /**
+   * Alle effectieve recepten van het huishouden (menu-scoring, fase 5: de hele catalogus zonder
+   * ingredient-filter). Zelfde tenant-scoping als {@link #byIds}.
+   */
+  @GetMapping("/all")
+  public List<RecipeResponse> all(@RequestParam UUID householdId) {
+    return useCases.listEffective(householdId, null, null, 0, 500).recipes();
   }
 
   /**
