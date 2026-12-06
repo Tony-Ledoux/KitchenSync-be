@@ -22,17 +22,21 @@ public record GenerateMenuRequest(
   }
 
   public LocalDate effectiveWeekStart() {
-    return weekStart == null ? WeekStarts.nextMonday() : weekStart;
+    return weekStart == null ? WeekStarts.thisWeekStart() : weekStart;
   }
 }
 
-/** Maandag van de komende week (spec §4.5 "dit weekeinde"-patroon; default weekStart). */
+/**
+ * Maandag van de (huidige) week — dezelfde semantiek als de shopping-list-default en {@code
+ * nextWeek} (gebruikersbeslissing dec 2026, AGENTS §8.58): de eerdere {@code nextMonday()}- default
+ * (maandag van de KOMENDE week) gaf een week-mismatch met de shopping-list-lookup {@code
+ * /internal/menus/active} (404 → lijst-generatie faalde).
+ */
 final class WeekStarts {
   private WeekStarts() {}
 
-  static LocalDate nextMonday() {
-    // TemporalAdjusters.next(MONDAY) geeft de EERSTE volgende maandag (niet vandaag).
+  static LocalDate thisWeekStart() {
     return LocalDate.now()
-        .with(java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.MONDAY));
+        .with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
   }
 }

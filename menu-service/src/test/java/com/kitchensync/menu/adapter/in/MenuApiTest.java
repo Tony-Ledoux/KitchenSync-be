@@ -93,9 +93,10 @@ class MenuApiTest {
   }
 
   @Test
-  void generateWithoutWeekStartDefaultsToNextMonday() {
-    // Default weekStart = volgende maandag; met stubs geen recepten → 404, maar het
-    // verzoek moet de default-pad volgen (geen 400 op weekStart).
+  void generateWithoutWeekStartDefaultsToThisWeekMonday() {
+    // Default weekStart = maandag van de HUIdIGE week (aligned met shopping-list +
+    // nextWeek; AGENTS §8.58); met stubs geen recepten → 404, maar het verzoek moet
+    // de default-pad volgen (geen 400 op weekStart).
     GatewayHeaders.apply(restTestClient.post(), userA, householdA, "USER")
         .uri("/api/menus/generate")
         .contentType(MediaType.APPLICATION_JSON)

@@ -118,11 +118,10 @@ try {
   $menu = Invoke-RestMethod -Uri "$Gateway/api/menus/generate" -Method Post -Headers $headers -Body $menuBody -ContentType "application/json"
   Check ($menu.items.Count -ge 1) "menu: $($menu.items.Count) items, engine=$($menu.engine)"
   $menu.items | ForEach-Object { Write-Host "    dag $($_.dayOfWeek): $($_.name)" }
-  # NB: de menu-default-weekStart (nextMonday) wijkt af van de shopping-list-default
-  # (previousOrSame Monday) — gevaar op week-mismatch. Daarom geeft de e2e de ACTUELE
-  # weekStart uit het menu-antwoord expliciet door aan de lijst-generatie (stap 7/8).
-  $menuWeekStart = $menu.weekStart
-  Write-Host "    weekStart: $menuWeekStart"
+  # NB: menu- en shopping-list-defaults zijn gealigneerd op previousOrSame(MONDAY)
+  # (gebruikersbeslissing dec 2026, AGENTS §8.58) — de lijst-stap hieronder gaat
+  # daarom ZONDER expliciete weekStart (default-pad end-to-end bewezen).
+  Write-Host "    weekStart: $($menu.weekStart)"
 } catch {
   Check $false "menu generate: $($_.Exception.Message)"
 }
@@ -130,9 +129,7 @@ try {
 # --- 7. Shopping-lijst genereren (menu − voorraad) ---
 Step "7. Shopping-lijst genereren"
 try {
-  $genUri = "$Gateway/api/shopping-lists/generate"
-  if ($menuWeekStart) { $genUri += "?weekStart=$menuWeekStart" }
-  $list = Invoke-RestMethod -Uri $genUri -Method Post -Headers $headers
+  $list = Invoke-RestMethod -Uri "$Gateway/api/shopping-lists/generate" -Method Post -Headers $headers
   Check ($null -ne $list.id) "lijst: $($list.items.Count) items, status=$($list.status)"
   $list.items | ForEach-Object { Write-Host "    $($_.name) [$($_.source)]" }
 } catch {
@@ -142,9 +139,7 @@ try {
 # --- 8. SSE-stream + afvinken (inventory van de lijst) ---
 Step "8. SSE + afvinken"
 try {
-  $genUri8 = "$Gateway/api/shopping-lists/generate"
-  if ($menuWeekStart) { $genUri8 += "?weekStart=$menuWeekStart" }
-  $list = Invoke-RestMethod -Uri $genUri8 -Method Post -Headers $headers
+  $list = Invoke-RestMethod -Uri "$Gateway/api/shopping-lists/generate" -Method Post -Headers $headers
   if ($list.items.Count -ge 1) {
     $first = $list.items[0]
     # SSE-luister via curl.exe in een achtergrond-proces (Start-Process — snel opstartend;

@@ -703,10 +703,14 @@ rule-based menu van 7 days, 18-item lijst, SSE `LIST_ITEM_UPDATED` + COMPLETED,
 rate-limit 429). Stack: 7 services + 3 DB's + Mailpit, gebouwd met de gefixte
 recipe-yml (SnakeYAML-gevalideerd).
 
+**Week-start-align (gebruikersbeslissing, direct na de eerste groene run)**:
+menu-default `nextMonday()` → `previousOrSame(MONDAY)` (`WeekStarts.thisWeekStart()`),
+aligned met shopping-list + `nextWeek`; de e2e-weekStart-doorgeef is verwijderd —
+de default-paden zijn nu end-to-end bewezen (tweede groene run zonder workaround).
+
 **Eerlijk**: de SSE-bewezen is één event (ITEM_UPDATED) + status-completie;
-reconnect-scenario's en LIST_COMPLETED-via-event zijn nog niet apart bewezen. De
-week-start-defaults zijn nog een open ontwerpvraag (§8.58). En de e2e is een
-demo-script, geen CI-gate (fase 6-materiaal).
+reconnect-scenario's en LIST_COMPLETED-via-event zijn nog niet apart bewezen. Het
+e2e-script is een demo, geen CI-gate (fase 6-materiaal).
 
 ---
 
@@ -765,5 +769,6 @@ De `LlmClient` is een **port** in de application-laag; de rule-based engine is d
 - **Fase 5 is end-to-end bewezen** (dec 2026): full-stack-e2e groen — register →
   login → huishouden → invite + QR-mail (Mailpit) → item → rule-based menu →
   shopping-lijst → SSE + afvinken → rate-limit. auth-service is inmiddels pure
-  issuer (geen RS256-decode meer, §8.56); open punt: week-start-defaults menu ↔
-  shopping-list (§8.58). Het e2e-script is een demo, nog geen CI-gate (fase 6).
+  issuer (geen RS256-decode meer, §8.56); week-start-defaults menu ↔ shopping-list
+  zijn gealigneerd op `previousOrSame(MONDAY)` (§8.58, gebruikersbeslissing). Het
+  e2e-script is een demo, nog geen CI-gate (fase 6).
