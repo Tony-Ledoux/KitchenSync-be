@@ -417,6 +417,23 @@ een security-afweging (lichte/testbare services vs. defense-in-depth) — de age
 legde het afwegingsaanbod bloot en documenteerde de keuze in de spec i.p.v. stil
 toe te passen.
 
+**Slice 4d (recepten-API)** — `RecipeUseCases` + `RecipeController` (GET list/detail met
+rating-summary, POST handmatig HOUSEHOLD, submit-for-review, fork) + `RecipeApiException`
+(RFC-7807-mapping in de advice). 13 API-tests tegen Testcontainers-MySQL → 83 groen.
+SecurityFilterChainTest: de 404-anker `validTokenPassesSecurityAndFilter` → 200
+(§8.38-patroon, precies zoals de slice-plan voorzag).
+
+Een meetbare les (→ handoff-fase4): `RecipeApiTest` deelt de **gedeelde**
+Testcontainers-MySQL met de adapter-tests; een GLOBAL recept uit `@BeforeEach` lekte
+naar `RecipeRepositoryAdapterTest` (dat een schone state asserteert). Fix: `@AfterEach`-
+cleanup. Lessie: tests op een gedeelde container moeten ná elk owned opschonen, niet
+alleen vóór.
+
+Bovendien: de **vragenlijst fase 4+5** (`docs/open-questions-fase4-5.md`, gebruiker
+verzamelde-expliciet-request) met 18 open punten + defaults; de agent werkt de defaults
+uit zolang de gebruiker afwezig is. Aangenomen voor 4d/4e: V2 (allergeen-filter komt
+met inventory-allergenen in 4f), V7 (elk effectief recept rating-baar).
+
 ---
 
 ## 4. Kwaliteitsgarde (agent readiness)

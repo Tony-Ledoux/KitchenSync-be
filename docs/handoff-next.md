@@ -12,7 +12,7 @@
 | 1. Scaffold | ✅ afgerond | CI-groen |
 | 2. auth-service | ✅ afgerond | 78 |
 | 3. inventory-service | ✅ afgerond (compose + e2e bewezen) | 126 |
-| 4. recipe-service | 🔶 gestart: slices 4a–4c afgerond (72 tests), 4d–4k open | 72 |
+| 4. recipe-service | 🔶 gestart: slices 4a–4d afgerond (83 tests), 4e–4k open | 83 |
 | 5. menu + shopping-list + notification + gateway | ⬜ nog niet gestart | — |
 | 6. Polish | ⬜ | — |
 
@@ -37,7 +37,7 @@
 
 | Slice | Leverbaar | Status |
 |---|---|---|
-| 4d | Recepten-API: GET list/detail (incl. rating-gemiddelde), POST handmatig (HOUSEHOLD), submit-for-review, fork. SecurityFilterChainTest-404-ankers → 200 (§8.38) | open |
+| 4d | Recepten-API: GET list/detail (incl. rating-gemiddelde), POST handmatig (HOUSEHOLD), submit-for-review, fork. SecurityFilterChainTest-404-ankers → 200 (§8.38) | ✅ |
 | 4e | Ratings: POST `/api/recipes/{id}/ratings` (score 1-5 + comment). Beslissen: upsert per huishouden vs. meerdere ratings (spec zwijgt) | open |
 | 4f | Available + generate: `GET /api/recipes/available` (rule-based, **gebruikt `inventoryWebClient`** → inventory `/internal/items`) + `POST /api/recipes/generate` (LlmClient-port + stub; zonder LLM → bestaand beste recept, §5.3) | open |
 | 4g | Admin: `/admin/submissions/recipes` (list/approve/reject) + `/admin/recipes` (POST/PUT) + **gateway-route vóór inventory-admin** (§8.22/#37) | open |

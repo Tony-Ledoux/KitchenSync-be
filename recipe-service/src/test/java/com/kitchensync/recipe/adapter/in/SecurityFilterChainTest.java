@@ -19,10 +19,10 @@ import org.springframework.test.web.servlet.client.RestTestClient;
  * (recipe.jwt.public-key-pem), role-claim → ROLE_-authorities (/admin/** → 403 voor USER) en
  * X-Household-Id ↔ hh-claim validatie op /api/** (400 bij ontbreekt/ongeldig, 403 bij mismatch).
  *
- * <p>Er zijn nog geen controllers (slice 4d): "door de security-laag" uitgedrukt als 404, "erachter
- * geblokkerd" als 400/401/403. NB valkuil #38: zodra 4d/4g controllers toevoegt, deze 404-asserties
- * updaten naar 200. Tokens: TestTokens (eigen test-keypair, ingeplant via {@code
- * recipe.jwt.public-key-pem}).
+ * <p>Slice 4d: /api/recipes bestaat → "door de security-laag" is een 200 op de list; "erachter
+ * geblokkerd" blijft 400/401/403. NB valkuil #38: 404-ankers verouderen per slice — de
+ * list-assertie is bij 4d naar 200 bijgewerkt. Tokens: TestTokens (eigen test-keypair, ingeplant
+ * via {@code recipe.jwt.public-key-pem}).
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
@@ -129,8 +129,8 @@ class SecurityFilterChainTest {
   @Test
   void validTokenPassesSecurityAndFilter() {
     String token = TestTokens.token("u-1", "USER", HH_A, TestTokens.expiresIn());
-    // Slice 4c: nog geen /api/recipes-controller → 404 betekent "door security + filter".
-    // (Slice 4d werkt deze assertie bij naar 200 — valkuil #38.)
+    // Slice 4d: /api/recipes bestaat → 200 betekent "door security + filter + controller".
+    // (Valkuil #38: deze 404-anker was bewust 404 in slice 4c.)
     restTestClient
         .get()
         .uri("/api/recipes")
@@ -138,7 +138,7 @@ class SecurityFilterChainTest {
         .header("X-Household-Id", HH_A.toString())
         .exchange()
         .expectStatus()
-        .isNotFound();
+        .isOk();
   }
 
   // --- ROLE_ADMIN-claim → authorities (spec §4.7: /admin/** → 403 anders) ---
