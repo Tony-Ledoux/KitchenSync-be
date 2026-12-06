@@ -193,16 +193,17 @@ class SecurityFilterChainTest {
   }
 
   @Test
-  void adminOnAdminPathPassesToNotFound() {
+  void adminOnAdminPathPassesToTheController() {
     String token = issueToken(ISSUER_KEYS, "admin-1", "ADMIN", HH_A, expiresIn());
-    // Nog geen admin-controller (slice 3g): 404 = door de security-laag.
+    // Slice 3g: /admin/submissions heeft nu een controller — 200 (lege queue) betekent
+    // "ROLE_ADMIN-doorgelaten". (Vóór 3g was dit een 404-assertie.)
     restTestClient
         .get()
         .uri("/admin/submissions")
         .header("Authorization", "Bearer " + token)
         .exchange()
         .expectStatus()
-        .isNotFound();
+        .isOk();
   }
 
   // --- Helpers: handmatige RS256-JWT-issuance (zie auth-service JwtTokenIssuer) ---

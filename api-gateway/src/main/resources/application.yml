@@ -39,6 +39,16 @@ spring:
               uri: ${NOTIFICATION_SERVICE_BASEURL:http://notification-service:8086}
               predicates:
                 - Path=/api/notifications/**
+            # Fase 3g: admin-catalogus → inventory (spec §4.2). NB: DEZE route staat
+            # achter de shopping-list-route (/admin/shopping/**) — de gateway neemt de
+            # EERSTE matchende route, dus /admin/shopping/** moet daar eerst langs.
+            # Predicate ↔ controllers letterlijk vergeleken (valkuil #22):
+            # AdminController dekt /admin/submissions, /admin/submissions/products/{id}/*
+            # en /admin/products — allemaal binnen /admin/**.
+            - id: inventory-admin
+              uri: ${INVENTORY_SERVICE_BASEURL:http://inventory-service:8081}
+              predicates:
+                - Path=/admin/**
 
 server:
   port: 8084

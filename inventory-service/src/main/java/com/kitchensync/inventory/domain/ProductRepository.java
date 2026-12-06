@@ -18,6 +18,9 @@ public interface ProductRepository {
    */
   Optional<Product> findEffectiveByEan13(String ean13, UUID householdId);
 
+  /** GLOBAL-entry op EAN-13 (admin catalogus-expansie: uniciteits-check, spec §4.2). */
+  Optional<Product> findGlobalByEan13(String ean13);
+
   /**
    * Effectieve catalogus-query (spec §3.3): GLOBAL + eigen HOUSEHOLD + eigen PENDING. Optionele
    * filters: zoekterm (name/ean13), category, scope.

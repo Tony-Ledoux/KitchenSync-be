@@ -28,7 +28,8 @@
 | 3c | Security: RS256-JWT, ROLE_ADMIN, X-Household-Id ↔ hh-claim, RFC-7807 | ✅ groen (inv 59 + auth 78 tests; compose+draaiend bewezen) | `80f2417` |
 | 3d | Catalogus-API: GET list/detail, POST HOUSEHOLD, submit-for-review, fork | ✅ groen (inv 81 tests) | `c8b8b5c` |
 | 3e | Items-API: GET/POST/PATCH/discard, 422 forbidden location | ✅ groen (inv 98 tests) | `564c666` |
-| 3f | Afvalhistoriek + GET /api/waste/summary (stats: totaal/per maand/per categorie) | ✅ groen (inv 102 tests) | zie commit hieronder |
+| 3f | Afvalhistoriek + GET /api/waste/summary (stats: totaal/per maand/per categorie) | ✅ groen (inv 102 tests) | `8923c49` |
+| 3g | Admin: /admin/submissions (lijst/approve/reject), /admin/products + gateway-predicate | ✅ groen (inv 110 + gw 7 tests) | zie commit hieronder |
 | 3d | Catalogus-API: GET list/detail, POST HOUSEHOLD, submit-for-review, fork | — | — |
 | 3e | Items-API: GET/POST/PATCH/discard, 422 forbidden location | — | — |
 | 3f | Afvalhistoriek + GET /api/waste/summary (stats: totaal/per maand/per categorie) | — | — |
@@ -139,16 +140,16 @@
 
 ## Volgende stap
 
-Slice 3g: Admin — GET /admin/submissions?type=PRODUCT&status=PENDING, POST
-/admin/submissions/products/{id}/approve|reject, POST /admin/products +
-**gateway-predicate `/admin/**` → inventory** (gebruikersbeslissing: predicate hoort bij
-deze slice; valkuil #22: predicate ↔ controller-pad letterlijk vergelijken). Admin-check:
-ROLE_ADMIN-claim (al in SecurityConfig). Approve: PENDING → GLOBAL (ownerHouseholdId=null,
-audit blijft); reject: + reason (notification-port komt fase 5 — nu alleen reden opslaan).
+Slice 3h: Expiring-scheduler → notification-port (stub; mail komt fase 5) +
+GET /internal/items?householdId=… (spec §4.7). Scheduler: dagelijks 06:00, venster
+3 dagen vooruit (gebruikersbeslissing). Port `ExpiringNotifier` in `application`,
+stub-impl in `adapter.out.clients` (log-regel). Internal-endpoint: permitAll in
+SecurityConfig + X-Internal-Secret-check (shared secret via env) — de secret-check
+hoort hier thuis (valkuil: /internal/** is nu nog permitAll).
 
 **Ontwerpschuld (bewust opgeschoven):**
-- `/internal/**` is in SecurityConfig nog permitAll — de X-Internal-Secret-check komt met
-  de interne endpoints (slice 3h).
+- PUT /admin/products/{id} (GLOBAL product wijzigen): immutable domein zonder
+  update-semantiek — toevoegen wanneer de use-case het vraagt (spec §4.2).
 - `Product`-`ean13`-validatie: alleen 13 cijfers, géén check-digit.
 - PATCH-items: `relocateTo` berekent expiry vanaf `today` (na verplaatsing) — een
   verouderde handmatige expiry blijft bestaan tot de gebruiker opnieuw patcht (bewust:

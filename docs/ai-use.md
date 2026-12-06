@@ -293,6 +293,19 @@ totaal/per-maand YYYY-MM/per-categorie) + `WasteController`; 4 API-tests (summar
 tenant-scope via filter-mismatch, lijst-record, venster-filter). Test-telling:
 inventory 98 → 102. `mvn verify` + spotless groen.
 
+**Slice 3g (admin + gateway-predicate)** — gebruikersbeslissing: de predicate hoort bij
+deze slice. `AdminUseCases` (submit-queue, approve → GLOBAL met audit, reject + reason,
+directe GLOBAL-aanmaak met EAN-uniciteits-check via nieuwe port-method
+`findGlobalByEan13`) + `AdminController`; gateway-route `/admin/**` → inventory
+**achter** de shopping-list-route (eerste-match-semantiek; `/admin/shopping/**` blijft
+daarmee bij shopping-list). De gateway-predicate-test kon NIET via `@SpringBootTest`
+(de fase-1 smoke-test-yml shadowt de main-config — routes stil-leeg, gemeten):
+`GatewayRouteTest` leest de main-yml daarom rechtstreeks van schijf met
+`YamlPropertySourceLoader` en matcht met de gateway's eigen `PathPatternParser`;
+alle inventory-controller-paden letterlijk gedekt (valkuil #22). Lessen → AGENTS
+§8.36–8.38. Test-telling: inventory 102 → 110, gateway 1 → 7. `mvn verify` +
+spotless groen over auth+inventory+gateway.
+
 ---
 
 ## 4. Kwaliteitsgarde (agent readiness)

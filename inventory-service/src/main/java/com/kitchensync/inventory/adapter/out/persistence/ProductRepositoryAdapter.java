@@ -64,6 +64,18 @@ class ProductRepositoryAdapter implements ProductRepository {
   }
 
   @Override
+  public Optional<Product> findGlobalByEan13(String ean13) {
+    Query query =
+        Query.query(
+            new Criteria()
+                .andOperator(
+                    Criteria.where("scope").is(Scope.GLOBAL.name()),
+                    Criteria.where("ean13").is(ean13)));
+    return Optional.ofNullable(mongo.findOne(query, ProductEntity.class))
+        .map(ProductEntity::toDomain);
+  }
+
+  @Override
   public Optional<Product> findById(UUID id) {
     return repo.findById(id.toString()).map(ProductEntity::toDomain);
   }
