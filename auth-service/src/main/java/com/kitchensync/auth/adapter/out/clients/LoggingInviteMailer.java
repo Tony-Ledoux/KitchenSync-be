@@ -7,9 +7,15 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /**
- * Dev-stub: logt de invite-link (QR-payload = accept-URL) i.p.v. mail te sturen. Fase 5 vervangt
- * dit door de notification-service-client (POST /internal/emails/invite).
+ * Dev-stub: logt de invite-link (QR-payload = accept-URL) i.p.v. mail te sturen. Actief wanneer de
+ * notification-client UIT staat (tests / dev-zonder-notification-service); compose zet {@code
+ * auth.clients.notification.enabled=true} → dan wint {@link NotificationInviteMailer} (V12:
+ * best-effort mail via notification-service).
  */
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(
+    name = "auth.clients.notification.enabled",
+    havingValue = "false",
+    matchIfMissing = true)
 @Component
 public class LoggingInviteMailer implements InviteMailer {
 

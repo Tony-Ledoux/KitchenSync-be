@@ -47,6 +47,12 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
+        <!-- Fase 5 (V12): WebClient-singleton-patroon (AGENTS §8.47) voor de
+             notification-service-client. Alleen de library — de app blijft servlet-MVC. -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-webflux</artifactId>
+        </dependency>
 
         <!-- Test: Testcontainers MongoDB -->
         <dependency>

@@ -627,6 +627,43 @@ full-stack-e2e (fase 6). Generate-aftrek gebruikt de bestaande interne routes
 (`/internal/recipes`, `/internal/items`) — een aparte shopping-list-dedicated route
 is niet nodig gebleken.
 
+**Notification-service + V12-aanroepers (fase 5, slice 3)** — notification-service
+volledig (commit `8f48e56`): interne mail-API (expiring-digest, invite + QR via ZXing
+3.5.4/V11, submissionmails), X-Internal-Secret-guard (geen /api → geen security-chain
+nodig), MailSender/QrCodeGenerator-ports + SmtpMailSender (Mailpit in dev), mail-fouten
+→ 502 (best-effort). 19 tests groen.
+
+Vervolgens de **aanroepende services (V12: clients wired, best-effort)** — gebruikers-
+opmerking midden in de slice: "the calling services should already have a WebClient
+they can use" — correct: recipe had al een WebClientConfig (§8.47-patroon, slice 4c);
+die is **uitgebreid** met een `notificationWebClient`-bean (inventoryWebClient bleef
+ staan — een eerdere write overschreef die per abuis, direct teruggezet; les: bij het
+uitbreiden van bestaande config de diff checken vóór de build). Auth + inventory
+kregen een eigen WebClientConfig (notificationWebClient) + een ConditionalOnProperty-
+paar per service:
+
+- **auth**: `NotificationInviteMailer` (POST /internal/emails/invite; best-effort —
+  een mail-fout logt en blokkeert de invite-flow niet) vs. `LoggingInviteMailer`-stub
+  (default/dev); config `auth.clients.notification.enabled` (compose: AAN).
+- **inventory**: `NotificationExpiringNotifier` (POST /internal/emails/expiring) vs.
+  `LoggingExpiringNotifier`-stub; config `inventory.clients.notification.enabled`.
+- **recipe**: `SubmissionMailer`-port (application-laag, ArchUnit-veilig) +
+  `NotificationSubmissionMailer`-adapter (submission/reject/approval; ObjectProvider
+  in AdminRecipeUseCases — zonder client gaat de admin-flow door);
+  `recipe.clients.notification.enabled`.
+- Lessen (rood → groen): inventory miste de `spring-webflux`-library (compile-fout —
+  §8.47-patroon herinnert eraan dat de library erbij hoort); `ObjectProvider.
+  getIfAvailable()` geeft de instance terug (geen Optional — `.ifPresent` bestaat niet
+  daarop); een write die bestaande config vervangt in plaats van uitbreidt is een
+  stille regressie (diff checken).
+- Compose: `NOTIFICATION_CLIENT_ENABLED=true` + `NOTIFICATION_SERVICE_BASEURL` op
+  auth/inventory/recipe; `docker compose config` OK.
+
+**Eerlijk**: de mail-ontvangers zijn placeholders waar de spec zwijgt (submitter-
+email via user-id-requires-auth-introspectie, digest-ontvanger per huishouden) —
+Mailpit vangt alles in dev; echte resolutie is fase-6-materiaal. De notification-
+clients zijn niet end-to-end bewezen (geen compose-run in deze sessie).
+
 ---
 
 ## 4. Kwaliteitsgarde (agent readiness)

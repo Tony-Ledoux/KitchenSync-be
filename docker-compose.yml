@@ -106,6 +106,9 @@ services:
       # Fase 5: gateway-claims trust (X-Gateway-Secret) + interne API's (X-Internal-Secret).
       GATEWAY_SHARED_SECRET: dev-gateway-secret
       INTERNAL_SHARED_SECRET: dev-internal-secret
+      # Fase 5 V12: notification-client AAN (invite-mail via notification-service, best-effort).
+      NOTIFICATION_CLIENT_ENABLED: "true"
+      NOTIFICATION_SERVICE_BASEURL: http://notification-service:8086
     depends_on:
       postgres:
         condition: service_healthy
@@ -131,6 +134,9 @@ services:
       INTERNAL_SHARED_SECRET: dev-internal-secret
       # Fase 5: gateway-claims trust (X-Gateway-Secret).
       GATEWAY_SHARED_SECRET: dev-gateway-secret
+      # Fase 5 V12: notification-client AAN (expiring-digest + submission-mails, best-effort).
+      NOTIFICATION_CLIENT_ENABLED: "true"
+      NOTIFICATION_SERVICE_BASEURL: http://notification-service:8086
     depends_on:
       mongo:
         condition: service_healthy
@@ -155,6 +161,9 @@ services:
       INTERNAL_SHARED_SECRET: dev-internal-secret
       # Fase 5: gateway-claims trust (X-Gateway-Secret).
       GATEWAY_SHARED_SECRET: dev-gateway-secret
+      # Fase 5 V12: notification-client AAN (submission/reject-mails, best-effort).
+      NOTIFICATION_CLIENT_ENABLED: "true"
+      NOTIFICATION_SERVICE_BASEURL: http://notification-service:8086
       # App-zonder-LLM: recipe-LLM-client is een stub (fallback-patroon §5.3). Zonder
       # LLM_API_KEY draait recipe altijd rule-based; de echte LLM-adapter komt in fase 5.
       SPRING_PROFILES_ACTIVE: stub-clients

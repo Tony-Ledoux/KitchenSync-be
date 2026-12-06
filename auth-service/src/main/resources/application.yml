@@ -19,8 +19,14 @@ server:
 auth:
   cache:
     household-check-ttl-seconds: ${CACHE_TTL_SECONDS:300}
-  # Fase 5: interne API's (X-Internal-Secret-guard) + gateway-claims (fase 5-slice 0).
-  # Leeg → fail-closed (alles 404) resp. gateway-headers worden genegeerd.
+  # Fase 5 (V12): notification-client voor invite-mails (best-effort; default UIT →
+  # LoggingInviteMailer-stub; compose zet enabled=true).
+  clients:
+    notification:
+      enabled: ${NOTIFICATION_CLIENT_ENABLED:false}
+      base-url: ${NOTIFICATION_SERVICE_BASEURL:http://notification-service:8086}
+      internal-secret: ${INTERNAL_SHARED_SECRET:}
+  # Interne API's (spec §4.7): X-Internal-Secret-guard. Leeg → fail-closed (alles 404).
   internal:
     secret: ${INTERNAL_SHARED_SECRET:}
   gateway:

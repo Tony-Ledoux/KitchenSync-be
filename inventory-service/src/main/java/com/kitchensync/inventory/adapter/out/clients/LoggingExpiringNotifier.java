@@ -8,10 +8,14 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /**
- * Stub (fase 3): logt expiring-items. Echte implementatie (fase 5): POST /internal/emails/expiring
- * naar notification-service (digest). Bewust een port + stub: de scheduler kent geen transport
- * (spec §5: LlmClient-patroon, hier hetzelfde voor mail).
+ * Stub (fase 3): logt expiring-items. Actief wanneer de notification-client UIT staat (tests /
+ * dev-zonder-notification-service); compose zet {@code inventory.clients.notification.enabled=true}
+ * → dan wint {@link NotificationExpiringNotifier} (V12: best-effort mail via notification-service).
  */
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(
+    name = "inventory.clients.notification.enabled",
+    havingValue = "false",
+    matchIfMissing = true)
 @Component
 public class LoggingExpiringNotifier implements ExpiringNotifier {
 

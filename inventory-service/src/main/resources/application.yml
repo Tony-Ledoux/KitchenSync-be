@@ -33,6 +33,13 @@ inventory:
   # compose zet SEED_PRODUCTS=true. Zie docs/seed-attribution.md.
   seed:
     enabled: ${SEED_PRODUCTS:false}
+  # Fase 5 (V12): notification-client voor expiring-digest + submission-mails (best-effort;
+  # default UIT → LoggingExpiringNotifier-stub; compose zet enabled=true).
+  clients:
+    notification:
+      enabled: ${NOTIFICATION_CLIENT_ENABLED:false}
+      base-url: ${NOTIFICATION_SERVICE_BASEURL:http://notification-service:8086}
+      internal-secret: ${INTERNAL_SHARED_SECRET:}
 
 server:
   port: 8081

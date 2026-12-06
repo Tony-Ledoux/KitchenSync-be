@@ -14,18 +14,26 @@ import org.springframework.stereotype.Service;
  * Use-cases voor de admin-recepten (spec §4.2, slice 4g): submit-queue (PENDING recepten), approve
  * (PENDING → GLOBAL, audit blijft), reject (PENDING → HOUSEHOLD + reden), directe GLOBAL-aanmaak
  * (catalogus-expansie) en GLOBAL-only wijzigen (PUT /admin/recipes/{id}, domein-{@code update(...)}
- * bestaat sinds 4a). De notification-flows (notify ADMIN/submitter) komen in fase 5 via
- * notification-service.
+ * bestaat sinds 4a).
+ *
+ * <p>Fase 5 (V12): na een succesvolle approve/reject wordt de submission-mail best-effort verstuurd
+ * via de {@link SubmissionMailer}-port (notification-service). De port is optioneel
+ * (ObjectProvider): zonder notification-client (tests/dev) gaat de flow gewoon door.
  */
 @Service
 public class AdminRecipeUseCases {
 
   private final RecipeRepository recipes;
   private final RatingRepository ratings;
+  private final org.springframework.beans.factory.ObjectProvider<SubmissionMailer> submissionMailer;
 
-  public AdminRecipeUseCases(RecipeRepository recipes, RatingRepository ratings) {
+  public AdminRecipeUseCases(
+      RecipeRepository recipes,
+      RatingRepository ratings,
+      org.springframework.beans.factory.ObjectProvider<SubmissionMailer> submissionMailer) {
     this.recipes = recipes;
     this.ratings = ratings;
+    this.submissionMailer = submissionMailer;
   }
 
   /** GET /admin/submissions/recipes — submit-queue (PENDING recepten). */
@@ -35,7 +43,14 @@ public class AdminRecipeUseCases {
 
   /** POST /admin/submissions/recipes/{id}/approve — PENDING → GLOBAL (spec §4.2). */
   public RecipeResponse approve(UUID recipeId) {
-    return toResponse(recipes.save(requirePending(recipeId).approve()));
+    Recipe recipe = requirePending(recipeId);
+    RecipeResponse response = toResponse(recipes.save(recipe.approve()));
+    // Best-effort (V12): de submitter（submittedBy）krijgt te zien dat zijn recept live is.
+    SubmissionMailer mailer = submissionMailer.getIfAvailable();
+    if (mailer != null) {
+      mailer.notifyApproval(recipe.submittedByUserId(), recipe.name());
+    }
+    return response;
   }
 
   /** POST /admin/submissions/recipes/{id}/reject — PENDING → HOUSEHOLD + reden. */
@@ -43,7 +58,14 @@ public class AdminRecipeUseCases {
     if (reason == null || reason.isBlank()) {
       throw new IllegalArgumentException("reason is verplicht bij reject");
     }
-    return toResponse(recipes.save(requirePending(recipeId).reject(reason.trim())));
+    Recipe recipe = requirePending(recipeId);
+    RecipeResponse response = toResponse(recipes.save(recipe.reject(reason.trim())));
+    // Best-effort (V12): submitter krijgt de afkeuring + reden.
+    SubmissionMailer mailer = submissionMailer.getIfAvailable();
+    if (mailer != null) {
+      mailer.notifyRejection(recipe.submittedByUserId(), recipe.name(), reason.trim());
+    }
+    return response;
   }
 
   /** POST /admin/recipes — direct GLOBAL recept aanmaken (catalogus-expansie). */
