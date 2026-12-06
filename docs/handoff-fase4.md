@@ -41,7 +41,7 @@
 | 4d | Recepten-API: GET list/detail (incl. rating-gemiddelde), POST handmatig, submit-for-review, fork | âœ… groen (83 tests: +11 API + security-404â†’200) | *deze commit* |
 | 4e | Ratings: POST /api/recipes/{id}/ratings (score 1-5 + comment) — upsert per huishouden (default V1) | ✅ groen (88 tests: +5 API) | *deze commit* |
 | 4f | Available + generate: GET /api/recipes/available (coverage-scoring via inventory-client; default V3) + POST /api/recipes/generate (LlmClient-port + stub; zonder LLM -> bestaand beste recept, §5.3; default V4) + V2 allergeen-filter | ✅ groen (99 tests: +6 unit +5 API; inventory +3) | *deze commit* |
-| 4g | Admin: /admin/submissions/recipes (list/approve/reject) + /admin/recipes (POST/PUT) + gateway-route vÃ³Ã³r inventory-admin | â€” | â€” |
+| 4g | Admin: /admin/submissions/recipes (list/approve/reject) + /admin/recipes (POST/PUT) + gateway-route vóór inventory-admin | ✅ groen (109 tests: +10 API; gateway +2 predicates) | *deze commit* |
 | 4h | Interne API's: GET /internal/recipes?ids=â€¦ + /internal/recipes/search?ingredients=â€¦ + secret-guard | â€” | â€” |
 | 4i | Catalogus-cache laag 2: Caffeine TTL 300s + invalidatie op mutaties (patroon 3i) | â€” | â€” |
 | 4j | Seeds: 20-30 GLOBAL recepten (TheMealDB-afgeleid + ingredient-mapping.json â†’ EAN's) + runner + attribution | â€” | â€” |
@@ -194,34 +194,27 @@ patroon** hierboven toepast. Concreet:
 
 ## Volgende stap
 
-**Slice 4g — admin** (spec §4.2 + default V5 `docs/open-questions-fase4-5.md`:
-**geen gateway-aggregaat** — recipe exponent `/admin/submissions/recipes` +
-`/admin/recipes`; gateway-route `recipe-admin` VÓÓR `inventory-admin`):
-- `application`: `AdminRecipeUseCases` (listPending, approve, reject + reason,
-  createGlobal, update GLOBAL-only — domein-`update(...)` bestaat al sinds 4a).
-- `adapter.in`: `RecipeAdminController` (`/admin/submissions/recipes`,
-  `/admin/submissions/recipes/{id}/approve|reject`, `/admin/recipes` POST/PUT).
-  Security: `/admin/**` → ROLE_ADMIN (bestaat al sinds 4c).
-- `api-gateway`: nieuwe route `recipe-admin` (`/admin/submissions/recipes/**`,
-  `/admin/recipes/**`) VÓÓR de `inventory-admin`-route (eerste match wint, §8.22/#37;
-  predicate ↔ controller letterlijk vergelijken).
-- SecurityFilterChainTest: `adminOnAdminPathPassesToTheController` 404 → 200 zodra
-  de controller bestaat (§8.38).
-- Tests: `RecipeAdminApiTest` (Testcontainers MySQL): list/approve/reject +
-  createGlobal + update + tenant-grens (user → 403 op /admin/**).
+**Slice 4h — interne API's** (spec §4.7 + handoff):
+- `GET /internal/recipes?ids=…` (receptdetails + ingredienten voor menu-selectie) en
+  `GET /internal/recipes/search?ingredients=…` (catalogus-search voor AI-prompt-context).
+- `InternalRecipeController` (`/internal/recipes`, secret-guard al sinds 4c);
+  DTO's: recept + ingredienten (EAN, quantity, unit) + optioneel allergeen-info?
+  (menu-scoring krijgt allergenen later via de auth-diet-profiles; recipe levert
+  ingredient-EAN's).
+- SecurityFilterChainTest: de 404-ankers `internalWithoutSecretIs404` /
+  `internalWithCorrectSecretPassesTheGuard` updaten naar 200 zodra de controller
+  bestaat (§8.38 + §8.44-check: /error blijft permitAll).
+- Tests: `InternalRecipeApiTest` (Testcontainers MySQL): ids-filter, search,
+  secret-guard (404 internal-forbidden), tenant-vrij (interne calls hebben geen
+  user-context; householdId is een query-param conform §4.7-patroon).
 
-**Slice 4f afgerond** — notities:
-- Defaults uitgevoerd: V3 (coverage-ranking; `missingOnly` = nul missend), V4 (generate
-  zonder LLM → 200 + metadata `performed=false, reason=no-llm`, géén 409), V2
-  (allergenen: inventory `Product.allergens` + `/internal/products/allergens` +
-  `avoidAllergen`-filter in recipe; seeds regenereren met afgeleide allergenen).
-- **Valkuilen** (→ AGENTS §8):
-  1. `@ConditionalOnMissingBean` op een `@Profile`-config wist de test-stub niet
-     (NoUniqueBeanDefinitionException "found 2") — fixes: `@Primary` op de test-stub.
-  2. Stale-compile sloeg weer toe (§8.16): "Unresolved compilation problem" in een
-     500-spoor → `clean test` als eerste refuge.
-  3. Tweede InventoryClient-bean in tests = dubbele definitie → test-stubs moeten
-     `@Primary` krijgen of de app-stub uitschakelen.
-- Inventory: 127 tests groen (allergenen-veld + interne route + tenant-negative case).
-- Compose: recipe krijgt `SPRING_PROFILES_ACTIVE=stub-clients` (app-zonder-LLM) +
-  depends_on inventory.
+**Slice 4g afgerond** — notities:
+- Default V5 uitgevoerd: géén gateway-aggregaat — recipe exponent
+  `/admin/submissions/recipes` + `/admin/recipes` (POST/PUT); gateway-route
+  `recipe-admin` VÓÓR `inventory-admin` (GatewayRouteTest bewaakt both
+  orderings + controller-paden letterlijk, §8.22/#37).
+- SecurityFilterChainTest `adminOnAdminPathPassesToTheController`: 404 → 200 (§8.38).
+- Valkuil (klein): `findEffective(...).getFirst()` op een lege list gaf een
+  NoSuchElementException i.p.v. een zinvolle test-fout — tests moeten hun eigen
+  fixtures aanmaken i.p.v. uit een (mogelijk lege) query te putten.
+- Tests: recipe 109 groen (+10 admin-API), gateway 9 groen (+2 predicate-tests).

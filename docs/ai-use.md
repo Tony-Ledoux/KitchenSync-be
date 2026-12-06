@@ -467,6 +467,18 @@ fix: `@Primary` op de test-stub); en de bekende stale-compile (§8.16) gaf weer 
 Tests: 6 pure unit-tests (scoring/allergeen) + 5 API-tests (stub-geplante
 InventoryClient) → recipe 99 groen, inventory 127 groen.
 
+**Slice 4g (admin-recepten)** — `AdminRecipeUseCases` + `RecipeAdminController`
+(submit-queue, approve, reject + reason, directe GLOBAL-aanmaak, GLOBAL-only wijzigen).
+Default V5 uitgevoerd: **géén gateway-aggregaat** — de gateway krijgt een
+`recipe-admin`-route VÓÓR `inventory-admin` (eerste match wint); de
+GatewayRouteTest bewaakt both orderings en de letterlijke controller-paden
+(§8.22/#37). SecurityFilterChainTest: 404-anker → 200 (§8.38). 10 recipe-API-tests +
+2 gateway-predicate-tests → recipe 109, gateway 9 groen.
+
+Kleine les: `findEffective(...).getFirst()` op een lege list gaf een
+NoSuchElementException i.p.v. een zinvolle test-fout — tests moeten eigen fixtures
+aanmaken i.p.v. uit een (mogelijk lege) query te putten.
+
 ---
 
 ## 4. Kwaliteitsgarde (agent readiness)

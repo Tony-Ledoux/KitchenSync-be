@@ -94,7 +94,15 @@ class GatewayRouteTest {
   }
 
   @Test
-  void adminSubmissionsRoutesToInventory() {
+  void adminRecipesRouteToRecipeService() {
+    // Fase 4g: de recipe-admin-route staat VÓÓR inventory-admin (eerste match wint).
+    assertThat(uriFor("/admin/submissions/recipes")).contains("recipe-service");
+    assertThat(uriFor("/admin/recipes")).contains("recipe-service");
+    assertThat(uriFor("/admin/recipes/123")).contains("recipe-service");
+  }
+
+  @Test
+  void adminSubmissionsStillRoutesToInventory() {
     assertThat(uriFor("/admin/submissions")).contains("inventory-service");
   }
 
@@ -137,6 +145,20 @@ class GatewayRouteTest {
             "/admin/submissions/products/123/approve",
             "/admin/submissions/products/123/reject",
             "/admin/products");
+    assertThat(controllerPaths)
+        .allSatisfy(path -> assertThat(uriFor(path)).as("pad %s dekt een route", path).isNotNull());
+  }
+
+  @Test
+  void allRecipeAdminControllerPathsAreCovered() {
+    // Letterlijke controller-paden (RecipeAdminController, slice 4g) ↔ predicates.
+    List<String> controllerPaths =
+        List.of(
+            "/admin/submissions/recipes",
+            "/admin/submissions/recipes/123/approve",
+            "/admin/submissions/recipes/123/reject",
+            "/admin/recipes",
+            "/admin/recipes/123");
     assertThat(controllerPaths)
         .allSatisfy(path -> assertThat(uriFor(path)).as("pad %s dekt een route", path).isNotNull());
   }

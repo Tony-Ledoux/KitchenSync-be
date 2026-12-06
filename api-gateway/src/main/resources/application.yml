@@ -39,6 +39,14 @@ spring:
               uri: ${NOTIFICATION_SERVICE_BASEURL:http://notification-service:8086}
               predicates:
                 - Path=/api/notifications/**
+            # Fase 4g: admin-recepten → recipe-service (spec §4.2). NB: DEZE route staat
+            # VÓÓR inventory-admin — de gateway neemt de EERSTE matchende route (§8.22/#37).
+            # Predicate ↔ controller letterlijk vergeleken: RecipeAdminController dekt
+            # /admin/submissions/recipes en /admin/recipes (POST/PUT).
+            - id: recipe-admin
+              uri: ${RECIPE_SERVICE_BASEURL:http://recipe-service:8082}
+              predicates:
+                - Path=/admin/submissions/recipes/**,/admin/recipes/**
             # Fase 3g: admin-catalogus → inventory (spec §4.2). NB: DEZE route staat
             # achter de shopping-list-route (/admin/shopping/**) — de gateway neemt de
             # EERSTE matchende route, dus /admin/shopping/** moet daar eerst langs.

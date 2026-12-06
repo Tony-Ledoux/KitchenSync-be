@@ -158,15 +158,15 @@ class SecurityFilterChainTest {
   @Test
   void adminOnAdminPathPassesToTheController() {
     String token = TestTokens.token("admin-1", "ADMIN", HH_A, TestTokens.expiresIn());
-    // Slice 4c: nog geen /admin-controller → 404 betekent "ROLE_ADMIN-doorgelaten".
-    // (Slice 4g werkt deze assertie bij naar 200 — valkuil #38.)
+    // Slice 4g: /admin/submissions/recipes bestaat (RecipeAdminController) → 200 betekent
+    // "ROLE_ADMIN-doorgelaten". (Valkuil #38: dit was bewust 404 in slice 4c.)
     restTestClient
         .get()
-        .uri("/admin/submissions")
+        .uri("/admin/submissions/recipes")
         .header("Authorization", "Bearer " + token)
         .exchange()
         .expectStatus()
-        .isNotFound();
+        .isOk();
   }
 
   // --- /internal/**: secret-guard, geen JWT (slice 4h voegt de endpoints toe) ---
