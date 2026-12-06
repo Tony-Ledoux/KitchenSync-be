@@ -42,7 +42,7 @@
 | 4e | Ratings: POST /api/recipes/{id}/ratings (score 1-5 + comment) — upsert per huishouden (default V1) | ✅ groen (88 tests: +5 API) | *deze commit* |
 | 4f | Available + generate: GET /api/recipes/available (coverage-scoring via inventory-client; default V3) + POST /api/recipes/generate (LlmClient-port + stub; zonder LLM -> bestaand beste recept, §5.3; default V4) + V2 allergeen-filter | ✅ groen (99 tests: +6 unit +5 API; inventory +3) | *deze commit* |
 | 4g | Admin: /admin/submissions/recipes (list/approve/reject) + /admin/recipes (POST/PUT) + gateway-route vóór inventory-admin | ✅ groen (109 tests: +10 API; gateway +2 predicates) | *deze commit* |
-| 4h | Interne API's: GET /internal/recipes?ids=â€¦ + /internal/recipes/search?ingredients=â€¦ + secret-guard | â€” | â€” |
+| 4h | Interne API's: GET /internal/recipes?ids=… + /internal/recipes/search?ingredients=… + secret-guard | ✅ groen (113 tests: +4 API) | *deze commit* |
 | 4i | Catalogus-cache laag 2: Caffeine TTL 300s + invalidatie op mutaties (patroon 3i) | â€” | â€” |
 | 4j | Seeds: 20-30 GLOBAL recepten (TheMealDB-afgeleid + ingredient-mapping.json â†’ EAN's) + runner + attribution | â€” | â€” |
 | 4k | Fase-afsluiting: mvn verify, compose + e2e, docs/ai-use.md, AGENTS Â§8 | â€” | â€” |
@@ -194,27 +194,23 @@ patroon** hierboven toepast. Concreet:
 
 ## Volgende stap
 
-**Slice 4h — interne API's** (spec §4.7 + handoff):
-- `GET /internal/recipes?ids=…` (receptdetails + ingredienten voor menu-selectie) en
-  `GET /internal/recipes/search?ingredients=…` (catalogus-search voor AI-prompt-context).
-- `InternalRecipeController` (`/internal/recipes`, secret-guard al sinds 4c);
-  DTO's: recept + ingredienten (EAN, quantity, unit) + optioneel allergeen-info?
-  (menu-scoring krijgt allergenen later via de auth-diet-profiles; recipe levert
-  ingredient-EAN's).
-- SecurityFilterChainTest: de 404-ankers `internalWithoutSecretIs404` /
-  `internalWithCorrectSecretPassesTheGuard` updaten naar 200 zodra de controller
-  bestaat (§8.38 + §8.44-check: /error blijft permitAll).
-- Tests: `InternalRecipeApiTest` (Testcontainers MySQL): ids-filter, search,
-  secret-guard (404 internal-forbidden), tenant-vrij (interne calls hebben geen
-  user-context; householdId is een query-param conform §4.7-patroon).
+**Slice 4i — catalogus-cache laag 2** (spec §5.4 + patroon inventory 3i):
+- Caffeine-cache om `RecipeRepositoryAdapter.findEffective/countEffective` (key:
+  householdId + filters; TTL 300s via `CACHE_TTL_SECONDS`-env — let op §8.25: eigen
+  property-root, géén top-level `${ENV:default}`).
+- Invalidatie op mutaties (save/submit/fork/admin): `@CacheEvict`-patroon of
+  handmatige evict in de adapter (inventory `CachedProductRepositoryAdapter` als
+  recept — KIES: delegate-adapter met cache-laag, PATROON 3i).
+- Tests: spy-test (2e call raakt de underlying repo niet) + invalidatie-test
+  (mutatie → verse data) — zie `CachedProductRepositoryAdapterTest` in inventory.
 
-**Slice 4g afgerond** — notities:
-- Default V5 uitgevoerd: géén gateway-aggregaat — recipe exponent
-  `/admin/submissions/recipes` + `/admin/recipes` (POST/PUT); gateway-route
-  `recipe-admin` VÓÓR `inventory-admin` (GatewayRouteTest bewaakt both
-  orderings + controller-paden letterlijk, §8.22/#37).
-- SecurityFilterChainTest `adminOnAdminPathPassesToTheController`: 404 → 200 (§8.38).
-- Valkuil (klein): `findEffective(...).getFirst()` op een lege list gaf een
-  NoSuchElementException i.p.v. een zinvolle test-fout — tests moeten hun eigen
-  fixtures aanmaken i.p.v. uit een (mogelijk lege) query te putten.
-- Tests: recipe 109 groen (+10 admin-API), gateway 9 groen (+2 predicate-tests).
+**Slice 4h afgerond** — notities:
+- `InternalRecipeController`: `GET /internal/recipes?ids=…&householdId=…` +
+  `GET /internal/recipes/search?ingredients=…&householdId=…` (secret-guard sinds 4c;
+  householdId is een query-param conform §4.7-patroon; tenant-scoped op de effectieve
+  catalogus).
+- SecurityFilterChainTest: `internalWithCorrectSecretPassesTheGuard` → 400 (de handler
+  eist nu householdId/ids; géén internal-forbidden-body = guard passeerde, §8.44-check).
+- Valkuil: `@RequestParam List<UUID> ids` is **required** — een interne call zonder
+  ids-householdId geeft 400 (verwacht); test-URI's moeten beide params bevatten.
+- Tests: 4 API-tests → recipe 113 groen.

@@ -479,6 +479,14 @@ Kleine les: `findEffective(...).getFirst()` op een lege list gaf een
 NoSuchElementException i.p.v. een zinvolle test-fout — tests moeten eigen fixtures
 aanmaken i.p.v. uit een (mogelijk lege) query te putten.
 
+**Slice 4h (interne API's)** — `InternalRecipeController`: `GET /internal/recipes?ids=…`
+(receptdetails incl. ingredienten voor menu-selectie) en
+`GET /internal/recipes/search?ingredients=…` (AI-prompt-context); secret-guard
+bestaat al sinds 4c, householdId is een query-param (§4.7-patroon) en de lookup is
+tenant-scoped. SecurityFilterChainTest: guard-bewijs-404 → 400 (de handler eist nu
+params; géén internal-forbidden-body = guard passeerde, §8.44-check). 4 API-tests →
+113 groen.
+
 ---
 
 ## 4. Kwaliteitsgarde (agent readiness)

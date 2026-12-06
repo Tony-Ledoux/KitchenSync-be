@@ -12,7 +12,7 @@
 | 1. Scaffold | ✅ afgerond | CI-groen |
 | 2. auth-service | ✅ afgerond | 78 |
 | 3. inventory-service | ✅ afgerond (compose + e2e bewezen) | 126 |
-| 4. recipe-service | 🔶 gestart: slices 4a–4g afgerond (109 tests), 4h–4k open | 109 |
+| 4. recipe-service | 🔶 gestart: slices 4a–4h afgerond (113 tests), 4i–4k open | 113 |
 | 5. menu + shopping-list + notification + gateway | ⬜ nog niet gestart | — |
 | 6. Polish | ⬜ | — |
 
@@ -41,7 +41,7 @@
 | 4e | Ratings: POST `/api/recipes/{id}/ratings` (score 1-5 + comment). Beslissen: upsert per huishouden vs. meerdere ratings (spec zwijgt) | ✅ (upsert per huishouden — default V1) |
 | 4f | Available + generate: `GET /api/recipes/available` (rule-based, **gebruikt `inventoryWebClient`** → inventory `/internal/items`) + `POST /api/recipes/generate` (LlmClient-port + stub; zonder LLM → bestaand beste recept, §5.3) | ✅ (defaults V2/V3/V4 uitgevoerd; + allergeen-veld/route in inventory) |
 | 4g | Admin: `/admin/submissions/recipes` (list/approve/reject) + `/admin/recipes` (POST/PUT) + **gateway-route vóór inventory-admin** (§8.22/#37) | ✅ (default V5: geen aggregaat; recipe-admin-route vóór inventory-admin) |
-| 4h | Interne API's: `GET /internal/recipes?ids=…` + `/internal/recipes/search?ingredients=…` + secret-guard | open |
+| 4h | Interne API's: `GET /internal/recipes?ids=…` + `/internal/recipes/search?ingredients=…` + secret-guard | ✅ |
 | 4i | Catalogus-cache laag 2: Caffeine TTL 300s + invalidatie op mutaties (patroon inventory 3i) | open |
 | 4j | Seeds: 20-30 GLOBAL recepten (TheMealDB-afgeleid + `ingredient-mapping.json` → EAN's) + runner + attribution | open |
 | 4k | Fase-afsluiting: mvn verify, compose + e2e, ai-use.md, AGENTS §8 | open |

@@ -193,9 +193,9 @@ class SecurityFilterChainTest {
 
   @Test
   void internalWithCorrectSecretPassesTheGuard() {
-    // Test-yml zet recipe.internal.secret=test-internal-secret. Na de guard is er nog geen
-    // controller (slice 4h) → de mapping-laag geeft 404, maar ZONDER de
-    // internal-forbidden-body: bewijs dat de guard itself passeerde.
+    // Test-yml zet recipe.internal.secret=test-internal-secret. Slice 4h voegt de controller
+    // toe: de guard passeert en de handler eist householdId + ids → 400 ZONDER
+    // internal-forbidden-body = bewijs dat de guard zelf passeerde (§8.44-check).
     String body =
         restTestClient
             .get()
@@ -203,7 +203,7 @@ class SecurityFilterChainTest {
             .header("X-Internal-Secret", "test-internal-secret")
             .exchange()
             .expectStatus()
-            .isNotFound()
+            .isBadRequest()
             .returnResult(String.class)
             .getResponseBody();
     assertThat(body == null || !body.contains("internal-forbidden"))
