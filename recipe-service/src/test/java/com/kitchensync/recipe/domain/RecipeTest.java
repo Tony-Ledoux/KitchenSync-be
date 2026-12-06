@@ -141,6 +141,25 @@ class RecipeTest {
   }
 
   @Test
+  void duplicateProductEanWithinOneRecipeIsRejected() {
+    RecipeIngredient sameProductOtherAmount =
+        new RecipeIngredient("5411188117297", new BigDecimal("0.1"), "kg");
+
+    assertThatThrownBy(
+            () ->
+                Recipe.createHousehold(
+                    UUID.randomUUID(),
+                    HH_A,
+                    "Soep",
+                    null,
+                    2,
+                    List.of(KIPFILET, sameProductOtherAmount),
+                    Set.of()))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("EAN");
+  }
+
+  @Test
   void ingredientWithoutUnitIsRejected() {
     assertThatThrownBy(() -> new RecipeIngredient("5411188117297", BigDecimal.ONE, " "))
         .isInstanceOf(IllegalArgumentException.class)

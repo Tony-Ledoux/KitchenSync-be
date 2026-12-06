@@ -372,6 +372,22 @@ eerste versie van de fork-herkomst-test gebruikte per abuis `createGlobal` en
 testte daarmee iets anders dan de naam beweerde; hernoemen vóór groen is goedkoper
 dan achteraf uitleggen.
 
+**Slice 4b (Flyway + JPA-persistentie)** — schema uit `V1__init_recipe.sql`
+(spec §3.4): recipes / recipe_ingredients (EAN-referenties + composite PK) /
+recipe_tags / ratings. JPA-entities + adapters op de domein-ports (effectieve-
+catalogus-query met tag-/scope-filters, submit-queue, paginatie), Testcontainers
+MySQL via één gedeelde `MySqlTestSupport` + `FlywaySchemaTest` (schema == entity-
+mapping) + tenant-isolatie-tests mét negative cases (les uit fase 3). 20 nieuwe
+tests → 52 groen; volledige reactor-verify groen.
+
+Drie gemeten valkuilen (→ AGENTS §8.41-43): het Flyway-MySQL-artefact heet
+`flyway-mysql` (niet `flyway-database-mysql`); Hibernate 7 aggregate-tuples
+leveren op een lege resultset een te korte array (fix: kolommen selecteren + in
+Java aggregeren); een vergeten `List`-import gaf pas een `NoClassDefFoundError`
+op runtime (stale-class-effect, §8.16-verwant). Plus twee kleinere lessen:
+BigDecimal-schaal in roundtrip-tests (vergelijk met `isEqualByComparingTo`) en
+ratings-FK → integratietests moeten eerst een echt recept aanmaken.
+
 ---
 
 ## 4. Kwaliteitsgarde (agent readiness)

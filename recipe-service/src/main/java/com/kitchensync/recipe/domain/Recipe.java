@@ -56,6 +56,7 @@ public final class Recipe {
     this.rejectionReason = rejectionReason;
     this.forkedFromRecipeId = forkedFromRecipeId;
     this.ingredients = List.copyOf(ingredients);
+    validateNoDuplicateProducts(this.ingredients);
     this.tags = Set.copyOf(tags);
   }
 
@@ -319,6 +320,19 @@ public final class Recipe {
       throw new IllegalArgumentException("name is verplicht");
     }
     return name;
+  }
+
+  /**
+   * Één keer per product per recept (EAN-uniek): dezelfde DB-invariant als de PK van
+   * recipe_ingredients (slice 4b) — vroeg afvangen geeft een schone 400 i.p.v. een
+   * constraint-violation op de save.
+   */
+  private static void validateNoDuplicateProducts(List<RecipeIngredient> ingredients) {
+    long distinct = ingredients.stream().map(RecipeIngredient::productEan13).distinct().count();
+    if (distinct != ingredients.size()) {
+      throw new IllegalArgumentException(
+          "Een recept mag elk product (EAN) maximaal één keer gebruiken");
+    }
   }
 
   private static int validateServings(int servings) {

@@ -1,13 +1,14 @@
-﻿# Fase 1 smoke test: context laadt zonder databank (autoconfigure-classnamen per Boot 4)
+﻿# Test-config: Testcontainers MySQL levert de datasource (zie MySqlTestSupport +
+# @DynamicPropertySource in de testklassen). Geen autoconfigure-excludes — de app
+# draait in tests met echte MySQL (valkuil AGENTS §8.8: exclusies weghalen zodra
+# Testcontainers binnengaat).
 spring:
   application:
     name: recipe-service-test
-  autoconfigure:
-    exclude:
-      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
-      - org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration
-      - org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration
-      - org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration
+  jpa:
+    hibernate:
+      ddl-auto: validate # schema komt uit Flyway-migraties (zelfde als prod)
+    open-in-view: false # zelfde als prod (application.yml)
 
 server:
   port: 0

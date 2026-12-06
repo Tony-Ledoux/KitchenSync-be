@@ -1,8 +1,8 @@
 # Handoff — Fase 4 (recipe-service)
 
 > Live bijgewerkt per afgeronde slice. Doel: een volgende sessie (of mens) kan
-> hier zonder contextverlies verder werken. **Laatst bijgewerkt: slice 4a (domein)
-> afgerond — volgende: 4b (Flyway + JPA-persistentie + Testcontainers MySQL).**
+> hier zonder contextverlies verder werken. **Laatst bijgewerkt: slice 4b (Flyway +
+> JPA-persistentie + Testcontainers MySQL) afgerond — volgende: 4c (security-laag).**
 
 ## State
 
@@ -12,8 +12,10 @@
   §4.7 interne API's, §5.3 AI-zonder-LLM, §5.4 laag 2 caching). MySQL `recipe_db`,
   poort 8082. Scaffold bestaat al: pom (JPA, mysql-connector, Testcontainers mysql +
   junit-jupiter), smoke-test, compose-entry, Dockerfile.
-- Test-`application.yml` exclusen de JPA-autoconfiguraties (valkuil #8: weghalen zodra
-  Testcontainers/JPA binnengaat, slice 4b).
+- Test-`application.yml`-exclusies zijn verwijderd (valkuil #8: weghalen zodra
+  Testcontainers/JPA binnengaat — gebeurd in slice 4b). Testcontainers MySQL via
+  gedeelde `MySqlTestSupport` (mysql:8.4, lazy static init, één container voor alle
+  testklassen).
 - Gateway-route recipe dekt `/api/recipes/**` — **nog géén `/admin/**`-predicate naar
   recipe-service** (valkuil #22/#37; fixen in slice 4g: een `recipe-admin` route VÓÓR
   de bestaande `inventory-admin` `/admin/**`-route, want de gateway neemt de eerste
@@ -31,7 +33,7 @@
 | Slice | Leverbaar | Status | Commit |
 |---|---|---|---|
 | 4a | Domein: Recipe (scope, submit/approve/reject/fork/update), RecipeIngredient, Rating/RatingSummary; repository-ports; pure domein-tests | ✅ groen (32 tests: 24+7+1 smoke) | `c86a81c` |
-| 4b | Flyway-migraties (recipes/recipe_ingredients/recipe_tags/ratings) + JPA-entities + repository-adapters (effectieve-catalogus-query, tenant-filter), Testcontainers MySQL, ArchUnit | — | — |
+| 4b | Flyway-migraties (recipes/recipe_ingredients/recipe_tags/ratings) + JPA-entities + repository-adapters (effectieve-catalogus-query, tenant-filter), Testcontainers MySQL, ArchUnit | ✅ groen (52 tests: +20 persistentie/smoke) | zie commit hieronder |
 | 4c | Security: RS256-JWT, ROLE_ADMIN, X-Household-Id ↔ hh-claim, RFC-7807, InternalSecretFilter | — | — |
 | 4d | Recepten-API: GET list/detail (incl. rating-gemiddelde), POST handmatig, submit-for-review, fork | — | — |
 | 4e | Ratings: POST /api/recipes/{id}/ratings (score 1-5 + comment) | — | — |
@@ -88,16 +90,37 @@
 1. **`Recipe.restore(...)` is het enige pad naar een GLOBAL entry met
    `aiGenerated=true`** — `createAiGenerated` is per definitie HOUSEHOLD. Tests die
    deze combinatie nodig hebben (fork-herkomst) moeten restore gebruiken.
-2. (geen nieuwe infra-valkuilen in 4a — pure domeinlaag, geen Spring.)
+2. **Flyway MySQL-artefact = `flyway-mysql`** (→ AGENTS §8.41): niet
+   `flyway-database-mysql` (die naam bestaat niet; postgres heet wél
+   `flyway-database-postgresql`). Onbekend artefact → POM-buildfout "version
+   missing" (fail-fast, maar de naam is verleidelijk).
+3. **Hibernate 7 aggregate-tuples zijn fragiel** (→ AGENTS §8.42):
+   `select avg(score), count(...)` gaf op een lege resultset `Object[1]` i.p.v.
+   `Object[2]` → ArrayIndexOutOfBounds in de adapter. Fix: ruwe kolom selecteren
+   (`List<Integer> scoresByRecipeId`) en in Java aggregeren.
+4. **Ontbrekende import in een Spring Data-interface gaf geen compile-fout maar
+   `NoClassDefFoundError: List`** bij runtime-repository-reflection (→ AGENTS §8.43,
+   verwant aan §8.16 stale-compile). Eerste refuge: `clean test`.
+5. **Ratings hebben een FK naar recipes** (spec-migratie) — integratietests moeten
+   eerst een echt recept aanmaken voordat ze een rating opslaan (de DB dwingt
+   referentiële integriteit af; dat is gewenst gedrag, geen bug).
+6. **BigDecimal-schaal in roundtrip-tests**: DECIMAL(10,3) geeft scale 3 terug;
+   `BigDecimal.equals` kijkt naar schaal → vergelijk met `isEqualByComparingTo`.
+7. **MySQL Testcontainers-URL**: `allowPublicKeyRetrieval=true&useSSL=false&
+   serverTimezone=UTC` toevoegen (mysql-connector-j 9+ tegen caching_sha2_password
+   over unencrypted TCP) — zie `MySqlTestSupport`. Eén gedeelde container voor alle
+   testklassen (lazy static init) i.p.v. één per klasse.
 
 ## Volgende stap
 
-**Slice 4b — Flyway + JPA-persistentie**:
-- pom: `spring-boot-flyway` + `flyway-core` + `flyway-database-mysql` (valkuil #13:
-  alleen `flyway-core` doet stil niets; Flyway 10+ splitst DB-support).
-- Migratie `V1__init_recipe.sql`: recipes / recipe_ingredients / recipe_tags / ratings
-  (spec §3.4); `ddl-auto: validate` blijft staan.
-- JPA-entities in `adapter.out.persistence` + adapters op de domein-ports; tenant-
-  filter altijd op householdId (ArchUnit-regel 4); Testcontainers MySQL-suite;
-  ArchUnit-template uit inventory kopiëren.
-- Test-`application.yml`: JPA-exclusions weghalen (valkuil #8).
+**Slice 4c — security-laag** (patroon inventory 3c):
+- `SecurityConfig`: RS256-decode met public key uit `recipe.jwt.public-key-pem`
+  (env `JWT_PUBLIC_KEY_PEM`, fail-fast), ROLE_ADMIN op `/admin/**`, `/internal/**`
+  permitAll + secret-guard, `/api/**` authenticated.
+- `InternalSecretFilter` (order -102, secret uit `INTERNAL_SHARED_SECRET`,
+  fail-closed 404) + `HouseholdContextFilter` (X-Household-Id ↔ hh-claim).
+- RFC-7807 `ApiExceptionAdvice` (ISE → 409/422? inventory-patroon: ISE → conflict,
+  IAE → 400; exacte mapping overnemen uit inventory `ApiExceptionAdvice`).
+- compose: `JWT_PUBLIC_KEY_PEM` env_file (dev-jwt.env) + `INTERNAL_SHARED_SECRET`
+  + depends_on auth-service? (inventory-patroon: alleen env, geen depends_on nodig
+  behalve DB). Test: SecurityFilterChainTest-patroon uit inventory.
