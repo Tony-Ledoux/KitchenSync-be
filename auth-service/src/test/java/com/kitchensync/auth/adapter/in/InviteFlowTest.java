@@ -8,7 +8,6 @@ import com.kitchensync.auth.application.AuthDtos.CreateInviteRequest;
 import com.kitchensync.auth.application.AuthDtos.InviteResponse;
 import com.kitchensync.auth.application.AuthDtos.LoginResponse;
 import com.kitchensync.auth.application.InviteMailer;
-import com.kitchensync.auth.application.JwtTokenIssuer;
 import com.kitchensync.auth.domain.GlobalRole;
 import com.kitchensync.auth.domain.Household;
 import com.kitchensync.auth.domain.HouseholdRepository;
@@ -29,7 +28,6 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -41,8 +39,8 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 /**
- * Fase 2c — invite-flow endpoints (spec §4.1): list, revoke, accept. End-to-end over HTTP met echte
- * PostgreSQL (Testcontainers) + echte JWT's van de eigen issuer. De mailer is gestubd (geen
+ * Fase 2c â€” invite-flow endpoints (spec Â§4.1): list, revoke, accept. End-to-end over HTTP met
+ * echte PostgreSQL (Testcontainers) + echte JWT's van de eigen issuer. De mailer is gestubd (geen
  * logging-ruis in tests).
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -81,7 +79,6 @@ class InviteFlowTest {
   @Autowired private HouseholdRepository households;
   @Autowired private MembershipRepository memberships;
   @Autowired private PasswordEncoder passwordEncoder;
-  @Autowired private JwtTokenIssuer tokenIssuer;
   @Autowired private JdbcTemplate jdbc;
 
   private UUID householdId;
@@ -107,12 +104,6 @@ class InviteFlowTest {
     this.householdId = household.id();
   }
 
-  private String bearer(UUID userId, UUID hhId, MemberRole role) {
-    User user = users.findById(userId).orElseThrow();
-    Membership membership = new Membership(UUID.randomUUID(), userId, hhId, role);
-    return "Bearer " + tokenIssuer.issue(user, membership).value();
-  }
-
   // ---------- GET /api/households/{id}/invites ----------
 
   private static final ParameterizedTypeReference<List<InviteResponse>> INVITE_LIST =
@@ -127,7 +118,10 @@ class InviteFlowTest {
         restTestClient
             .get()
             .uri("/api/households/{id}/invites", householdId)
-            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId, householdId, MemberRole.OWNER))
+            .header("X-User-Id", ownerId.toString())
+            .header("X-Household-Id", householdId.toString())
+            .header("X-Role", "OWNER")
+            .header("X-Gateway-Secret", GatewayHeaders.SECRET)
             .exchange()
             .expectStatus()
             .isOk()
@@ -160,7 +154,10 @@ class InviteFlowTest {
     restTestClient
         .get()
         .uri("/api/households/{id}/invites", foreign.id())
-        .header(HttpHeaders.AUTHORIZATION, bearer(ownerId, householdId, MemberRole.OWNER))
+        .header("X-User-Id", ownerId.toString())
+        .header("X-Household-Id", householdId.toString())
+        .header("X-Role", "OWNER")
+        .header("X-Gateway-Secret", GatewayHeaders.SECRET)
         .exchange()
         .expectStatus()
         .isForbidden();
@@ -175,7 +172,10 @@ class InviteFlowTest {
     restTestClient
         .delete()
         .uri("/api/households/{id}/invites/{token}", householdId, invite.token())
-        .header(HttpHeaders.AUTHORIZATION, bearer(ownerId, householdId, MemberRole.OWNER))
+        .header("X-User-Id", ownerId.toString())
+        .header("X-Household-Id", householdId.toString())
+        .header("X-Role", "OWNER")
+        .header("X-Gateway-Secret", GatewayHeaders.SECRET)
         .exchange()
         .expectStatus()
         .isNoContent();
@@ -184,7 +184,10 @@ class InviteFlowTest {
         restTestClient
             .get()
             .uri("/api/households/{id}/invites", householdId)
-            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId, householdId, MemberRole.OWNER))
+            .header("X-User-Id", ownerId.toString())
+            .header("X-Household-Id", householdId.toString())
+            .header("X-Role", "OWNER")
+            .header("X-Gateway-Secret", GatewayHeaders.SECRET)
             .exchange()
             .expectStatus()
             .isOk()
@@ -199,7 +202,10 @@ class InviteFlowTest {
     restTestClient
         .delete()
         .uri("/api/households/{id}/invites/{token}", householdId, UUID.randomUUID())
-        .header(HttpHeaders.AUTHORIZATION, bearer(ownerId, householdId, MemberRole.OWNER))
+        .header("X-User-Id", ownerId.toString())
+        .header("X-Household-Id", householdId.toString())
+        .header("X-Role", "OWNER")
+        .header("X-Gateway-Secret", GatewayHeaders.SECRET)
         .exchange()
         .expectStatus()
         .isNotFound();
@@ -302,7 +308,10 @@ class InviteFlowTest {
     return restTestClient
         .post()
         .uri("/api/households/{id}/invites", householdId)
-        .header(HttpHeaders.AUTHORIZATION, bearer(ownerId, householdId, MemberRole.OWNER))
+        .header("X-User-Id", ownerId.toString())
+        .header("X-Household-Id", householdId.toString())
+        .header("X-Role", "OWNER")
+        .header("X-Gateway-Secret", GatewayHeaders.SECRET)
         .contentType(MediaType.APPLICATION_JSON)
         .body(new CreateInviteRequest(email))
         .exchange()
@@ -324,7 +333,7 @@ class InviteFlowTest {
         .isOk();
   }
 
-  /** Zet expires_at van één invite in het verleden (direct via JDBC — test-hulp). */
+  /** Zet expires_at van Ã©Ã©n invite in het verleden (direct via JDBC â€” test-hulp). */
   private void expireToken(String token) {
     jdbc.update("update invites set expires_at = now() - interval '1 day' where token = ?", token);
   }

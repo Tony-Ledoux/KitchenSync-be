@@ -10,6 +10,12 @@ spring:
 server:
   port: 0
 
+# JWT-trust-retrofit (fase 5-slice 0): auth-service decodeert geen RS256 meer —
+# authenticatie komt uit gateway-headers + secret (GatewayHeaders-helper in tests).
+auth:
+  gateway:
+    secret: test-gateway-secret
+
 management:
   endpoints:
     web:

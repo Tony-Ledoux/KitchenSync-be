@@ -32,7 +32,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -61,16 +60,17 @@ public class AuthController {
   @GetMapping("/api/households/{id}/invites")
   @Operation(summary = "Openstaande uitnodigingen van dit huishouden")
   @SecurityRequirement(name = "bearerAuth")
-  public List<InviteResponse> listInvites(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-    return useCases.listInvites(id, UUID.fromString(jwt.getSubject()));
+  public List<InviteResponse> listInvites(
+      @AuthenticationPrincipal UUID userId, @PathVariable UUID id) {
+    return useCases.listInvites(id, userId);
   }
 
   @DeleteMapping("/api/households/{id}/invites/{token}")
   @Operation(summary = "Uitnodiging intrekken")
   @SecurityRequirement(name = "bearerAuth")
   public ResponseEntity<Void> revokeInvite(
-      @AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable String token) {
-    useCases.revokeInvite(id, UUID.fromString(jwt.getSubject()), token);
+      @AuthenticationPrincipal UUID userId, @PathVariable UUID id, @PathVariable String token) {
+    useCases.revokeInvite(id, userId, token);
     return ResponseEntity.noContent().build();
   }
 
@@ -160,42 +160,41 @@ public class AuthController {
     @ApiResponse(responseCode = "200", description = "OK"),
     @ApiResponse(responseCode = "401", description = "Geen/ongeldig token")
   })
-  public MeResponse me(@AuthenticationPrincipal Jwt jwt) {
-    return useCases.me(UUID.fromString(jwt.getSubject()));
+  public MeResponse me(@AuthenticationPrincipal UUID userId) {
+    return useCases.me(userId);
   }
 
   @PostMapping("/api/households")
   @Operation(summary = "Huishouden aanmaken (maker = OWNER)")
   @SecurityRequirement(name = "bearerAuth")
   public ResponseEntity<HouseholdResponse> createHousehold(
-      @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateHouseholdRequest request) {
-    HouseholdResponse response =
-        useCases.createHousehold(UUID.fromString(jwt.getSubject()), request);
+      @AuthenticationPrincipal UUID userId, @Valid @RequestBody CreateHouseholdRequest request) {
+    HouseholdResponse response = useCases.createHousehold(userId, request);
     return ResponseEntity.status(HttpStatus.CREATED).body(response);
   }
 
   @GetMapping("/api/households")
   @Operation(summary = "Huishoudens waar ik lid van ben")
   @SecurityRequirement(name = "bearerAuth")
-  public List<HouseholdSummary> myHouseholds(@AuthenticationPrincipal Jwt jwt) {
-    return useCases.myHouseholds(UUID.fromString(jwt.getSubject()));
+  public List<HouseholdSummary> myHouseholds(@AuthenticationPrincipal UUID userId) {
+    return useCases.myHouseholds(userId);
   }
 
   @GetMapping("/api/households/{id}")
   @Operation(summary = "Huishouden-details")
   @SecurityRequirement(name = "bearerAuth")
-  public HouseholdResponse household(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-    return useCases.household(id, UUID.fromString(jwt.getSubject()));
+  public HouseholdResponse household(@AuthenticationPrincipal UUID userId, @PathVariable UUID id) {
+    return useCases.household(id, userId);
   }
 
   @PostMapping("/api/households/{id}/invites")
   @Operation(summary = "Uitnodiging versturen (token, TTL 7d)")
   @SecurityRequirement(name = "bearerAuth")
   public ResponseEntity<InviteResponse> createInvite(
-      @AuthenticationPrincipal Jwt jwt,
+      @AuthenticationPrincipal UUID userId,
       @PathVariable UUID id,
       @Valid @RequestBody CreateInviteRequest request) {
-    InviteResponse response = useCases.createInvite(id, UUID.fromString(jwt.getSubject()), request);
+    InviteResponse response = useCases.createInvite(id, userId, request);
     return ResponseEntity.status(HttpStatus.CREATED).body(response);
   }
 
@@ -203,16 +202,16 @@ public class AuthController {
   @Operation(summary = "Lid verwijderen (OWNER)")
   @SecurityRequirement(name = "bearerAuth")
   public ResponseEntity<Void> removeMember(
-      @AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID userId) {
-    useCases.removeMember(id, UUID.fromString(jwt.getSubject()), userId);
+      @AuthenticationPrincipal UUID callerId, @PathVariable UUID id, @PathVariable UUID userId) {
+    useCases.removeMember(id, callerId, userId);
     return ResponseEntity.noContent().build();
   }
 
   @DeleteMapping("/api/households/{id}/members/me")
   @Operation(summary = "Zelf het huishouden verlaten")
   @SecurityRequirement(name = "bearerAuth")
-  public ResponseEntity<Void> leave(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-    useCases.leaveHousehold(id, UUID.fromString(jwt.getSubject()));
+  public ResponseEntity<Void> leave(@AuthenticationPrincipal UUID userId, @PathVariable UUID id) {
+    useCases.leaveHousehold(id, userId);
     return ResponseEntity.noContent().build();
   }
 
@@ -222,11 +221,10 @@ public class AuthController {
   @Operation(summary = "Kind zonder profiel aanmaken")
   @SecurityRequirement(name = "bearerAuth")
   public ResponseEntity<DependentResponse> createDependent(
-      @AuthenticationPrincipal Jwt jwt,
+      @AuthenticationPrincipal UUID userId,
       @PathVariable UUID id,
       @Valid @RequestBody CreateDependentRequest request) {
-    DependentResponse response =
-        useCases.createDependent(id, UUID.fromString(jwt.getSubject()), request);
+    DependentResponse response = useCases.createDependent(id, userId, request);
     return ResponseEntity.status(HttpStatus.CREATED).body(response);
   }
 
@@ -234,27 +232,27 @@ public class AuthController {
   @Operation(summary = "Dependents van dit huishouden")
   @SecurityRequirement(name = "bearerAuth")
   public List<DependentResponse> listDependents(
-      @AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-    return useCases.listDependents(id, UUID.fromString(jwt.getSubject()));
+      @AuthenticationPrincipal UUID userId, @PathVariable UUID id) {
+    return useCases.listDependents(id, userId);
   }
 
   @PutMapping("/api/households/{id}/dependents/{dependentId}")
   @Operation(summary = "Dependent-profiel wijzigen")
   @SecurityRequirement(name = "bearerAuth")
   public DependentResponse updateDependent(
-      @AuthenticationPrincipal Jwt jwt,
+      @AuthenticationPrincipal UUID userId,
       @PathVariable UUID id,
       @PathVariable UUID dependentId,
       @Valid @RequestBody UpdateDependentRequest request) {
-    return useCases.updateDependent(id, dependentId, UUID.fromString(jwt.getSubject()), request);
+    return useCases.updateDependent(id, dependentId, userId, request);
   }
 
   @DeleteMapping("/api/households/{id}/dependents/{dependentId}")
   @Operation(summary = "Dependent verwijderen")
   @SecurityRequirement(name = "bearerAuth")
   public ResponseEntity<Void> deleteDependent(
-      @AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID dependentId) {
-    useCases.deleteDependent(id, dependentId, UUID.fromString(jwt.getSubject()));
+      @AuthenticationPrincipal UUID userId, @PathVariable UUID id, @PathVariable UUID dependentId) {
+    useCases.deleteDependent(id, dependentId, userId);
     return ResponseEntity.noContent().build();
   }
 
@@ -264,17 +262,17 @@ public class AuthController {
   @Operation(summary = "Eigen dieetprofiel (allergenen/preferenties/dislikes)")
   @SecurityRequirement(name = "bearerAuth")
   public MemberPreferencesResponse myPreferences(
-      @AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-    return useCases.myPreferences(id, UUID.fromString(jwt.getSubject()));
+      @AuthenticationPrincipal UUID userId, @PathVariable UUID id) {
+    return useCases.myPreferences(id, userId);
   }
 
   @PutMapping("/api/households/{id}/preferences")
   @Operation(summary = "Eigen dieetprofiel aanmaken of overschrijven")
   @SecurityRequirement(name = "bearerAuth")
   public MemberPreferencesResponse upsertMyPreferences(
-      @AuthenticationPrincipal Jwt jwt,
+      @AuthenticationPrincipal UUID userId,
       @PathVariable UUID id,
       @Valid @RequestBody UpsertMemberPreferencesRequest request) {
-    return useCases.upsertMyPreferences(id, UUID.fromString(jwt.getSubject()), request);
+    return useCases.upsertMyPreferences(id, userId, request);
   }
 }

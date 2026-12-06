@@ -247,6 +247,10 @@ services:
     environment:
       MAIL_HOST: mailpit
       MAIL_PORT: "1025"
+      # Interne mail-API (spec §4.7): X-Internal-Secret-guard. Zonder deze env is de
+      # InternalSecretFilter fail-closed (alles 404) — de invite-mail van auth-service
+      # kwam nooit aan (gemeten in de e2e, dec 2026).
+      INTERNAL_SHARED_SECRET: dev-internal-secret
     depends_on:
       mailpit:
         condition: service_started

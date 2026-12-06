@@ -20,7 +20,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -29,7 +28,7 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
-/** Fase 2e — member-preferences (spec §4.1): eigen profiel per lid, upsert via PUT. */
+/** Fase 2e â€” member-preferences (spec Â§4.1): eigen profiel per lid, upsert via PUT. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
 class PreferencesFlowTest {
@@ -56,7 +55,6 @@ class PreferencesFlowTest {
   @Autowired private HouseholdRepository households;
   @Autowired private MembershipRepository memberships;
   @Autowired private PasswordEncoder passwordEncoder;
-  @Autowired private com.kitchensync.auth.application.JwtTokenIssuer tokenIssuer;
 
   private UUID householdId;
   private UUID ownerId;
@@ -86,19 +84,16 @@ class PreferencesFlowTest {
         .id();
   }
 
-  private String bearer(UUID userId, UUID hhId, MemberRole role) {
-    User user = users.findById(userId).orElseThrow();
-    return "Bearer "
-        + tokenIssuer.issue(user, new Membership(UUID.randomUUID(), userId, hhId, role)).value();
-  }
-
   @Test
   void getPreferencesBeforeUpsertIsEmpty() {
     MemberPreferencesResponse response =
         restTestClient
             .get()
             .uri("/api/households/{id}/preferences", householdId)
-            .header(HttpHeaders.AUTHORIZATION, bearer(memberId, householdId, MemberRole.MEMBER))
+            .header("X-User-Id", memberId.toString())
+            .header("X-Household-Id", householdId.toString())
+            .header("X-Role", "MEMBER")
+            .header("X-Gateway-Secret", GatewayHeaders.SECRET)
             .exchange()
             .expectStatus()
             .isOk()
@@ -123,7 +118,10 @@ class PreferencesFlowTest {
         restTestClient
             .put()
             .uri("/api/households/{id}/preferences", householdId)
-            .header(HttpHeaders.AUTHORIZATION, bearer(memberId, householdId, MemberRole.MEMBER))
+            .header("X-User-Id", memberId.toString())
+            .header("X-Household-Id", householdId.toString())
+            .header("X-Role", "MEMBER")
+            .header("X-Gateway-Secret", GatewayHeaders.SECRET)
             .contentType(MediaType.APPLICATION_JSON)
             .body(upsert)
             .exchange()
@@ -143,7 +141,10 @@ class PreferencesFlowTest {
         restTestClient
             .get()
             .uri("/api/households/{id}/preferences", householdId)
-            .header(HttpHeaders.AUTHORIZATION, bearer(memberId, householdId, MemberRole.MEMBER))
+            .header("X-User-Id", memberId.toString())
+            .header("X-Household-Id", householdId.toString())
+            .header("X-Role", "MEMBER")
+            .header("X-Gateway-Secret", GatewayHeaders.SECRET)
             .exchange()
             .expectStatus()
             .isOk()
@@ -160,7 +161,10 @@ class PreferencesFlowTest {
     restTestClient
         .put()
         .uri("/api/households/{id}/preferences", householdId)
-        .header(HttpHeaders.AUTHORIZATION, bearer(memberId, householdId, MemberRole.MEMBER))
+        .header("X-User-Id", memberId.toString())
+        .header("X-Household-Id", householdId.toString())
+        .header("X-Role", "MEMBER")
+        .header("X-Gateway-Secret", GatewayHeaders.SECRET)
         .contentType(MediaType.APPLICATION_JSON)
         .body(new UpsertMemberPreferencesRequest(List.of("noten"), List.of(), List.of()))
         .exchange()
@@ -171,7 +175,10 @@ class PreferencesFlowTest {
         restTestClient
             .put()
             .uri("/api/households/{id}/preferences", householdId)
-            .header(HttpHeaders.AUTHORIZATION, bearer(memberId, householdId, MemberRole.MEMBER))
+            .header("X-User-Id", memberId.toString())
+            .header("X-Household-Id", householdId.toString())
+            .header("X-Role", "MEMBER")
+            .header("X-Gateway-Secret", GatewayHeaders.SECRET)
             .contentType(MediaType.APPLICATION_JSON)
             .body(new UpsertMemberPreferencesRequest(List.of("eieren"), List.of("soep"), List.of()))
             .exchange()
@@ -191,7 +198,10 @@ class PreferencesFlowTest {
     restTestClient
         .put()
         .uri("/api/households/{id}/preferences", householdId)
-        .header(HttpHeaders.AUTHORIZATION, bearer(memberId, householdId, MemberRole.MEMBER))
+        .header("X-User-Id", memberId.toString())
+        .header("X-Household-Id", householdId.toString())
+        .header("X-Role", "MEMBER")
+        .header("X-Gateway-Secret", GatewayHeaders.SECRET)
         .contentType(MediaType.APPLICATION_JSON)
         .body(new UpsertMemberPreferencesRequest(List.of("noten"), List.of(), List.of()))
         .exchange()
@@ -202,7 +212,10 @@ class PreferencesFlowTest {
         restTestClient
             .get()
             .uri("/api/households/{id}/preferences", householdId)
-            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId, householdId, MemberRole.OWNER))
+            .header("X-User-Id", ownerId.toString())
+            .header("X-Household-Id", householdId.toString())
+            .header("X-Role", "OWNER")
+            .header("X-Gateway-Secret", GatewayHeaders.SECRET)
             .exchange()
             .expectStatus()
             .isOk()
@@ -232,7 +245,10 @@ class PreferencesFlowTest {
     restTestClient
         .get()
         .uri("/api/households/{id}/preferences", foreign.id())
-        .header(HttpHeaders.AUTHORIZATION, bearer(memberId, householdId, MemberRole.MEMBER))
+        .header("X-User-Id", memberId.toString())
+        .header("X-Household-Id", householdId.toString())
+        .header("X-Role", "MEMBER")
+        .header("X-Gateway-Secret", GatewayHeaders.SECRET)
         .exchange()
         .expectStatus()
         .isForbidden();

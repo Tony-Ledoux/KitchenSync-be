@@ -11,6 +11,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 
 /**
  * Adapter: {@link MenuClient} via de singleton {@code menuWebClient} (AGENTS §8.47). Interne route
@@ -37,19 +38,26 @@ public class HttpMenuClient implements MenuClient {
   @Override
   @SuppressWarnings("unchecked")
   public ActiveMenu activeMenu(UUID householdId, LocalDate weekStart) {
-    Map<String, Object> result =
-        menuWebClient
-            .get()
-            .uri(
-                uri ->
-                    uri.path("/internal/menus/active")
-                        .queryParam("householdId", householdId)
-                        .queryParam("weekStart", weekStart)
-                        .build())
-            .header("X-Internal-Secret", internalSecret)
-            .retrieve()
-            .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {})
-            .block(Duration.ofSeconds(10));
+    Map<String, Object> result;
+    try {
+      result =
+          menuWebClient
+              .get()
+              .uri(
+                  uri ->
+                      uri.path("/internal/menus/active")
+                          .queryParam("householdId", householdId)
+                          .queryParam("weekStart", weekStart)
+                          .build())
+              .header("X-Internal-Secret", internalSecret)
+              .retrieve()
+              .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {})
+              .block(Duration.ofSeconds(10));
+    } catch (WebClientResponseException.NotFound e) {
+      // Geen actief menu voor deze week (spec §4.6): 404 → null (generate geeft dan
+      // 409 no-menu-for-week). Vóór de fix gooide deze 404 door als 500.
+      return null;
+    }
     if (result == null
         || result.get("id") == null
         || "null".equals(String.valueOf(result.get("id")))) {

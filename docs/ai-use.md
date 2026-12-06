@@ -666,6 +666,50 @@ clients zijn niet end-to-end bewezen (geen compose-run in deze sessie).
 
 ---
 
+## 9-quinquies. Fase 5 — full-stack-e2e: wat de draaiende stack uncovered liet
+
+De eerste complete e2e-draai (demo-script `tools/e2e/run-e2e.ps1`: health →
+register/login → huishouden → invite+QR → item → menu → lijst → SSE → rate-limit)
+leverde vijf echte bugs op die geen enkele test-suite zag — allemaal fixed, maar
+de lessen staan in AGENTS §8.55-61:
+
+1. **Kapotte commentaar-regels in de MAIN yml** (recipe-service): twee regels zonder
+   `#` → SnakeYAML-crash alleen in de draaiende app (§8.36/39-patroon: tests werden
+   geshaard door de test-yml). Les: main-yml's valideren met een echte parser
+   (SnakeYAML-fragment) — de eerste "scan" was te zwak.
+2. **Auth-service had nog een RS256-decode-pad naast het header-model**: headers-
+   only-request's kregen 401 (de bearer-entry-point overschaduwde de header-auth);
+   `@AuthenticationPrincipal Jwt jwt` was stil null → NPE. Gebruikersbeslissing:
+   **optie B** — auth-service wordt pure issuer (oauth2ResourceServer + decoder +
+   converter weg; controllers op `@AuthenticationPrincipal UUID userId`; entry
+   point expliciet 401; 7 nieuwe `GatewayAuthFlowTest`-tests + bestaande flow-tests
+   gemigreerd naar de `GatewayHeaders`-helper). auth: 90 groen.
+3. **Notification-service miste `INTERNAL_SHARED_SECRET` in compose** →
+   InternalSecretFilter fail-closed → invite-mail 404 (Mailpit leeg). Fix: env-regel.
+4. **Week-start-mismatch menu ↔ shopping-list** (`nextMonday` vs `previousOrSame`):
+   `/internal/menus/active` 404 → lijst-generatie faalde. E2e-workaround: weekStart
+   expliciet doorgeven. **Open punt**: defaults SHOULD align (nog niet beslist).
+5. **WebClient `.retrieve()` gooit 404 door** terwijl de javadoc "404 → null"
+   beloofde → 500 in shopping-list. Fix: `catch (WebClientResponseException.NotFound)`.
+
+Plus drie PowerShell-5.1-valkuilen in het e2e-script zelf (§8.60): `Start-Process
+-ArgumentList` expandeert geen variabelen (→ `-EncodedCommand`), `Receive-Job
+-Timeout` bestaat niet, en `Start-Job`-runspace-opstart racet met de SSE-patch
+(→ `curl.exe` via `Start-Process`). Ook: item-create vereist expliciete `location`
+(§8.61) en de catalogus-paginering heet `products`, niet `content`.
+
+**Resultaat**: e2e GESLAAGD — alle 9 stappen OK (inclusief QR-bijlage in Mailpit,
+rule-based menu van 7 days, 18-item lijst, SSE `LIST_ITEM_UPDATED` + COMPLETED,
+rate-limit 429). Stack: 7 services + 3 DB's + Mailpit, gebouwd met de gefixte
+recipe-yml (SnakeYAML-gevalideerd).
+
+**Eerlijk**: de SSE-bewezen is één event (ITEM_UPDATED) + status-completie;
+reconnect-scenario's en LIST_COMPLETED-via-event zijn nog niet apart bewezen. De
+week-start-defaults zijn nog een open ontwerpvraag (§8.58). En de e2e is een
+demo-script, geen CI-gate (fase 6-materiaal).
+
+---
+
 ## 4. Kwaliteitsgarde (agent readiness)
 
 De repo is ingericht zodat **elke AI-agent** (deze of een andere) er effectief mee kan werken — met als doel een L3+ score op de Kodus Agent Readiness-schaal:
@@ -718,3 +762,8 @@ De `LlmClient` is een **port** in de application-laag; de rule-based engine is d
   eerstvolgende slice — zolang die er niet is, is het header-model end-to-end nog niet
   bereikbaar. Openstaande aangenomen defaults staan in
   `docs/open-questions-fase4-5.md`.
+- **Fase 5 is end-to-end bewezen** (dec 2026): full-stack-e2e groen — register →
+  login → huishouden → invite + QR-mail (Mailpit) → item → rule-based menu →
+  shopping-lijst → SSE + afvinken → rate-limit. auth-service is inmiddels pure
+  issuer (geen RS256-decode meer, §8.56); open punt: week-start-defaults menu ↔
+  shopping-list (§8.58). Het e2e-script is een demo, nog geen CI-gate (fase 6).

@@ -21,7 +21,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -30,7 +29,7 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
-/** Fase 2d — dependents-endpoints (spec §4.1): CRUD met tenant-isolatie. */
+/** Fase 2d â€” dependents-endpoints (spec Â§4.1): CRUD met tenant-isolatie. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
 class DependentFlowTest {
@@ -57,7 +56,6 @@ class DependentFlowTest {
   @Autowired private HouseholdRepository households;
   @Autowired private MembershipRepository memberships;
   @Autowired private PasswordEncoder passwordEncoder;
-  @Autowired private com.kitchensync.auth.application.JwtTokenIssuer tokenIssuer;
 
   private UUID householdId;
   private UUID ownerId;
@@ -82,12 +80,6 @@ class DependentFlowTest {
     householdId = household.id();
   }
 
-  private String bearer(UUID userId, UUID hhId, MemberRole role) {
-    User user = users.findById(userId).orElseThrow();
-    return "Bearer "
-        + tokenIssuer.issue(user, new Membership(UUID.randomUUID(), userId, hhId, role)).value();
-  }
-
   @Test
   void createAndListDependents() {
     create("Miel", 2019, List.of("noten"), List.of("pizza"));
@@ -97,7 +89,10 @@ class DependentFlowTest {
         restTestClient
             .get()
             .uri("/api/households/{id}/dependents", householdId)
-            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId, householdId, MemberRole.OWNER))
+            .header("X-User-Id", ownerId.toString())
+            .header("X-Household-Id", householdId.toString())
+            .header("X-Role", "OWNER")
+            .header("X-Gateway-Secret", GatewayHeaders.SECRET)
             .exchange()
             .expectStatus()
             .isOk()
@@ -130,7 +125,10 @@ class DependentFlowTest {
     restTestClient
         .post()
         .uri("/api/households/{id}/dependents", foreign.id())
-        .header(HttpHeaders.AUTHORIZATION, bearer(ownerId, householdId, MemberRole.OWNER))
+        .header("X-User-Id", ownerId.toString())
+        .header("X-Household-Id", householdId.toString())
+        .header("X-Role", "OWNER")
+        .header("X-Gateway-Secret", GatewayHeaders.SECRET)
         .contentType(MediaType.APPLICATION_JSON)
         .body(new CreateDependentRequest("Miel", 2019, List.of("noten"), List.of(), null))
         .exchange()
@@ -145,7 +143,10 @@ class DependentFlowTest {
     restTestClient
         .put()
         .uri("/api/households/{id}/dependents/{dependentId}", householdId, id)
-        .header(HttpHeaders.AUTHORIZATION, bearer(ownerId, householdId, MemberRole.OWNER))
+        .header("X-User-Id", ownerId.toString())
+        .header("X-Household-Id", householdId.toString())
+        .header("X-Role", "OWNER")
+        .header("X-Gateway-Secret", GatewayHeaders.SECRET)
         .contentType(MediaType.APPLICATION_JSON)
         .body(
             new UpdateDependentRequest(
@@ -161,7 +162,10 @@ class DependentFlowTest {
         restTestClient
             .get()
             .uri("/api/households/{id}/dependents", householdId)
-            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId, householdId, MemberRole.OWNER))
+            .header("X-User-Id", ownerId.toString())
+            .header("X-Household-Id", householdId.toString())
+            .header("X-Role", "OWNER")
+            .header("X-Gateway-Secret", GatewayHeaders.SECRET)
             .exchange()
             .expectStatus()
             .isOk()
@@ -186,7 +190,10 @@ class DependentFlowTest {
     restTestClient
         .delete()
         .uri("/api/households/{id}/dependents/{dependentId}", householdId, id)
-        .header(HttpHeaders.AUTHORIZATION, bearer(ownerId, householdId, MemberRole.OWNER))
+        .header("X-User-Id", ownerId.toString())
+        .header("X-Household-Id", householdId.toString())
+        .header("X-Role", "OWNER")
+        .header("X-Gateway-Secret", GatewayHeaders.SECRET)
         .exchange()
         .expectStatus()
         .isNoContent();
@@ -195,7 +202,10 @@ class DependentFlowTest {
         restTestClient
             .get()
             .uri("/api/households/{id}/dependents", householdId)
-            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId, householdId, MemberRole.OWNER))
+            .header("X-User-Id", ownerId.toString())
+            .header("X-Household-Id", householdId.toString())
+            .header("X-Role", "OWNER")
+            .header("X-Gateway-Secret", GatewayHeaders.SECRET)
             .exchange()
             .expectStatus()
             .isOk()
@@ -210,7 +220,10 @@ class DependentFlowTest {
     restTestClient
         .put()
         .uri("/api/households/{id}/dependents/{dependentId}", householdId, UUID.randomUUID())
-        .header(HttpHeaders.AUTHORIZATION, bearer(ownerId, householdId, MemberRole.OWNER))
+        .header("X-User-Id", ownerId.toString())
+        .header("X-Household-Id", householdId.toString())
+        .header("X-Role", "OWNER")
+        .header("X-Gateway-Secret", GatewayHeaders.SECRET)
         .contentType(MediaType.APPLICATION_JSON)
         .body(new UpdateDependentRequest("X", 2020, List.of(), List.of(), null))
         .exchange()
@@ -225,7 +238,10 @@ class DependentFlowTest {
     return restTestClient
         .post()
         .uri("/api/households/{id}/dependents", householdId)
-        .header(HttpHeaders.AUTHORIZATION, bearer(ownerId, householdId, MemberRole.OWNER))
+        .header("X-User-Id", ownerId.toString())
+        .header("X-Household-Id", householdId.toString())
+        .header("X-Role", "OWNER")
+        .header("X-Gateway-Secret", GatewayHeaders.SECRET)
         .contentType(MediaType.APPLICATION_JSON)
         .body(new CreateDependentRequest(name, birthYear, allergens, preferences, null))
         .exchange()

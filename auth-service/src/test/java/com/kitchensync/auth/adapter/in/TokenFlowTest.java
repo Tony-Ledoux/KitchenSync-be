@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.kitchensync.auth.application.AuthDtos.LoginRequest;
 import com.kitchensync.auth.application.AuthDtos.LoginResponse;
 import com.kitchensync.auth.application.AuthDtos.RefreshRequest;
-import com.kitchensync.auth.application.JwtTokenIssuer;
 import com.kitchensync.auth.domain.GlobalRole;
 import com.kitchensync.auth.domain.Household;
 import com.kitchensync.auth.domain.HouseholdRepository;
@@ -22,7 +21,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -60,7 +58,6 @@ class TokenFlowTest {
   @Autowired private HouseholdRepository households;
   @Autowired private MembershipRepository memberships;
   @Autowired private RefreshTokenRepository refreshTokens;
-  @Autowired private JwtTokenIssuer tokenIssuer;
   @Autowired private PasswordEncoder passwordEncoder;
   @Autowired private JdbcTemplate jdbc;
 
@@ -260,14 +257,10 @@ class TokenFlowTest {
     restTestClient
         .delete()
         .uri("/api/households/{id}/members/me", householdId)
-        .header(
-            HttpHeaders.AUTHORIZATION,
-            "Bearer "
-                + tokenIssuer
-                    .issue(
-                        users.findById(userId).orElseThrow(),
-                        new Membership(UUID.randomUUID(), userId, householdId, MemberRole.OWNER))
-                    .value())
+        .header("X-User-Id", userId.toString())
+        .header("X-Household-Id", householdId.toString())
+        .header("X-Role", "OWNER")
+        .header("X-Gateway-Secret", GatewayHeaders.SECRET)
         .exchange()
         .expectStatus()
         .isNoContent();

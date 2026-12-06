@@ -1,43 +1,35 @@
 package com.kitchensync.auth.adapter.in;
 
-import com.kitchensync.auth.application.JwtTokenIssuer;
-import java.util.Collection;
-import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.convert.converter.Converter;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 
 /**
- * Security-config (auth-model, spec §4.7): alle endpoints vereisen een geldig JWT, behalve
- * register/login/invite-accept (geen identificatie bekend). /admin/** vereist role=ADMIN-claim (403
- * anders). De auth-service is tevens token-issuer en decodeert met zijn eigen public key (RS256).
+ * Security-config (auth-model, spec §4.7 — JWT-trust-retrofit fase 5-slice 0): alle endpoints
+ * vereisen een gateway-authenticatie (headers + {@code X-Gateway-Secret}, {@link
+ * GatewayClaimsFilter}), behalve register/login/refresh/logout/invite-accept (geen identificatie
+ * bekend). /admin/** vereist ROLE_ADMIN (403 anders).
+ *
+ * <p>Auth-service is de token-issuer maar decodeert GEEN RS256 meer (fase 5): de gateway valideert
+ * één keer en stuurt de claims door als headers. Zelfde patroon als inventory/recipe/menu/shopping
+ * — auth was de laatste service met een eigen decode-pad.
  */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
-  private final JwtTokenIssuer jwtIssuer;
-
   private final String gatewaySecret;
 
-  public SecurityConfig(
-      JwtTokenIssuer jwtIssuer, @Value("${auth.gateway.secret:}") String gatewaySecret) {
-    this.jwtIssuer = jwtIssuer;
+  public SecurityConfig(@Value("${auth.gateway.secret:}") String gatewaySecret) {
     this.gatewaySecret = gatewaySecret;
   }
 
@@ -47,16 +39,20 @@ public class SecurityConfig {
         .sessionManagement(
             session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         // JWT-trust-retrofit (fase 5-slice 0): gateway-headers → SecurityContext zodra de
-        // X-Gateway-Secret klopt (auth kan ook achter de gateway draaien). INSIDE de chain via
-        // addFilterBefore(AnonymousAuthenticationFilter) — NIET als losse FilterRegistrationBean:
-        // Security 7's SecurityContextHolderFilter laadt aan het begin van de chain een verse
-        // (lege, stateless) context en overschrijft een buiten-de-chain gezette authenticatie
-        // stilzwijgend (403 ondanks geldige headers; gemeten in inventory, zie AGENTS §8).
-        // RS256-bearer decode blijft leidend: de filter vult alleen aan als er nog geen
-        // authenticatie is (bearer-filter draait eerder in de chain).
+        // X-Gateway-Secret klopt. INSIDE de chain via
+        // addFilterBefore(AnonymousAuthenticationFilter)
+        // — NIET als losse FilterRegistrationBean: Security 7's SecurityContextHolderFilter laadt
+        // aan het begin van de chain een verse (lege, stateless) context en overschrijft een
+        // buiten-de-chain gezette authenticatie stilzwijgend (403 ondanks geldige headers; §8.50).
         .addFilterBefore(
             new GatewayClaimsFilter(gatewaySecret),
             org.springframework.security.web.authentication.AnonymousAuthenticationFilter.class)
+        // Zonder deze entry point geeft Security 7 een 403 (AccessDenied) voor niet-
+        // geauthenticeerde requests — §4.7 wil "geen geldige auth → 401" (§8.51).
+        .exceptionHandling(
+            handling ->
+                handling.authenticationEntryPoint(
+                    new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
         .authorizeHttpRequests(
             auth ->
                 auth.requestMatchers(
@@ -83,38 +79,8 @@ public class SecurityConfig {
                     .requestMatchers("/admin/**")
                     .hasAuthority("ROLE_ADMIN")
                     .anyRequest()
-                    .authenticated())
-        .oauth2ResourceServer(
-            oauth ->
-                oauth.jwt(
-                    jwt ->
-                        jwt.decoder(jwtDecoder())
-                            .jwtAuthenticationConverter(jwtAuthenticationConverter())));
+                    .authenticated());
     return http.build();
-  }
-
-  /** Decodeert met de eigen public key van de issuer (RS256). */
-  @Bean
-  public JwtDecoder jwtDecoder() {
-    return NimbusJwtDecoder.withPublicKey(jwtIssuer.publicKey())
-        .signatureAlgorithm(SignatureAlgorithm.RS256)
-        .build();
-  }
-
-  /** Mapt de role-claim (USER|ADMIN) naar ROLE_-authorities (gateway doet idem). */
-  @Bean
-  public JwtAuthenticationConverter jwtAuthenticationConverter() {
-    Converter<Jwt, Collection<GrantedAuthority>> authorities =
-        jwt -> {
-          String role = jwt.getClaimAsString("role");
-          if (role == null) {
-            return List.of();
-          }
-          return List.of(new SimpleGrantedAuthority("ROLE_" + role));
-        };
-    JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-    converter.setJwtGrantedAuthoritiesConverter(authorities::convert);
-    return converter;
   }
 
   @Bean
