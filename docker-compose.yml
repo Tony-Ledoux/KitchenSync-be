@@ -119,6 +119,8 @@ services:
       # Fase 3j: GLOBAL catalogus-seeds laden bij opstarten (idempotent; zie
       # docs/seed-attribution.md). Default uit in de app zelf (test-isolatie).
       SEED_PRODUCTS: "true"
+      # DEV-only shared secret voor /internal/** (X-Internal-Secret). NOOIT in prod.
+      INTERNAL_SHARED_SECRET: dev-internal-secret
     depends_on:
       mongo:
         condition: service_healthy

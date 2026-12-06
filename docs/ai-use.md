@@ -3,10 +3,11 @@
 > Beschrijving van hoe Agentic AI is ingezet tijdens dit project, conform de
 > opdracht-eis "Beschrijving hoe je Agentic AI hebt gebruikt" (mag extern document).
 >
-> **Laatste update:** fase 3 slices 3a–3d (domein, Mongo-persistentie, security-laag,
-> catalogus-API) afgerond — incl. de gedeelde RS256-sleutelinfrastructuur, de
-> Mongo-URI-binding-bug (§8.29 + docs/beperking-8.29.md) en de gebruikersbeslissingen
-> voor de catalogus-API. Zie §9 (fase 2) en §9-bis (fase 3).
+> **Laatste update:** fase 3 (inventory-service) **afgerond** — slices 3a–3k:
+> domein, Mongo-persistentie, security-laag (RS256 + household-context),
+> catalogus-/items-/waste-/admin-API's, expiring-scheduler, cache laag 2 en seeds
+> (90 GLOBAL-producten, echte EAN-checkdigits). Volledige verify + compose + e2e
+> groen. Zie §9 (fase 2) en §9-bis (fase 3).
 
 ---
 
@@ -336,6 +337,15 @@ externe bug): de eerste draft van de generator bevatte hallucinante productnamen
 twee uitvulsels; beide gecorrigeerd vóór commit — "geen blinde trust op eigen output"
 (AGENTS §5.5) geldt ook voor gegenereerde data. Test-telling: inventory 124 → 126.
 `mvn verify` + spotless groen.
+
+**Slice 3k (fase-afsluiting)** — meetresultaten: volledige reactor-verify groen;
+inventory 126 tests (slices 3a–3j), auth 78, gateway 7; spotless groen. Compose + seeds:
+90 GLOBAL-producten, health UP. E2E-script (`tools/seed-generator/e2e-check.mjs`,
+RS256-JWT met dev-private key): 8/8 checks OK (catalog total=90, USER→admin 403,
+ADMIN→admin 200, intern secret-guard 404/200). Twee bugs gevonden + gefixt during
+afsluiting: dubbele `inventory:`-key in de main-yml (SnakeYAML-crash alleen in de
+draaiende app — test-yml shadowt; §8.39) en `createPublicKey` op private-PEM in het
+e2e-script (§8.40). Dev-internal-secret in beide compose-files (NOOIT in prod).
 
 ---
 

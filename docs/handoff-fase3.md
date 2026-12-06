@@ -1,7 +1,9 @@
 # Handoff — Fase 3 (inventory-service)
 
 > Live bijgewerkt per afgeronde slice. Doel: een volgende sessie (of mens) kan
-> hier zonder contextverlies verder werken. Laatst bijgewerkt: slice 3c afgerond.
+> hier zonder contextverlies verder werken. **Laatst bijgewerkt: fase 3 afgerond
+> (slices 3a–3k); volgende fase = recipe-service (fase 4) of notification-service
+> (fase 5) — zie "Volgende stap" onderaan.**
 
 ## State
 
@@ -32,7 +34,8 @@
 | 3g | Admin: /admin/submissions (lijst/approve/reject), /admin/products + gateway-predicate | ✅ groen (inv 110 + gw 7 tests) | `8d60371` |
 | 3h | Expiring-scheduler → notification-port (stub) + GET /internal/items + secret-guard | ✅ groen (inv 117 tests) | `b084215` |
 | 3i | Catalogus-cache laag 2: Caffeine TTL 300s, invalidatie op mutaties, spy-tests (§5.5) | ✅ groen (inv 124 tests) | `8b1836f` |
-| 3j | Seeds 90 GLOBAL EAN-producten (eigen set + checkdigits) + runner + attribution | ✅ groen (inv 126 tests) | zie commit hieronder |
+| 3j | Seeds 90 GLOBAL EAN-producten (eigen set + checkdigits) + runner + attribution | ✅ groen (inv 126 tests) | `264dae5` |
+| 3k | Fase-afsluiting: volledige verify, compose+seeds+e2e, docs | ✅ afgerond | zie commit hieronder |
 | 3d | Catalogus-API: GET list/detail, POST HOUSEHOLD, submit-for-review, fork | — | — |
 | 3e | Items-API: GET/POST/PATCH/discard, 422 forbidden location | — | — |
 | 3f | Afvalhistoriek + GET /api/waste/summary (stats: totaal/per maand/per categorie) | — | — |
@@ -143,19 +146,35 @@
 
 ## Volgende stap
 
-Slice 3k — fase-afsluiting: (1) `mvn verify` groen over álle modules (nu al groen over
-auth+inventory+gateway; recipe/menu/shopping-list zijn nog scaffolds), (2) compose-stack
-bouwt + inventory met seeds draait (SEED_PRODUCTS=true; check /api/catalog/products
-toont de 90 GLOBAL-producten), (3) docs/ai-use.md fase-sectie + §6-beperkingen,
-(4) AGENTS §8 aanvullen met nieuwe valkuilen, (5) diff-commit + rapport.
+**Fase 3 is afgerond.** Volgende fase (spec §6-faseplan): fase 4 = recipe-service
+(recepten, AI-receptgeneratie met rule-based fallback, /admin-recepten) — of, afhankelijk
+van de orderingkeuze: fase 5 (notification-service + mail/QR) of fase 6 (readiness-gate).
 
 **Ontwerpschuld (bewust opgeschoven):**
 - PUT /admin/products/{id} (GLOBAL product wijzigen): immutable domein zonder
   update-semantiek — toevoegen wanneer de use-case het vraagt (spec §4.2).
-- `Product`-`ean13`-validatie: alleen 13 cijfers, géén check-digit (de SEED'S hebben
-  wél echte checkdigits — de domeinlaag blijft per spec simpelijk).
+- `Product`-`ean13`-validatie: alleen 13 cijfers, géén check-digit (de seeds hebben wél
+  echte checkdigits — de domeinlaag blijft per spec simpelijk).
 - PATCH-items: `relocateTo` berekent expiry vanaf `today` (na verplaatsing) — een
   verouderde handmatige expiry blijft bestaan tot de gebruiker opnieuw patcht (bewust:
   handmatige overschrijving wint totdat locatie verandert).
+- Recipe-menu/shopping-list-services zijn nog scaffolds — fase 4+ bouwt ze uit.
+
+## Fase-3-afsluiting (slice 3k, meetresultaten)
+
+- **Tests**: volledige reactor `mvn verify` groen; inventory 126 tests (slices 3a-3j:
+  domein 29 + persistentie 12 + security 10 + catalogus 12 + items 13 + waste 4 +
+  admin 8 + scheduler 3 + internal 4 + cache 7 + seeds 2 + smoke 1 + arch 3...), auth 78,
+  gateway 7. Spotless groen.
+- **Compose + seeds**: inventory-service draait met 90 GLOBAL-seeds (`SEED_PRODUCTS=true`,
+  idempotent via findGlobalByEan13), health UP.
+- **E2E** (`tools/seed-generator/e2e-check.mjs`, RS256-JWT met dev-private key):
+  health 200, catalog 200 (total=90), USER→admin 403, ADMIN→admin 200,
+  intern zonder secret 404 / met secret 200 — alle 8 checks OK.
+- **Bug gevonden + gefixt during afsluiting**: dubbele `inventory:`-key in de main
+  application.yml → SnakeYAML-crash alleen in de draaiende app (test-yml shadowt; §8.39).
+  Compose-start is de enige waarheid voor main-config.
+- **Dev-secret**: `INTERNAL_SHARED_SECRET=dev-internal-secret` in beide compose-files
+  (NOOIT in prod; module-compose heeft dezelfde entry).
 
 

@@ -38,6 +38,8 @@ services:
       MONGO_URI: "mongodb://mongo:27017/inventory_db"
       # Fase 3j: GLOBAL catalogus-seeds laden bij opstarten (idempotent).
       SEED_PRODUCTS: "true"
+      # DEV-only shared secret voor /internal/** (X-Internal-Secret). NOOIT in prod.
+      INTERNAL_SHARED_SECRET: dev-internal-secret
     depends_on:
       mongo:
         condition: service_healthy

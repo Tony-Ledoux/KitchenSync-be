@@ -3,7 +3,7 @@ spring:
     name: inventory-service
   data:
     mongodb:
-      # Expliciete URI-env (MONGO_URI wint); de ouworieke MONGO_HOST/MONGO_PORT-substitutie
+      # Expliciete URI-env (MONGO_URI wint); de MONGO_HOST/MONGO_PORT-substitutie
       # bound in Boot 4.1 niet meer betrouwbaar (AGENTS §8.29) — compose zet MONGO_URI.
       uri: ${MONGO_URI:mongodb://localhost:27017/inventory_db}
       auto-index-creation: true
@@ -12,15 +12,14 @@ spring:
       # Test-context: Mongo-health check uitschakelen (geen echte Mongo in unit-test).
       - org.springframework.boot.mongodb.autoconfigure.health.MongoHealthContributorAutoConfiguration
 
-# Gedeelde RS256-public-key van auth-service (slice 3c). Leeg → fail-fast bij start
-# (JwtDecoder-bood); dev-sleutels: node tools/generate-dev-jwt-keys.mjs (compose draait
-# met tools/dev-jwt-keys/dev-jwt.env via env_file).
 inventory:
+  # Gedeelde RS256-public-key van auth-service (slice 3c). Leeg → fail-fast bij start
+  # (JwtDecoder-bood); dev-sleutels: node tools/generate-dev-jwt-keys.mjs (compose draait
+  # met tools/dev-jwt-keys/dev-jwt.env via env_file).
   jwt:
     public-key-pem: ${JWT_PUBLIC_KEY_PEM:}
   # Caching (spec §5.4 laag 2): server-side catalogus-cache, Caffeine in-process.
-# Default TTL 300s; env CACHE_TTL_SECONDS wint (relaxed binding). NOOIT in het domein.
-inventory:
+  # Default TTL 300s; env CACHE_TTL_SECONDS wint (relaxed binding). NOOIT in het domein.
   cache:
     catalog-ttl-seconds: ${CACHE_TTL_SECONDS:300}
   # Interne API's (spec §4.7): X-Internal-Secret-guard. Leeg → fail-closed (alles 404).
