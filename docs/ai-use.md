@@ -287,6 +287,12 @@ controller er is — een-test-die-verouderdt-mee-met-de-slice is geen bug maar e
 herinnering dat security-tests een end-to-end-anker nodig hebben). Test-telling:
 inventory 81 → 98. `mvn verify` + spotless groen.
 
+**Slice 3f (afvalhistoriek + summary)** — gebruikersbeslissing: "per categorie" =
+productcategorie (handmatige items → "Overig"). `WasteUseCases` (lijst + summary-aggregaat
+totaal/per-maand YYYY-MM/per-categorie) + `WasteController`; 4 API-tests (summary-telling,
+tenant-scope via filter-mismatch, lijst-record, venster-filter). Test-telling:
+inventory 98 → 102. `mvn verify` + spotless groen.
+
 ---
 
 ## 4. Kwaliteitsgarde (agent readiness)

@@ -27,7 +27,8 @@
 | 3b | Persistentie: Mongo Testcontainers, repositories (effectieve-catalogus-query, tenant-filter), ArchUnit | ✅ groen (44 tests) | `c82476d` |
 | 3c | Security: RS256-JWT, ROLE_ADMIN, X-Household-Id ↔ hh-claim, RFC-7807 | ✅ groen (inv 59 + auth 78 tests; compose+draaiend bewezen) | `80f2417` |
 | 3d | Catalogus-API: GET list/detail, POST HOUSEHOLD, submit-for-review, fork | ✅ groen (inv 81 tests) | `c8b8b5c` |
-| 3e | Items-API: GET/POST/PATCH/discard, 422 forbidden location | ✅ groen (inv 98 tests) | zie commit hieronder |
+| 3e | Items-API: GET/POST/PATCH/discard, 422 forbidden location | ✅ groen (inv 98 tests) | `564c666` |
+| 3f | Afvalhistoriek + GET /api/waste/summary (stats: totaal/per maand/per categorie) | ✅ groen (inv 102 tests) | zie commit hieronder |
 | 3d | Catalogus-API: GET list/detail, POST HOUSEHOLD, submit-for-review, fork | — | — |
 | 3e | Items-API: GET/POST/PATCH/discard, 422 forbidden location | — | — |
 | 3f | Afvalhistoriek + GET /api/waste/summary (stats: totaal/per maand/per categorie) | — | — |
@@ -138,10 +139,12 @@
 
 ## Volgende stap
 
-Slice 3f: Afvalhistoriek + GET /api/waste/summary — stats conform gebruikersbeslissing:
-totaal, per maand, per **productcategorie** (categorie van het product; handmatige items →
-"Overig"). DiscardedItem-records worden al geschreven door de discard-use-case (slice 3e);
-de summary aggregaat `DiscardHistoryRepository.findByHouseholdIdSince` (nooit gecast, §5.4).
+Slice 3g: Admin — GET /admin/submissions?type=PRODUCT&status=PENDING, POST
+/admin/submissions/products/{id}/approve|reject, POST /admin/products +
+**gateway-predicate `/admin/**` → inventory** (gebruikersbeslissing: predicate hoort bij
+deze slice; valkuil #22: predicate ↔ controller-pad letterlijk vergelijken). Admin-check:
+ROLE_ADMIN-claim (al in SecurityConfig). Approve: PENDING → GLOBAL (ownerHouseholdId=null,
+audit blijft); reject: + reason (notification-port komt fase 5 — nu alleen reden opslaan).
 
 **Ontwerpschuld (bewust opgeschoven):**
 - `/internal/**` is in SecurityConfig nog permitAll — de X-Internal-Secret-check komt met
