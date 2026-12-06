@@ -37,7 +37,7 @@
 |---|---|---|---|
 | 4a | Domein: Recipe (scope, submit/approve/reject/fork/update), RecipeIngredient, Rating/RatingSummary; repository-ports; pure domein-tests | ✅ groen (32 tests: 24+7+1 smoke) | `c86a81c` |
 | 4b | Flyway-migraties (recipes/recipe_ingredients/recipe_tags/ratings) + JPA-entities + repository-adapters (effectieve-catalogus-query, tenant-filter), Testcontainers MySQL, ArchUnit | ✅ groen (52 tests: +20 persistentie/smoke) | `fa5bd7c` |
-| 4c | Security: RS256-JWT, ROLE_ADMIN, X-Household-Id ↔ hh-claim, RFC-7807, InternalSecretFilter + WebClient-fundering (singleton inventoryWebClient) | ✅ groen (72 tests: +16 security/wiring/parse) | zie commit hieronder |
+| 4c | Security: RS256-JWT, ROLE_ADMIN, X-Household-Id ↔ hh-claim, RFC-7807, InternalSecretFilter + WebClient-fundering (singleton inventoryWebClient) | ✅ groen (72 tests: +16 security/wiring/parse) | `3d68640` |
 | 4d | Recepten-API: GET list/detail (incl. rating-gemiddelde), POST handmatig, submit-for-review, fork | — | — |
 | 4e | Ratings: POST /api/recipes/{id}/ratings (score 1-5 + comment) | — | — |
 | 4f | Available + generate: GET /api/recipes/available (rule-based, voorraad-scoring via inventory-client) + POST /api/recipes/generate (LlmClient-port + stub; zonder LLM → bestaand beste recept, §5.3) | — | — |

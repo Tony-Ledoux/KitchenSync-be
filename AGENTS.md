@@ -164,6 +164,7 @@ node tools/seed-generator/generate.mjs
 
 | Vraag | Antwoord in |
 |---|---|
+| **Fase 4/5: waar starten?** | `docs/handoff-next.md` (state, slice-ordening, beslissingen, startcommando's) |
 | Gedrag, API-contracten, datamodellen, seeds | `docs/kitchen-sync-spec.md` |
 | Domeintermen (ubiquitous language) | `docs/ubiquitous-language.md` |
 | AI-gebruik in dit project | `docs/ai-use.md` — **verplicht bij te werken na elke fase** (§5.6) |
