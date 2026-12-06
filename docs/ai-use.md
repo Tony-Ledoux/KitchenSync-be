@@ -546,6 +546,15 @@ is verwijderd; de `recipe.jwt.public-key-pem`-registraties in test-configs ginge
 zolang die er niet is is het nieuwe model end-to-end niet bereikbaar (services
 accepteren headers alleen met geldige secret). Dat is de eerstvolgende slice.
 
+**V1-override (gebruikersbeslissing, aparte commit)**: ratings van upsert-per-
+huishouden naar **meerdere ratings per huishouden** (elke POST = eigen rij; het
+summary aggregateert over alle rijen). Rood/groen: de API-test werd eerst omgegooid
+naar de nieuwe semantiek (tweede rating → ander id, gemiddelde (5+3)/2, count 2) en
+faalde rood op de upsert-implementatie; daarna altijd-insert in `RatingUseCases` +
+`findByRecipeIdAndHouseholdId` uit port/adapter/SpringData-repo verwijderd. Geen
+migratie nodig (het unique-constraint bestond niet; de upsert zat puur in de
+applicatielaag). Recipe: 117 groen.
+
 ---
 
 ## 4. Kwaliteitsgarde (agent readiness)

@@ -9,10 +9,11 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 /**
- * Use-case voor het beoordelen van recepten (slice 4e, spec §4.4). Semantiek: <b>upsert per
- * huishouden</b> (gebruikersbeslissing V1, docs/open-questions-fase4-5.md) — één stem per
- * huishouden per recept; een tweede POST werkt de bestaande rating bij (score + comment). Het
- * recept moet effectief zijn voor het huishouden (404/403-patroon, slice 4d).
+ * Use-case voor het beoordelen van recepten (slice 4e, spec §4.4). Semantiek: <b>meerdere ratings
+ * per huishouden</b> (gebruikersoverride V1, dec 2026, docs/open-questions-fase4-5.md) — elke POST
+ * maakt een nieuwe rating-rij; het gemiddelde/aantal aggregateert over ALLE rijen (het huishouden
+ * kan multiple stems uitbrengen). Het recept moet effectief zijn voor het huishouden (404/403-
+ * patroon, slice 4d).
  */
 @Service
 public class RatingUseCases {
@@ -26,9 +27,10 @@ public class RatingUseCases {
   }
 
   /**
-   * POST /api/recipes/{id}/ratings: nieuw → aanmaken; bestaand → bijwerken (upsert, V1).
+   * POST /api/recipes/{id}/ratings: elke POST maakt een nieuwe rating-rij (V1-override dec 2026:
+   * meerdere stems per huishouden toegestaan; het summary aggregateert over alle rijen).
    *
-   * @return de rating met het bijgewerkte summary van het recept (score 1-5 gevalideerd in het
+   * @return de rating met het (bijgewerkte) summary van het recept (score 1-5 gevalideerd in het
    *     domein-record {@link Rating}; ongeldige score → 400 via de advice)
    */
   public RatingResult rate(UUID recipeId, UUID householdId, RateRequest request) {
@@ -46,11 +48,11 @@ public class RatingUseCases {
     if (request == null || request.score() == null) {
       throw new IllegalArgumentException("Een rating vereist een score (1-5)");
     }
-    // Upsert: bestaande rating van dit huishouden bijwerken (id meenemen), anders nieuw record.
-    Rating existing = ratings.findByRecipeIdAndHouseholdId(recipeId, householdId).orElse(null);
-    UUID id = existing != null ? existing.id() : UUID.randomUUID();
+    // Always-insert (V1-override): elke POST is een eigen stem — geen upsert-per-huishouden.
     Rating saved =
-        ratings.save(new Rating(id, recipeId, householdId, request.score(), request.comment()));
+        ratings.save(
+            new Rating(
+                UUID.randomUUID(), recipeId, householdId, request.score(), request.comment()));
     RatingSummary summary =
         ratings
             .findSummaryByRecipeId(recipeId)

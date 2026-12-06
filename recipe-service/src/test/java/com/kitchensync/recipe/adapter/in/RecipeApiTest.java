@@ -330,7 +330,7 @@ class RecipeApiTest {
         .isNotFound();
   }
 
-  // --- POST /api/recipes/{id}/ratings (slice 4e: upsert per huishouden, default V1) ---
+  // --- POST /api/recipes/{id}/ratings (slice 4e; V1-override dec 2026: meerdere ratings) ---
 
   @Test
   void rateNewRecipeShowsSummaryInDetail() {
@@ -365,20 +365,21 @@ class RecipeApiTest {
   }
 
   @Test
-  void rateTwiceUpsertsPerHousehold() {
+  void rateTwiceFromSameHouseholdCreatesTwoRatings() {
     String created = createRecipeA("Spaghetti Bolognese", "8712345678913");
     String id = extractId(created);
 
     String first = rate(id, userA, householdA, "{\"score\":5}");
     String second = rate(id, userA, householdA, "{\"score\":3,\"comment\":\"tweede keer\"}");
 
-    // Upsert: zelfde id, nieuwe score; summary blijft 1 stem (gebruikersbeslissing V1).
+    // V1-override (gebruiker, dec 2026): meerdere ratings per huishouden toegestaan —
+    // tweed POST maakt een TWEEDE rij (ander id); het summary aggregeert over alle rijen.
     String firstId = extractId(first);
     String secondId = extractId(second);
-    assertThat(secondId).isEqualTo(firstId);
+    assertThat(secondId).isNotEqualTo(firstId);
     assertThat(second).contains("\"score\":3");
-    assertThat(second).contains("\"averageScore\":3.0");
-    assertThat(second).contains("\"ratingCount\":1");
+    assertThat(second).contains("\"averageScore\":4.0"); // (5+3)/2
+    assertThat(second).contains("\"ratingCount\":2");
   }
 
   @Test

@@ -16,7 +16,7 @@ Legenda: ✅ = met default uitgewerkt · 🔶 = default aangenomen, later te ver
 
 ## Fase 4 (recipe-service)
 
-### V1 (slice 4e) — Ratings-semantiek: upsert of meerdere ratings? 🔴 OVERRULDT door gebruiker (dec 2026) — refactor open
+### V1 (slice 4e) — Ratings-semantiek: upsert of meerdere ratings? ✅ OVERRULDT + refactor uitgevoerd (dec 2026)
 
 - **Oorspronkelijke default (uitgevoerd, gecommit `824142a`)**: upsert per huishouden per
   recept — POST met bestaande rating werkt die bij (score + comment).
@@ -207,7 +207,7 @@ Legenda: ✅ = met default uitgewerkt · 🔶 = default aangenomen, later te ver
 
 | # | Vraag | Default | Status |
 |---|---|---|---|
-| V1 | Ratings | ~~upsert~~ → **meerdere ratings per huishouden (gemiddeld)** | 🔴 override — refactor open |
+| V1 | Ratings | ~~upsert~~ → **meerdere ratings per huishouden (gemiddeld)** | ✅ override uitgevoerd |
 | V2 | Allergenen | veld op Product + interne route + `avoidAllergen`-filter | ✅ uitgevoerd |
 | V3 | available | coverage-ranking; `missingOnly` = nul missend | ✅ uitgevoerd |
 | V4 | generate-fallback | 200 + metadata (géén HTTP 409) | ✅ uitgevoerd |

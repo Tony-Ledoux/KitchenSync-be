@@ -126,8 +126,9 @@ public class RecipeController {
   }
 
   /**
-   * Beoordeling (spec §4.4, slice 4e): upsert per huishouden (gebruikersbeslissing V1) — 200 met de
-   * rating + het bijgewerkte recept-summary (gemiddelde + aantal).
+   * Beoordeling (spec §4.4, slice 4e; V1-override dec 2026): elke POST maakt een nieuwe rating-rij
+   * (meerdere stems per huishouden) — 200 met de rating + het recept-summary (gemiddelde + aantal
+   * over alle rijen).
    */
   @PostMapping("/{id}/ratings")
   public RatingResponse rate(

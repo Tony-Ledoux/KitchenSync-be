@@ -33,19 +33,6 @@ public class JpaRatingRepositoryAdapter implements RatingRepository {
   }
 
   @Override
-  public Optional<Rating> findByRecipeIdAndHouseholdId(UUID recipeId, UUID householdId) {
-    return Optional.ofNullable(jpa.findByRecipeIdAndHouseholdId(recipeId, householdId))
-        .map(
-            entity ->
-                new Rating(
-                    entity.getId(),
-                    entity.getRecipeId(),
-                    entity.getHouseholdId(),
-                    entity.getScore(),
-                    entity.getComment()));
-  }
-
-  @Override
   public Optional<RatingSummary> findSummaryByRecipeId(UUID recipeId) {
     List<Integer> scores = jpa.scoresByRecipeId(recipeId);
     if (scores.isEmpty()) {
