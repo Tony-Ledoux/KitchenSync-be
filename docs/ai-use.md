@@ -349,6 +349,31 @@ e2e-script (§8.40). Dev-internal-secret in beide compose-files (NOOIT in prod).
 
 ---
 
+## 9-ter. Fase 4 (recipe-service) — start + slice 4a (domein)
+
+**Slice 4a** — pure domeinlaag voor het Recipe bounded context (spec §3.4):
+`Recipe` (immutable aggregate met scope-overgangen submit/approve/reject +
+admin-`update` beperkt tot GLOBAL + `fork` met herkomst), `RecipeIngredient`
+(record — ean13/quantity/unit-valiatie in de compacte constructor), `Rating` +
+`RatingSummary` (read-model), en de repository-ports. 24 + 7 pure domein-tests +
+smoke = 32 groen; geen Spring in `domain` (ArchUnit-regel 1, afgedwongen vanaf 4b).
+
+Drie gebruikersbeslissingen stuurden dit slice (→ handoff-fase4.md): (1) echte
+HTTP-client naar inventory `/internal/items` voor de available-scoring (geen
+port+stub), (2) het recept-detail toont rating-gemiddelde + aantal, (3) slice-orde
+4a–4k. Ontwerpschuld uit fase 3 ("immutable domein zonder update-semantiek") is
+ingelost: PUT /admin/recipes/{id} bestaat nu als domein-`update(...)`, bewust beperkt
+tot GLOBAL — het eigen-huishouden-edit-pad staat niet in de spec en is dus niet
+gebouwd (YAGNI).
+
+Les uit 4a: `restore(...)` is het enige pad naar een GLOBAL entry met
+`aiGenerated=true` (createAiGenerated is per definitie HOUSEHOLD-scoped) — een
+eerste versie van de fork-herkomst-test gebruikte per abuis `createGlobal` en
+testte daarmee iets anders dan de naam beweerde; hernoemen vóór groen is goedkoper
+dan achteraf uitleggen.
+
+---
+
 ## 4. Kwaliteitsgarde (agent readiness)
 
 De repo is ingericht zodat **elke AI-agent** (deze of een andere) er effectief mee kan werken — met als doel een L3+ score op de Kodus Agent Readiness-schaal:
@@ -392,3 +417,6 @@ De `LlmClient` is een **port** in de application-laag; de rule-based engine is d
   76 tests groen; de volledige compose-stack draait met Flyway V1+V2.
 - **Invite-mail is een dev-stub** (logging); mail + QR komt in fase 5 via
   notification-service.
+- **Fase 3 is afgerond** (inventory-service: 126 tests, compose + e2e bewezen);
+  **fase 4 (recipe-service) is gestart** — slice 4a (domeinlaag) groen met 32
+  tests; de resterende slices 4b–4k staan in `docs/handoff-fase4.md`.
