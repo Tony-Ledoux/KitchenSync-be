@@ -30,7 +30,7 @@
 
 | Slice | Leverbaar | Status | Commit |
 |---|---|---|---|
-| 4a | Domein: Recipe (scope, submit/approve/reject/fork/update), RecipeIngredient, Rating/RatingSummary; repository-ports; pure domein-tests | ✅ groen (32 tests: 24+7+1 smoke) | zie commit hieronder |
+| 4a | Domein: Recipe (scope, submit/approve/reject/fork/update), RecipeIngredient, Rating/RatingSummary; repository-ports; pure domein-tests | ✅ groen (32 tests: 24+7+1 smoke) | `c86a81c` |
 | 4b | Flyway-migraties (recipes/recipe_ingredients/recipe_tags/ratings) + JPA-entities + repository-adapters (effectieve-catalogus-query, tenant-filter), Testcontainers MySQL, ArchUnit | — | — |
 | 4c | Security: RS256-JWT, ROLE_ADMIN, X-Household-Id ↔ hh-claim, RFC-7807, InternalSecretFilter | — | — |
 | 4d | Recepten-API: GET list/detail (incl. rating-gemiddelde), POST handmatig, submit-for-review, fork | — | — |
