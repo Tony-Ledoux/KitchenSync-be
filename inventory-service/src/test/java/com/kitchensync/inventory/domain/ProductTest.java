@@ -221,7 +221,8 @@ class ProductTest {
             original.storageRules(),
             original.forbiddenLocations(),
             original.defaultLocation(),
-            original.forkedFromProductId());
+            original.forkedFromProductId(),
+            original.allergens());
 
     assertThat(restored).usingRecursiveComparison().isEqualTo(original);
   }

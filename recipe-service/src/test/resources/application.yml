@@ -5,6 +5,10 @@
 spring:
   application:
     name: recipe-service-test
+  profiles:
+    # Actievere de stubs (app-zonder-LLM + lege voorraad; StubClientConfig). De échte
+    # HttpInventoryClient gaat uit via recipe.clients.inventory.enabled=false hieronder.
+    active: stub-clients
   jpa:
     hibernate:
       ddl-auto: validate # schema komt uit Flyway-migraties (zelfde als prod)
@@ -19,6 +23,9 @@ recipe:
   # Test-secret voor de X-Internal-Secret-guard (slice 4h).
   internal:
     secret: test-internal-secret
+  clients:
+    inventory:
+      enabled: false # tests stubben InventoryClient zelf (geen outbound calls)
 
 server:
   port: 0

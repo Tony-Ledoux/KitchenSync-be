@@ -19,14 +19,14 @@ recipe:
   # Interne API's (spec §4.7): X-Internal-Secret-guard. Leeg → fail-closed (alles 404).
   internal:
     secret: ${INTERNAL_SHARED_SECRET:}
-  # Uitgaande clients (spec §5.4 laag 1): base-url per downstream-service. Compose zet
-  # <SERVICE>_BASEURL (compose-netwerkhostnames); lokaal draaien? override via env.
   clients:
     inventory:
       base-url: ${INVENTORY_SERVICE_BASEURL:http://inventory-service:8081}
       # Dezelfde shared secret als de eigen guard — recipe roept inventory's /internal/**
       # aan (slice 4f: available-scoring op voorraad).
       internal-secret: ${INTERNAL_SHARED_SECRET:}
+      # Standaard aan (prod); test-config zet dit op false i.p.v. de stub-clients te loaden.
+      enabled: true
 
 server:
   port: 8082

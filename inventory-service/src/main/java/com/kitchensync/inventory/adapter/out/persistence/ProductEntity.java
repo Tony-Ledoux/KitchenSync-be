@@ -41,6 +41,9 @@ class ProductEntity {
   private Set<String> forbiddenLocations;
   private String defaultLocation;
   private UUID forkedFromProductId;
+  // V2 (docs/open-questions-fase4-5.md): allergeen-lookup voor de recepten-API. Oudere
+  // documenten missen dit veld → null → lege set in toDomain().
+  private List<String> allergens;
 
   ProductEntity() {}
 
@@ -64,6 +67,7 @@ class ProductEntity {
             .collect(java.util.stream.Collectors.toSet());
     entity.defaultLocation = product.defaultLocation().name();
     entity.forkedFromProductId = product.forkedFromProductId();
+    entity.allergens = List.copyOf(product.allergens());
     return entity;
   }
 
@@ -84,6 +88,7 @@ class ProductEntity {
             .map(com.kitchensync.inventory.domain.StorageLocation::valueOf)
             .collect(java.util.stream.Collectors.toSet()),
         com.kitchensync.inventory.domain.StorageLocation.valueOf(defaultLocation),
-        forkedFromProductId);
+        forkedFromProductId,
+        allergens == null ? java.util.Set.of() : java.util.Set.copyOf(allergens));
   }
 }

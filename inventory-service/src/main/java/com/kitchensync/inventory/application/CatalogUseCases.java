@@ -1,6 +1,7 @@
 package com.kitchensync.inventory.application;
 
 import com.kitchensync.inventory.application.CatalogDtos.CreateHouseholdProductRequest;
+import com.kitchensync.inventory.application.CatalogDtos.ProductAllergens;
 import com.kitchensync.inventory.application.CatalogDtos.ProductPage;
 import com.kitchensync.inventory.application.CatalogDtos.ProductResponse;
 import com.kitchensync.inventory.application.CatalogDtos.StorageRuleDto;
@@ -59,6 +60,24 @@ public class CatalogUseCases {
                     404));
   }
 
+  /**
+   * Interne lookup (V2, docs/open-questions-fase4-5.md): allergeen-filter voor de recepten-API —
+   * per effectieve EAN van dit huishouden de allergenen; ontbrekende EAN's (bv. niet in de
+   * catalogus) worden weggelaten.
+   */
+  public List<ProductAllergens> allergensForEans(List<String> eans, UUID householdId) {
+    if (eans == null || eans.isEmpty()) {
+      return List.of();
+    }
+    List<ProductAllergens> result = new java.util.ArrayList<>();
+    for (String ean : eans) {
+      products
+          .findEffectiveByEan13(ean, householdId)
+          .ifPresent(p -> result.add(new ProductAllergens(ean, List.copyOf(p.allergens()))));
+    }
+    return result;
+  }
+
   // --- Mutaties ---
 
   /** POST /api/catalog/products: nieuw privé-product. Dubbele EAN → 409 (gebruikersbeslissing). */
@@ -86,6 +105,27 @@ public class CatalogUseCases {
             toStorageRules(request.storageRules()),
             toForbiddenLocations(request.forbiddenLocations()),
             request.defaultLocation());
+    // V2: allergeen-veld meenemen (normalisatie gebeurt in het domein).
+    if (request.allergens() != null && !request.allergens().isEmpty()) {
+      Product withAllergens =
+          Product.restore(
+              product.id(),
+              product.ean13(),
+              product.name(),
+              product.category(),
+              product.description(),
+              product.scope(),
+              product.ownerHouseholdId(),
+              product.submittedByUserId(),
+              product.submittedAt(),
+              product.rejectionReason(),
+              product.storageRules(),
+              product.forbiddenLocations(),
+              product.defaultLocation(),
+              product.forkedFromProductId(),
+              java.util.Set.copyOf(request.allergens()));
+      product = withAllergens;
+    }
     return toResponse(products.save(product));
   }
 
@@ -196,6 +236,7 @@ public class CatalogUseCases {
         product.submittedByUserId(),
         product.submittedAt(),
         product.rejectionReason(),
-        product.forkedFromProductId());
+        product.forkedFromProductId(),
+        List.copyOf(product.allergens()));
   }
 }

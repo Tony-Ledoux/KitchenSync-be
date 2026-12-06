@@ -26,6 +26,7 @@ public final class Product {
   private final Set<StorageLocation> forbiddenLocations;
   private final StorageLocation defaultLocation;
   private final UUID forkedFromProductId;
+  private final Set<String> allergens;
 
   private Product(
       UUID id,
@@ -41,7 +42,8 @@ public final class Product {
       List<StorageRule> storageRules,
       Set<StorageLocation> forbiddenLocations,
       StorageLocation defaultLocation,
-      UUID forkedFromProductId) {
+      UUID forkedFromProductId,
+      Set<String> allergens) {
     this.id = id;
     this.ean13 = ean13;
     this.name = name;
@@ -56,6 +58,7 @@ public final class Product {
     this.forbiddenLocations = Set.copyOf(forbiddenLocations);
     this.defaultLocation = defaultLocation;
     this.forkedFromProductId = forkedFromProductId;
+    this.allergens = normalizeAllergens(allergens);
   }
 
   /**
@@ -88,7 +91,8 @@ public final class Product {
         storageRules,
         forbiddenLocations,
         defaultLocation,
-        null);
+        null,
+        java.util.Set.of());
   }
 
   /** Direct GLOBAL product (catalogus-expansie) — POST /admin/products. */
@@ -117,7 +121,8 @@ public final class Product {
         storageRules,
         forbiddenLocations,
         defaultLocation,
-        null);
+        null,
+        java.util.Set.of());
   }
 
   /**
@@ -144,7 +149,8 @@ public final class Product {
         global.storageRules,
         global.forbiddenLocations,
         global.defaultLocation,
-        global.id);
+        global.id,
+        global.allergens);
   }
 
   /** Herconstitueert een bestaand product (uit persistentie). */
@@ -162,7 +168,8 @@ public final class Product {
       List<StorageRule> storageRules,
       Set<StorageLocation> forbiddenLocations,
       StorageLocation defaultLocation,
-      UUID forkedFromProductId) {
+      UUID forkedFromProductId,
+      Set<String> allergens) {
     return new Product(
         id,
         ean13,
@@ -177,7 +184,8 @@ public final class Product {
         storageRules,
         forbiddenLocations,
         defaultLocation,
-        forkedFromProductId);
+        forkedFromProductId,
+        allergens);
   }
 
   /** Indienen ter goedkeuring: HOUSEHOLD → PENDING met audit (spec §4.3). */
@@ -199,7 +207,8 @@ public final class Product {
         storageRules,
         forbiddenLocations,
         defaultLocation,
-        forkedFromProductId);
+        forkedFromProductId,
+        allergens);
   }
 
   /** Admin-goedkeuring: PENDING → GLOBAL, eigenaar word null; audit blijft bewaard (spec §4.2). */
@@ -221,7 +230,8 @@ public final class Product {
         storageRules,
         forbiddenLocations,
         defaultLocation,
-        forkedFromProductId);
+        forkedFromProductId,
+        allergens);
   }
 
   /** Admin-afkeuring: PENDING → HOUSEHOLD + reden (notification → submitter, spec §4.2). */
@@ -243,7 +253,8 @@ public final class Product {
         storageRules,
         forbiddenLocations,
         defaultLocation,
-        forkedFromProductId);
+        forkedFromProductId,
+        allergens);
   }
 
   /**
@@ -349,5 +360,27 @@ public final class Product {
 
   public UUID forkedFromProductId() {
     return forkedFromProductId;
+  }
+
+  /**
+   * Allergenen (V2, docs/open-questions-fase4-5.md): vrije lowercase-strings (idempoteerd
+   * tag-patroon), gebruikt voor het allergeen-filter (spec §4.4) + menu-scoring (fase 5).
+   */
+  public Set<String> allergens() {
+    return allergens;
+  }
+
+  /** Allergenen normaliseren: trim + lowercase + dupes eruit (deterministische vergelijking). */
+  private static Set<String> normalizeAllergens(Set<String> allergens) {
+    if (allergens == null || allergens.isEmpty()) {
+      return java.util.Set.of();
+    }
+    Set<String> normalized = new java.util.LinkedHashSet<>();
+    for (String allergen : allergens) {
+      if (allergen != null && !allergen.isBlank()) {
+        normalized.add(allergen.trim().toLowerCase(java.util.Locale.ROOT));
+      }
+    }
+    return java.util.Set.copyOf(normalized);
   }
 }

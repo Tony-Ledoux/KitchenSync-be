@@ -25,7 +25,8 @@ public final class CatalogDtos {
       String description,
       StorageLocation defaultLocation,
       List<StorageRuleDto> storageRules,
-      List<StorageLocation> forbiddenLocations) {}
+      List<StorageLocation> forbiddenLocations,
+      List<String> allergens) {}
 
   /** Bewaarregel in een request/response (location + shelfLifeDays). */
   public record StorageRuleDto(StorageLocation location, int shelfLifeDays) {}
@@ -45,7 +46,11 @@ public final class CatalogDtos {
       UUID submittedByUserId,
       java.time.Instant submittedAt,
       String rejectionReason,
-      UUID forkedFromProductId) {}
+      UUID forkedFromProductId,
+      List<String> allergens) {}
+
+  /** Interne lookup (V2): EAN → allergenen voor een recept van dit huishouden. */
+  public record ProductAllergens(String ean13, List<String> allergens) {}
 
   /** Paginatie-huls voor GET /api/catalog/products. */
   public record ProductPage(List<ProductResponse> products, long total, int page, int size) {}

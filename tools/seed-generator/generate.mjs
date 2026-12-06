@@ -154,6 +154,24 @@ const PRODUCTS = [
 // Prefix-reeks: 871 = NL (realistisch), oplopend per product; checkdigit wordt computed.
 const PREFIX_BASE = 871000000000;
 
+// Allergenen per product (V2, docs/open-questions-fase4-5.md): vrije lowercase-strings
+// (idempotent tag-patroon; recipe/menu-filtert erop). afgeleid uit de productnaam —
+// deterministisch en leesbaar in de diff.
+function allergensFor(name) {
+  const n = name.toLowerCase();
+  const a = [];
+  if (/melk|kaas|yoghurt|kwark|room|crème|ij/i.test(n)) a.push("melk");
+  if (/eier/i.test(n)) a.push("eieren");
+  if (/tarwe|spaghetti|paneer|brood|croissant|speculaas|crackers|meel|ontbijtvlokken|havermout/i.test(n))
+    a.push("gluten");
+  if (/pinda/i.test(n)) a.push("pinda");
+  if (/noten|granola|notenmix/i.test(n)) a.push("noten");
+  if (/zalm|kabeljauw|garnalen|tonijn/i.test(n)) a.push("vis");
+  if (/sojasaus/i.test(n)) a.push("soja");
+  if (/mosterd/i.test(n)) a.push("mosterd");
+  return [...new Set(a)];
+}
+
 const out = PRODUCTS.map(([name, category, description, defaultLocation, rules, forbidden], i) => {
   const prefix = String(PREFIX_BASE + i).padStart(12, "0");
   return {
@@ -164,6 +182,7 @@ const out = PRODUCTS.map(([name, category, description, defaultLocation, rules, 
     defaultLocation,
     storageRules: rules.map(([location, days]) => ({ location, shelfLifeDays: days })),
     forbiddenLocations: forbidden,
+    allergens: allergensFor(name),
   };
 });
 

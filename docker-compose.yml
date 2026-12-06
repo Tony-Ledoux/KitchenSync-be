@@ -143,9 +143,14 @@ services:
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-devonly-not-for-prod}
       # DEV-only shared secret voor /internal/** (X-Internal-Secret). NOOIT in prod.
       INTERNAL_SHARED_SECRET: dev-internal-secret
+      # App-zonder-LLM: recipe-LLM-client is een stub (fallback-patroon §5.3). Zonder
+      # LLM_API_KEY draait recipe altijd rule-based; de echte LLM-adapter komt in fase 5.
+      SPRING_PROFILES_ACTIVE: stub-clients
     depends_on:
       mysql:
         condition: service_healthy
+      inventory-service:
+        condition: service_started
 
   menu-service:
     build:

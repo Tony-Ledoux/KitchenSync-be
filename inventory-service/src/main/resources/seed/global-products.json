@@ -11,7 +11,10 @@
         "shelfLifeDays": 5
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": [
+      "melk"
+    ]
   },
   {
     "ean13": "8710000000017",
@@ -25,7 +28,10 @@
         "shelfLifeDays": 5
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": [
+      "melk"
+    ]
   },
   {
     "ean13": "8710000000024",
@@ -39,7 +45,10 @@
         "shelfLifeDays": 7
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": [
+      "melk"
+    ]
   },
   {
     "ean13": "8710000000031",
@@ -57,7 +66,10 @@
         "shelfLifeDays": 180
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": [
+      "melk"
+    ]
   },
   {
     "ean13": "8710000000048",
@@ -75,7 +87,10 @@
         "shelfLifeDays": 120
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": [
+      "melk"
+    ]
   },
   {
     "ean13": "8710000000055",
@@ -93,7 +108,10 @@
         "shelfLifeDays": 120
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": [
+      "melk"
+    ]
   },
   {
     "ean13": "8710000000062",
@@ -107,7 +125,10 @@
         "shelfLifeDays": 7
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": [
+      "melk"
+    ]
   },
   {
     "ean13": "8710000000079",
@@ -121,7 +142,10 @@
         "shelfLifeDays": 7
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": [
+      "melk"
+    ]
   },
   {
     "ean13": "8710000000086",
@@ -135,7 +159,10 @@
         "shelfLifeDays": 5
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": [
+      "melk"
+    ]
   },
   {
     "ean13": "8710000000093",
@@ -151,6 +178,9 @@
     ],
     "forbiddenLocations": [
       "FREEZER"
+    ],
+    "allergens": [
+      "melk"
     ]
   },
   {
@@ -167,6 +197,9 @@
     ],
     "forbiddenLocations": [
       "FREEZER"
+    ],
+    "allergens": [
+      "melk"
     ]
   },
   {
@@ -181,7 +214,8 @@
         "shelfLifeDays": 30
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": []
   },
   {
     "ean13": "8710000000123",
@@ -199,7 +233,8 @@
         "shelfLifeDays": 180
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": []
   },
   {
     "ean13": "8710000000130",
@@ -217,7 +252,8 @@
         "shelfLifeDays": 180
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": []
   },
   {
     "ean13": "8710000000147",
@@ -231,7 +267,8 @@
         "shelfLifeDays": 14
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": []
   },
   {
     "ean13": "8710000000154",
@@ -249,7 +286,8 @@
         "shelfLifeDays": 180
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": []
   },
   {
     "ean13": "8710000000161",
@@ -263,7 +301,10 @@
         "shelfLifeDays": 10
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": [
+      "melk"
+    ]
   },
   {
     "ean13": "8710000000178",
@@ -281,7 +322,8 @@
         "shelfLifeDays": 180
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": []
   },
   {
     "ean13": "8710000000185",
@@ -297,7 +339,8 @@
     ],
     "forbiddenLocations": [
       "FREEZER"
-    ]
+    ],
+    "allergens": []
   },
   {
     "ean13": "8710000000192",
@@ -315,7 +358,10 @@
         "shelfLifeDays": 90
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": [
+      "vis"
+    ]
   },
   {
     "ean13": "8710000000208",
@@ -333,7 +379,10 @@
         "shelfLifeDays": 90
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": [
+      "vis"
+    ]
   },
   {
     "ean13": "8710000000215",
@@ -351,7 +400,10 @@
         "shelfLifeDays": 90
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": [
+      "vis"
+    ]
   },
   {
     "ean13": "8710000000222",
@@ -365,7 +417,10 @@
         "shelfLifeDays": 5
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": [
+      "vis"
+    ]
   },
   {
     "ean13": "8710000000239",
@@ -383,7 +438,8 @@
         "shelfLifeDays": 180
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": []
   },
   {
     "ean13": "8710000000246",
@@ -403,7 +459,8 @@
     ],
     "forbiddenLocations": [
       "FREEZER"
-    ]
+    ],
+    "allergens": []
   },
   {
     "ean13": "8710000000253",
@@ -423,7 +480,8 @@
     ],
     "forbiddenLocations": [
       "FREEZER"
-    ]
+    ],
+    "allergens": []
   },
   {
     "ean13": "8710000000260",
@@ -439,7 +497,8 @@
     ],
     "forbiddenLocations": [
       "FREEZER"
-    ]
+    ],
+    "allergens": []
   },
   {
     "ean13": "8710000000277",
@@ -455,7 +514,8 @@
     ],
     "forbiddenLocations": [
       "FREEZER"
-    ]
+    ],
+    "allergens": []
   },
   {
     "ean13": "8710000000284",
@@ -473,7 +533,8 @@
         "shelfLifeDays": 240
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": []
   },
   {
     "ean13": "8710000000291",
@@ -491,7 +552,8 @@
         "shelfLifeDays": 180
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": []
   },
   {
     "ean13": "8710000000307",
@@ -507,7 +569,8 @@
     ],
     "forbiddenLocations": [
       "FREEZER"
-    ]
+    ],
+    "allergens": []
   },
   {
     "ean13": "8710000000314",
@@ -523,7 +586,8 @@
     ],
     "forbiddenLocations": [
       "FREEZER"
-    ]
+    ],
+    "allergens": []
   },
   {
     "ean13": "8710000000321",
@@ -537,7 +601,8 @@
         "shelfLifeDays": 7
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": []
   },
   {
     "ean13": "8710000000338",
@@ -553,7 +618,8 @@
     ],
     "forbiddenLocations": [
       "FREEZER"
-    ]
+    ],
+    "allergens": []
   },
   {
     "ean13": "8710000000345",
@@ -569,7 +635,8 @@
     ],
     "forbiddenLocations": [
       "FREEZER"
-    ]
+    ],
+    "allergens": []
   },
   {
     "ean13": "8710000000352",
@@ -586,7 +653,8 @@
     "forbiddenLocations": [
       "FRIDGE",
       "FREEZER"
-    ]
+    ],
+    "allergens": []
   },
   {
     "ean13": "8710000000369",
@@ -604,7 +672,8 @@
         "shelfLifeDays": 14
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": []
   },
   {
     "ean13": "8710000000376",
@@ -622,7 +691,8 @@
         "shelfLifeDays": 10
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": []
   },
   {
     "ean13": "8710000000383",
@@ -640,7 +710,8 @@
         "shelfLifeDays": 180
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": []
   },
   {
     "ean13": "8710000000390",
@@ -654,7 +725,8 @@
         "shelfLifeDays": 5
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": []
   },
   {
     "ean13": "8710000000406",
@@ -668,7 +740,8 @@
         "shelfLifeDays": 10
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": []
   },
   {
     "ean13": "8710000000413",
@@ -684,7 +757,8 @@
     ],
     "forbiddenLocations": [
       "FREEZER"
-    ]
+    ],
+    "allergens": []
   },
   {
     "ean13": "8710000000420",
@@ -700,6 +774,9 @@
     ],
     "forbiddenLocations": [
       "FREEZER"
+    ],
+    "allergens": [
+      "gluten"
     ]
   },
   {
@@ -716,6 +793,9 @@
     ],
     "forbiddenLocations": [
       "FREEZER"
+    ],
+    "allergens": [
+      "gluten"
     ]
   },
   {
@@ -732,6 +812,9 @@
     ],
     "forbiddenLocations": [
       "FREEZER"
+    ],
+    "allergens": [
+      "gluten"
     ]
   },
   {
@@ -749,6 +832,9 @@
     "forbiddenLocations": [
       "FRIDGE",
       "FREEZER"
+    ],
+    "allergens": [
+      "gluten"
     ]
   },
   {
@@ -766,6 +852,9 @@
     "forbiddenLocations": [
       "FRIDGE",
       "FREEZER"
+    ],
+    "allergens": [
+      "gluten"
     ]
   },
   {
@@ -782,6 +871,9 @@
     ],
     "forbiddenLocations": [
       "FREEZER"
+    ],
+    "allergens": [
+      "gluten"
     ]
   },
   {
@@ -802,7 +894,8 @@
     ],
     "forbiddenLocations": [
       "FREEZER"
-    ]
+    ],
+    "allergens": []
   },
   {
     "ean13": "8710000000499",
@@ -822,7 +915,8 @@
     ],
     "forbiddenLocations": [
       "FREEZER"
-    ]
+    ],
+    "allergens": []
   },
   {
     "ean13": "8710000000505",
@@ -836,7 +930,8 @@
         "shelfLifeDays": 180
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": []
   },
   {
     "ean13": "8710000000512",
@@ -856,7 +951,8 @@
     ],
     "forbiddenLocations": [
       "FREEZER"
-    ]
+    ],
+    "allergens": []
   },
   {
     "ean13": "8710000000529",
@@ -873,7 +969,8 @@
     "forbiddenLocations": [
       "FRIDGE",
       "FREEZER"
-    ]
+    ],
+    "allergens": []
   },
   {
     "ean13": "8710000000536",
@@ -890,7 +987,8 @@
     "forbiddenLocations": [
       "FRIDGE",
       "FREEZER"
-    ]
+    ],
+    "allergens": []
   },
   {
     "ean13": "8710000000543",
@@ -910,7 +1008,8 @@
     ],
     "forbiddenLocations": [
       "FREEZER"
-    ]
+    ],
+    "allergens": []
   },
   {
     "ean13": "8710000000550",
@@ -927,6 +1026,9 @@
     "forbiddenLocations": [
       "FRIDGE",
       "FREEZER"
+    ],
+    "allergens": [
+      "melk"
     ]
   },
   {
@@ -944,7 +1046,8 @@
     "forbiddenLocations": [
       "FRIDGE",
       "FREEZER"
-    ]
+    ],
+    "allergens": []
   },
   {
     "ean13": "8710000000574",
@@ -961,7 +1064,8 @@
     "forbiddenLocations": [
       "FRIDGE",
       "FREEZER"
-    ]
+    ],
+    "allergens": []
   },
   {
     "ean13": "8710000000581",
@@ -978,7 +1082,8 @@
     "forbiddenLocations": [
       "FRIDGE",
       "FREEZER"
-    ]
+    ],
+    "allergens": []
   },
   {
     "ean13": "8710000000598",
@@ -995,6 +1100,10 @@
     "forbiddenLocations": [
       "FRIDGE",
       "FREEZER"
+    ],
+    "allergens": [
+      "melk",
+      "vis"
     ]
   },
   {
@@ -1012,6 +1121,9 @@
     "forbiddenLocations": [
       "FRIDGE",
       "FREEZER"
+    ],
+    "allergens": [
+      "gluten"
     ]
   },
   {
@@ -1029,6 +1141,9 @@
     "forbiddenLocations": [
       "FRIDGE",
       "FREEZER"
+    ],
+    "allergens": [
+      "melk"
     ]
   },
   {
@@ -1046,6 +1161,9 @@
     "forbiddenLocations": [
       "FRIDGE",
       "FREEZER"
+    ],
+    "allergens": [
+      "gluten"
     ]
   },
   {
@@ -1063,7 +1181,8 @@
     "forbiddenLocations": [
       "FRIDGE",
       "FREEZER"
-    ]
+    ],
+    "allergens": []
   },
   {
     "ean13": "8710000000642",
@@ -1080,6 +1199,9 @@
     "forbiddenLocations": [
       "FRIDGE",
       "FREEZER"
+    ],
+    "allergens": [
+      "melk"
     ]
   },
   {
@@ -1097,6 +1219,9 @@
     "forbiddenLocations": [
       "FRIDGE",
       "FREEZER"
+    ],
+    "allergens": [
+      "melk"
     ]
   },
   {
@@ -1114,6 +1239,9 @@
     "forbiddenLocations": [
       "FRIDGE",
       "FREEZER"
+    ],
+    "allergens": [
+      "melk"
     ]
   },
   {
@@ -1131,7 +1259,8 @@
     "forbiddenLocations": [
       "FRIDGE",
       "FREEZER"
-    ]
+    ],
+    "allergens": []
   },
   {
     "ean13": "8710000000680",
@@ -1148,6 +1277,10 @@
     "forbiddenLocations": [
       "FRIDGE",
       "FREEZER"
+    ],
+    "allergens": [
+      "melk",
+      "pinda"
     ]
   },
   {
@@ -1165,6 +1298,9 @@
     "forbiddenLocations": [
       "FRIDGE",
       "FREEZER"
+    ],
+    "allergens": [
+      "gluten"
     ]
   },
   {
@@ -1182,7 +1318,8 @@
     "forbiddenLocations": [
       "FRIDGE",
       "FREEZER"
-    ]
+    ],
+    "allergens": []
   },
   {
     "ean13": "8710000000710",
@@ -1199,6 +1336,9 @@
     "forbiddenLocations": [
       "FRIDGE",
       "FREEZER"
+    ],
+    "allergens": [
+      "noten"
     ]
   },
   {
@@ -1215,7 +1355,8 @@
     ],
     "forbiddenLocations": [
       "FRIDGE"
-    ]
+    ],
+    "allergens": []
   },
   {
     "ean13": "8710000000734",
@@ -1229,7 +1370,8 @@
         "shelfLifeDays": 180
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": []
   },
   {
     "ean13": "8710000000741",
@@ -1243,7 +1385,8 @@
         "shelfLifeDays": 240
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": []
   },
   {
     "ean13": "8710000000758",
@@ -1257,7 +1400,8 @@
         "shelfLifeDays": 300
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": []
   },
   {
     "ean13": "8710000000765",
@@ -1271,7 +1415,10 @@
         "shelfLifeDays": 180
       }
     ],
-    "forbiddenLocations": []
+    "forbiddenLocations": [],
+    "allergens": [
+      "melk"
+    ]
   },
   {
     "ean13": "8710000000772",
@@ -1291,7 +1438,8 @@
     ],
     "forbiddenLocations": [
       "FREEZER"
-    ]
+    ],
+    "allergens": []
   },
   {
     "ean13": "8710000000789",
@@ -1311,7 +1459,8 @@
     ],
     "forbiddenLocations": [
       "FREEZER"
-    ]
+    ],
+    "allergens": []
   },
   {
     "ean13": "8710000000796",
@@ -1328,6 +1477,9 @@
     "forbiddenLocations": [
       "FRIDGE",
       "FREEZER"
+    ],
+    "allergens": [
+      "soja"
     ]
   },
   {
@@ -1345,6 +1497,9 @@
     "forbiddenLocations": [
       "FRIDGE",
       "FREEZER"
+    ],
+    "allergens": [
+      "mosterd"
     ]
   },
   {
@@ -1362,7 +1517,8 @@
     "forbiddenLocations": [
       "FRIDGE",
       "FREEZER"
-    ]
+    ],
+    "allergens": []
   },
   {
     "ean13": "8710000000826",
@@ -1379,6 +1535,9 @@
     "forbiddenLocations": [
       "FRIDGE",
       "FREEZER"
+    ],
+    "allergens": [
+      "gluten"
     ]
   },
   {
@@ -1395,6 +1554,9 @@
     ],
     "forbiddenLocations": [
       "FREEZER"
+    ],
+    "allergens": [
+      "eieren"
     ]
   },
   {
@@ -1411,7 +1573,8 @@
     ],
     "forbiddenLocations": [
       "FREEZER"
-    ]
+    ],
+    "allergens": []
   },
   {
     "ean13": "8710000000857",
@@ -1428,6 +1591,9 @@
     "forbiddenLocations": [
       "FRIDGE",
       "FREEZER"
+    ],
+    "allergens": [
+      "gluten"
     ]
   },
   {
@@ -1445,6 +1611,9 @@
     "forbiddenLocations": [
       "FRIDGE",
       "FREEZER"
+    ],
+    "allergens": [
+      "noten"
     ]
   },
   {
@@ -1462,6 +1631,9 @@
     "forbiddenLocations": [
       "FRIDGE",
       "FREEZER"
+    ],
+    "allergens": [
+      "melk"
     ]
   },
   {
@@ -1478,7 +1650,8 @@
     ],
     "forbiddenLocations": [
       "FRIDGE"
-    ]
+    ],
+    "allergens": []
   },
   {
     "ean13": "8710000000895",
@@ -1495,6 +1668,10 @@
     "forbiddenLocations": [
       "FRIDGE",
       "FREEZER"
+    ],
+    "allergens": [
+      "melk",
+      "gluten"
     ]
   }
 ]

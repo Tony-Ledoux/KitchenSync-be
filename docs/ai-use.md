@@ -444,6 +444,29 @@ Twee bekende valkuilen opgelopen (beide §8.16/§8.43-patroon): een ontbrekende
 bij 500's in een nieuwe slice EERST `clean test` — de class-file liegt over
 compiler-fouten heen.
 
+**Slice 4f (available + generate + V2-allergenen)** — defaults V2/V3/V4 uitgevoerd:
+- **V2 (allergenen)**: inventory `Product` krijgt een `allergens`-veld (vrije lowercase-
+  strings, domein-genormaliseerd; Mongo schemaless → additief), DTO + interne route
+  `GET /internal/products/allergens?eans=…&householdId=…` (tenant- scoped, negative
+  case); seed-generator leidt allergenen per product af (melk/eieren/gluten/pinda/noten/
+  vis/soja/mosterd); recipe-filtert recepten via `avoidAllergen` op basis van
+  ingredient-EAN's.
+- **V3 (available)**: `RecipeAvailabilityUseCases` — coverage = in voorraad/totaal,
+  dalend gerangschikt; `missingOnly` = alleen recepten zonder missende ingredienten;
+  per recept matched/missing-lijst.
+- **V4 (generate)**: `LlmClient`-port (application-laag) + stub (app-zonder-LLM,
+  `stub-clients`-profile): zonder LLM → HTTP 200 + metadata (`performed=false,
+  reason="no-llm"`) met het bestaande beste recept; geen gefingeerde recepten (§5.3).
+- inventory-client via het **WebClient-singleton-patroon** (§8.47): `HttpInventoryClient`
+  (secret per-request) + `ParameterizedTypeReference`-typveilige body-parsing.
+
+Twee gemeten valkuilen (→ AGENTS §8): `@ConditionalOnMissingBean` op een
+`@Profile`-config wist de test-stub níét (NoUniqueBeanDefinitionException "found 2" —
+fix: `@Primary` op de test-stub); en de bekende stale-compile (§8.16) gaf weer een
+"Unresolved compilation problem" in een 500-spoor (`clean test` als eerste refuge).
+Tests: 6 pure unit-tests (scoring/allergeen) + 5 API-tests (stub-geplante
+InventoryClient) → recipe 99 groen, inventory 127 groen.
+
 ---
 
 ## 4. Kwaliteitsgarde (agent readiness)
