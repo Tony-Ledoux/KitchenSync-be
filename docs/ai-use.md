@@ -495,6 +495,13 @@ TTL via eigen property-root `recipe.cache.catalog-ttl-seconds` (env
 TTL 0 (geen race); de cache-bewaking zelf is een pure spy-test (5 tests, patroon
 inventory 3i). Caffeine via Boot-BOM toegevoegd (§6-conventie). 118 groen.
 
+**Slice 4j (seeds)** — default V6 uitgevoerd: **eigen gegenereerde set** (25 GLOBAL
+recepten, `tools/seed-generator/generate-recipes.mjs`) — TheMealDB afgezworen conform
+het 3j-precedent (licentie-vermeden; de eigen product-seed is de enige betrouwbare
+EAN-bron). `SeedRecipeRunner` (idempotent via naam-check; `recipe.seed.enabled`
+default uit, compose `SEED_RECIPES=true`) + `RecipeRepository.findAll()` +
+seed-attribution.md. Runner-test (2) → 120 groen.
+
 ---
 
 ## 4. Kwaliteitsgarde (agent readiness)

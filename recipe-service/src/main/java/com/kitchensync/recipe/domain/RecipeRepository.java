@@ -25,4 +25,7 @@ public interface RecipeRepository {
 
   /** Alle PENDING recepten (admin submit-queue, spec §4.2). */
   List<Recipe> findPending();
+
+  /** Alle recepten (idempotent-check in de seed-runner; tenant-vrij, intern gebruik). */
+  List<Recipe> findAll();
 }

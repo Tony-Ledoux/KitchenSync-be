@@ -61,6 +61,11 @@ public class JpaRecipeRepositoryAdapter implements RecipeRepository {
         .toList();
   }
 
+  @Override
+  public List<Recipe> findAll() {
+    return jpa.findAll().stream().map(JpaRecipeRepositoryAdapter::toDomain).toList();
+  }
+
   private static RecipeEntity toEntity(Recipe recipe) {
     RecipeEntity entity =
         new RecipeEntity(

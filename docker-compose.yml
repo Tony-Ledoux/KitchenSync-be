@@ -146,6 +146,9 @@ services:
       # App-zonder-LLM: recipe-LLM-client is een stub (fallback-patroon §5.3). Zonder
       # LLM_API_KEY draait recipe altijd rule-based; de echte LLM-adapter komt in fase 5.
       SPRING_PROFILES_ACTIVE: stub-clients
+      # Fase 4j: GLOBAL recepten-seeds laden bij opstarten (idempotent; zie
+      # docs/seed-attribution.md). Default uit in de app zelf (test-isolatie).
+      SEED_RECIPES: "true"
     depends_on:
       mysql:
         condition: service_healthy

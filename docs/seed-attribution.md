@@ -24,6 +24,30 @@ legt vast welke seed-data is gegenereerd en waarom er geen licentie-vragen zijn.
   `findGlobalByEan13`; default UIT (`inventory.seed.enabled=false`), compose zet
   `SEED_PRODUCTS=true`.
 
+## Fase 4j — GLOBAL recepten-seeds (recipe-service)
+
+| Item | Bron | Licentie |
+|---|---|---|
+| `recipe-service/src/main/resources/seed/global-recipes.json` (25 recepten) | **Eigen gegenereerde set** (`tools/seed-generator/generate-recipes.mjs`) | Eigen werk — geen externe licentie |
+
+- **Herkomst**: 25 realistische NL-gezinsrecepten (pasta, soep, oven, vis, ontbijt, salade,
+  dessert), elk verwijzend naar **EAN's uit de product-seed**
+  (`inventory-service/.../global-products.json`, eveneens eigen werk — zie hierboven).
+  `RecipeIngredient` eist 13-cijferige EAN's; de available-scoring en het
+  allergeen-filter werken op diezelfde EAN's.
+- **Geen TheMealDB** (ondanks de eerdere slice-tekst "TheMealDB-afgeleid"): de gebruiker
+  koos in slice 3j bewust een **eigen product-set** om licentie-/gebruiksvoorbehouden te
+  vermijden; recepten volgen dat precedent (default V6,
+  `docs/open-questions-fase4-5.md`). De bestaande product- set is dan ook de enige
+  betrouwbare EAN-bron in de repo.
+- **Deterministisch**: naam→EAN-mapping uit de product-seed; sanity-checks (unieke naam,
+  servings ≥ 1, ≥ 1 ingredient, geen dubbele EAN per recept).
+- **Regenereren**: `node tools/seed-generator/generate-recipes.mjs` (ASCII-only,
+  `node --check` gecontroleerd — AGENTS §8.20).
+- **Laden**: `SeedRecipeRunner` (recipe-service) bij opstarten, idempotent via
+  naam-check (case-insensitive); default UIT (`recipe.seed.enabled=false`), compose zet
+  `SEED_RECIPES=true`.
+
 ## Fase 1/2/3 — overige seeds
 
 - `auth-service` seed-admin (`SeedAdminRunner`): e-mail/wachtwoord uit env

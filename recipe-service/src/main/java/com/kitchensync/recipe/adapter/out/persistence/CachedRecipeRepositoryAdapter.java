@@ -69,6 +69,11 @@ public class CachedRecipeRepositoryAdapter implements RecipeRepository {
     return delegate.findPending();
   }
 
+  @Override
+  public List<Recipe> findAll() {
+    return delegate.findAll();
+  }
+
   // --- Geschreven (cache went mee) ---
 
   @Override

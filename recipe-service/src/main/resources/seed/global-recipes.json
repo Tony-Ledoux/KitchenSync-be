@@ -1,0 +1,718 @@
+[
+  {
+    "name": "Spaghetti Bolognese",
+    "description": "Klassieke spaghetti met rundsvleessaus",
+    "servings": 4,
+    "tags": [
+      "DINER",
+      "PASTA"
+    ],
+    "ingredients": [
+      {
+        "productEan13": "8710000000604",
+        "quantity": 500,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000130",
+        "quantity": 500,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000246",
+        "quantity": 400,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000307",
+        "quantity": 1,
+        "unit": "stuks"
+      },
+      {
+        "productEan13": "8710000000567",
+        "quantity": 200,
+        "unit": "g"
+      }
+    ]
+  },
+  {
+    "name": "Pannenkoeken",
+    "description": "Dunne Nederlandse pannenkoeken",
+    "servings": 4,
+    "tags": [
+      "DESSERT",
+      "KIDS"
+    ],
+    "ingredients": [
+      {
+        "productEan13": "8710000000628",
+        "quantity": 250,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000833",
+        "quantity": 3,
+        "unit": "stuks"
+      },
+      {
+        "productEan13": "8710000000000",
+        "quantity": 500,
+        "unit": "ml"
+      },
+      {
+        "productEan13": "8710000000635",
+        "quantity": 1,
+        "unit": "el"
+      }
+    ]
+  },
+  {
+    "name": "Geblancheerderijstmetgroenten",
+    "description": "Jasmijnrijst met groentes en sojasaus",
+    "servings": 4,
+    "tags": [
+      "DINER",
+      "VEGETARIAN"
+    ],
+    "ingredients": [
+      {
+        "productEan13": "8710000000611",
+        "quantity": 300,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000260",
+        "quantity": 2,
+        "unit": "stuks"
+      },
+      {
+        "productEan13": "8710000000284",
+        "quantity": 300,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000796",
+        "quantity": 5,
+        "unit": "el"
+      }
+    ]
+  },
+  {
+    "name": "Kipcurrymetrijst",
+    "description": "Milde kipcurry met jasmijnrijst",
+    "servings": 4,
+    "tags": [
+      "DINER"
+    ],
+    "ingredients": [
+      {
+        "productEan13": "8710000000123",
+        "quantity": 500,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000611",
+        "quantity": 300,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000574",
+        "quantity": 400,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000307",
+        "quantity": 1,
+        "unit": "stuks"
+      }
+    ]
+  },
+  {
+    "name": "Tomatensoep",
+    "description": "Romige tomatensoep met croutons",
+    "servings": 4,
+    "tags": [
+      "SOEP",
+      "VEGETARIAN"
+    ],
+    "ingredients": [
+      {
+        "productEan13": "8710000000246",
+        "quantity": 800,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000567",
+        "quantity": 200,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000093",
+        "quantity": 20,
+        "unit": "cl"
+      },
+      {
+        "productEan13": "8710000000437",
+        "quantity": 4,
+        "unit": "sneden"
+      }
+    ]
+  },
+  {
+    "name": "Erwtensoep",
+    "description": "Dikkomende soep met suikererwten",
+    "servings": 4,
+    "tags": [
+      "SOEP"
+    ],
+    "ingredients": [
+      {
+        "productEan13": "8710000000741",
+        "quantity": 500,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000314",
+        "quantity": 300,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000321",
+        "quantity": 1,
+        "unit": "stuks"
+      }
+    ]
+  },
+  {
+    "name": "Ovenschotelmetaardappelen",
+    "description": "Kartoffelschotel met gehaktballetjes",
+    "servings": 4,
+    "tags": [
+      "DINER"
+    ],
+    "ingredients": [
+      {
+        "productEan13": "8710000000314",
+        "quantity": 800,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000154",
+        "quantity": 400,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000048",
+        "quantity": 100,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000093",
+        "quantity": 20,
+        "unit": "cl"
+      }
+    ]
+  },
+  {
+    "name": "Zalmmetgroentjes",
+    "description": "Ovenzeeuwse zalm met groenten",
+    "servings": 2,
+    "tags": [
+      "DINER",
+      "VISSERij"
+    ],
+    "ingredients": [
+      {
+        "productEan13": "8710000000192",
+        "quantity": 400,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000284",
+        "quantity": 200,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000345",
+        "quantity": 1,
+        "unit": "stuks"
+      },
+      {
+        "productEan13": "8710000000413",
+        "quantity": 0.5,
+        "unit": "stuks"
+      }
+    ]
+  },
+  {
+    "name": "Groentepasta",
+    "description": "Pasta met groenten en knoflook",
+    "servings": 4,
+    "tags": [
+      "PASTA",
+      "VEGETARIAN"
+    ],
+    "ingredients": [
+      {
+        "productEan13": "8710000000604",
+        "quantity": 400,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000345",
+        "quantity": 1,
+        "unit": "stuks"
+      },
+      {
+        "productEan13": "8710000000260",
+        "quantity": 2,
+        "unit": "stuks"
+      },
+      {
+        "productEan13": "8710000000246",
+        "quantity": 300,
+        "unit": "g"
+      }
+    ]
+  },
+  {
+    "name": "Rijstmetgroenten",
+    "description": "Wokrijst met veel groenten",
+    "servings": 4,
+    "tags": [
+      "DINER",
+      "VEGETARIAN"
+    ],
+    "ingredients": [
+      {
+        "productEan13": "8710000000611",
+        "quantity": 300,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000260",
+        "quantity": 2,
+        "unit": "stuks"
+      },
+      {
+        "productEan13": "8710000000277",
+        "quantity": 200,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000796",
+        "quantity": 5,
+        "unit": "el"
+      }
+    ]
+  },
+  {
+    "name": "Kaasplaatje",
+    "description": "Kaas, noten en fruit bij de wijn",
+    "servings": 4,
+    "tags": [
+      "SNACK"
+    ],
+    "ingredients": [
+      {
+        "productEan13": "8710000000055",
+        "quantity": 200,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000710",
+        "quantity": 100,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000390",
+        "quantity": 200,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000550",
+        "quantity": 1,
+        "unit": "fles"
+      }
+    ]
+  },
+  {
+    "name": "havermoutmetbessen",
+    "description": "Warme havermout met diepvriesbosbessen",
+    "servings": 2,
+    "tags": [
+      "ONTBIJT",
+      "VEGETARIAN"
+    ],
+    "ingredients": [
+      {
+        "productEan13": "8710000000857",
+        "quantity": 100,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000758",
+        "quantity": 150,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000000",
+        "quantity": 300,
+        "unit": "ml"
+      }
+    ]
+  },
+  {
+    "name": "Roerbakmetkip",
+    "description": "Kipfilet met groenten en rijst",
+    "servings": 4,
+    "tags": [
+      "DINER"
+    ],
+    "ingredients": [
+      {
+        "productEan13": "8710000000123",
+        "quantity": 400,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000260",
+        "quantity": 2,
+        "unit": "stuks"
+      },
+      {
+        "productEan13": "8710000000611",
+        "quantity": 300,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000796",
+        "quantity": 5,
+        "unit": "el"
+      }
+    ]
+  },
+  {
+    "name": "Tonijnsalade",
+    "description": "Salade met tonijn, ei en komkommer",
+    "servings": 2,
+    "tags": [
+      "SALADE"
+    ],
+    "ingredients": [
+      {
+        "productEan13": "8710000000598",
+        "quantity": 1,
+        "unit": "blik"
+      },
+      {
+        "productEan13": "8710000000833",
+        "quantity": 2,
+        "unit": "stuks"
+      },
+      {
+        "productEan13": "8710000000253",
+        "quantity": 1,
+        "unit": "stuks"
+      },
+      {
+        "productEan13": "8710000000789",
+        "quantity": 4,
+        "unit": "el"
+      }
+    ]
+  },
+  {
+    "name": "Pizzaselbstmaken",
+    "description": "Pizza deeg met pizzasaus en belegen kaas",
+    "servings": 4,
+    "tags": [
+      "DINER",
+      "KIDS"
+    ],
+    "ingredients": [
+      {
+        "productEan13": "8710000000628",
+        "quantity": 500,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000772",
+        "quantity": 400,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000048",
+        "quantity": 200,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000833",
+        "quantity": 1,
+        "unit": "stuks"
+      }
+    ]
+  },
+  {
+    "name": "Wortelsoep",
+    "description": "Lichte soep van pelwortelen",
+    "servings": 4,
+    "tags": [
+      "SOEP",
+      "VEGETARIAN"
+    ],
+    "ingredients": [
+      {
+        "productEan13": "8710000000277",
+        "quantity": 600,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000307",
+        "quantity": 1,
+        "unit": "stuks"
+      },
+      {
+        "productEan13": "8710000000567",
+        "quantity": 100,
+        "unit": "g"
+      }
+    ]
+  },
+  {
+    "name": "Spaghmetomatoesenknoflook",
+    "description": "Snelle pasta met tomatensaus en olijfolie",
+    "servings": 2,
+    "tags": [
+      "PASTA",
+      "VEGETARIAN"
+    ],
+    "ingredients": [
+      {
+        "productEan13": "8710000000604",
+        "quantity": 250,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000567",
+        "quantity": 200,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000659",
+        "quantity": 3,
+        "unit": "el"
+      }
+    ]
+  },
+  {
+    "name": "Biefstujmetaardappletjes",
+    "description": "Rundvlees met gekookte aardappeltjes en boter",
+    "servings": 2,
+    "tags": [
+      "DINER"
+    ],
+    "ingredients": [
+      {
+        "productEan13": "8710000000239",
+        "quantity": 400,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000314",
+        "quantity": 500,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000031",
+        "quantity": 30,
+        "unit": "g"
+      }
+    ]
+  },
+  {
+    "name": "Kabeljauwmetspinazie",
+    "description": "Witte vis op bed van spinazie",
+    "servings": 2,
+    "tags": [
+      "DINER",
+      "VISSERij"
+    ],
+    "ingredients": [
+      {
+        "productEan13": "8710000000208",
+        "quantity": 350,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000291",
+        "quantity": 300,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000659",
+        "quantity": 2,
+        "unit": "el"
+      }
+    ]
+  },
+  {
+    "name": "Notengranolapure",
+    "description": "Granola met yoghurt en bessen",
+    "servings": 2,
+    "tags": [
+      "ONTBIJT"
+    ],
+    "ingredients": [
+      {
+        "productEan13": "8710000000864",
+        "quantity": 100,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000062",
+        "quantity": 200,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000758",
+        "quantity": 100,
+        "unit": "g"
+      }
+    ]
+  },
+  {
+    "name": "Eiersalade",
+    "description": "Klassieke eiersalade met komkommer",
+    "servings": 2,
+    "tags": [
+      "SALADE",
+      "KIDS"
+    ],
+    "ingredients": [
+      {
+        "productEan13": "8710000000833",
+        "quantity": 4,
+        "unit": "stuks"
+      },
+      {
+        "productEan13": "8710000000253",
+        "quantity": 0.5,
+        "unit": "stuks"
+      },
+      {
+        "productEan13": "8710000000789",
+        "quantity": 4,
+        "unit": "el"
+      }
+    ]
+  },
+  {
+    "name": "Aardappelpuree",
+    "description": "Romige puree met boter",
+    "servings": 4,
+    "tags": [
+      "BIJGERECHT",
+      "VEGETARIAN"
+    ],
+    "ingredients": [
+      {
+        "productEan13": "8710000000314",
+        "quantity": 1000,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000031",
+        "quantity": 50,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000000",
+        "quantity": 200,
+        "unit": "ml"
+      }
+    ]
+  },
+  {
+    "name": "Soepmetkropbonen",
+    "description": "Simpele soep met kropbonen en wortelen",
+    "servings": 4,
+    "tags": [
+      "SOEP",
+      "VEGETARIAN"
+    ],
+    "ingredients": [
+      {
+        "productEan13": "8710000000574",
+        "quantity": 400,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000277",
+        "quantity": 200,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000567",
+        "quantity": 100,
+        "unit": "g"
+      }
+    ]
+  },
+  {
+    "name": "Croissantmeteierham",
+    "description": "Ontbijtje met croissant, ei en ontbijtspek",
+    "servings": 2,
+    "tags": [
+      "ONTBIJT"
+    ],
+    "ingredients": [
+      {
+        "productEan13": "8710000000444",
+        "quantity": 2,
+        "unit": "stuks"
+      },
+      {
+        "productEan13": "8710000000833",
+        "quantity": 2,
+        "unit": "stuks"
+      },
+      {
+        "productEan13": "8710000000161",
+        "quantity": 100,
+        "unit": "g"
+      }
+    ]
+  },
+  {
+    "name": "Yoghurtmetfruitsalade",
+    "description": "Lichte nagerechtsalade met yoghurt en fruit",
+    "servings": 4,
+    "tags": [
+      "DESSERT",
+      "KIDS"
+    ],
+    "ingredients": [
+      {
+        "productEan13": "8710000000062",
+        "quantity": 500,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000383",
+        "quantity": 300,
+        "unit": "g"
+      },
+      {
+        "productEan13": "8710000000352",
+        "quantity": 2,
+        "unit": "stuks"
+      },
+      {
+        "productEan13": "8710000000673",
+        "quantity": 3,
+        "unit": "el"
+      }
+    ]
+  }
+]

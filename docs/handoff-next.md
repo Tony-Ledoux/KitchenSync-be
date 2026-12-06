@@ -12,7 +12,7 @@
 | 1. Scaffold | ✅ afgerond | CI-groen |
 | 2. auth-service | ✅ afgerond | 78 |
 | 3. inventory-service | ✅ afgerond (compose + e2e bewezen) | 126 |
-| 4. recipe-service | 🔶 gestart: slices 4a–4i afgerond (118 tests), 4j–4k open | 118 |
+| 4. recipe-service | 🔶 gestart: slices 4a–4j afgerond (120 tests), 4k open | 120 |
 | 5. menu + shopping-list + notification + gateway | ⬜ nog niet gestart | — |
 | 6. Polish | ⬜ | — |
 
@@ -43,7 +43,7 @@
 | 4g | Admin: `/admin/submissions/recipes` (list/approve/reject) + `/admin/recipes` (POST/PUT) + **gateway-route vóór inventory-admin** (§8.22/#37) | ✅ (default V5: geen aggregaat; recipe-admin-route vóór inventory-admin) |
 | 4h | Interne API's: `GET /internal/recipes?ids=…` + `/internal/recipes/search?ingredients=…` + secret-guard | ✅ |
 | 4i | Catalogus-cache laag 2: Caffeine TTL 300s + invalidatie op mutaties (patroon inventory 3i) | ✅ |
-| 4j | Seeds: 20-30 GLOBAL recepten (TheMealDB-afgeleid + `ingredient-mapping.json` → EAN's) + runner + attribution | open |
+| 4j | Seeds: 25 GLOBAL recepten (eigen set, default V6 — TheMealDB afgezworen conform 3j) + runner + attribution | ✅ |
 | 4k | Fase-afsluiting: mvn verify, compose + e2e, ai-use.md, AGENTS §8 | open |
 
 ## Wat moet er in fase 5? (spec §9)
