@@ -772,3 +772,37 @@ De `LlmClient` is een **port** in de application-laag; de rule-based engine is d
   issuer (geen RS256-decode meer, §8.56); week-start-defaults menu ↔ shopping-list
   zijn gealigneerd op `previousOrSame(MONDAY)` (§8.58, gebruikersbeslissing). Het
   e2e-script is een demo, nog geen CI-gate (fase 6).
+
+---
+
+## 10. Fase 6 — security-review (slice 6a): wat de review uncovered
+
+De gebruiker vroeg fase 6 op te kappen in slices; de eerste slice was de security-review
+(volgorde gekozen door de gebruiker: security → demo → readiness → docs → afsluiting).
+
+**Aanpak**: systematische code-review (security-config's + filters + compose + secrets) i.p.v.
+alleen op de bestaande tests vertrouwen. Resultaat: **één échte bug** — maar precies het soort
+dat een review vangt en een groene test-suite niet:
+
+- **auth-service miste de /error-permitAll** (§8.62): de nieuwe test
+  GatewayAuthFlowTest.userOnAdminPathIs403 (USER op /admin/**) gaf 401 i.p.v. 403 — de
+  403 forwardde naar /error, de ERROR-dispatch was anoniem, de entry-point-401 overschreef
+  de 403. Fix: .requestMatchers("/error").permitAll() in auth SecurityConfig. Dit is de
+  derde variant van hetzelfde forward-fout-patroon (§8.38/§8.44/§8.52) — de les: per-service
+  security-config's divergeren, dus een security-test per service (fase 6 kreeg menu,
+  shopping-list én auth-expliciet 403/401-bewaking).
+
+- **Test-dekking aangevuld** (gekozen optie "Audit + SECURITY.md + ontbrekende
+  security-tests"): nieuwe SecurityFilterChainTest voor menu (8 tests) + shopping-list
+  (7 tests) conform het inventory/recipe-patroon (401's zonder/valse/ge-delede headers,
+  fail-closed household-context, 403 USER-op-/admin, "door de chain" = 404-with-code); auth
+  kreeg 2 admin-tests (403 USER / 200 ADMIN). Totaal na slice 6a: **auth 92 · menu 35 ·
+  shopping-list 36 groen** (volledige reactor: 461 tests).
+
+- **Documentatie**: docs/security-review-fase6.md (bevindingen + rest-risico's),
+  SECURITY.md herschreven (verouderde "fase 1"-sectie vervangen door het actuele
+  JWT-trust-model + dev-beperkingen), AGENTS §8.62 toegevoegd.
+
+**Eerlijk**: de review is statisch (code + compose + tests) — geen pen-testing; de rest-risico's
+(dev-secrets, root-containers, rate-limits per instantie) staan expliciet in
+docs/security-review-fase6.md §4.

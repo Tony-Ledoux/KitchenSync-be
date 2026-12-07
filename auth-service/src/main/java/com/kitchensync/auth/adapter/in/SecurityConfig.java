@@ -67,6 +67,12 @@ public class SecurityConfig {
                     // Zonder permitAll hier faalt de interne call op authenticated() → 401.
                     .requestMatchers("/internal/**")
                     .permitAll()
+                    // §8.52: de 403 van AccessDeniedHandlerImpl forwardt naar /error; zonder
+                    // permitAll draait de chain op de ERROR-dispatch anoniem → entry-point-401
+                    // overschrijft de oorspronkelijke 403 (gemeten, fase 6 security-review:
+                    // USER op /admin/** gaf 401 i.p.v. 403).
+                    .requestMatchers("/error")
+                    .permitAll()
                     // NB: /v3/api-docs.yaml is een zusterpad van /v3/api-docs/** — expliciet noemen
                     .requestMatchers(
                         "/v3/api-docs",

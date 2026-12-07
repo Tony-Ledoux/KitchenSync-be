@@ -184,6 +184,36 @@ class GatewayAuthFlowTest {
         .isCreated();
   }
 
+  @Test
+  void userOnAdminPathIs403() {
+    // X-Role stuurt de ROLE_-authorities (fase 6 security-review): USER op /admin/** → 403.
+    restTestClient
+        .get()
+        .uri("/admin/users")
+        .header("X-User-Id", userId.toString())
+        .header("X-Household-Id", householdId.toString())
+        .header("X-Role", "USER")
+        .header("X-Gateway-Secret", GatewayHeaders.SECRET)
+        .exchange()
+        .expectStatus()
+        .isForbidden();
+  }
+
+  @Test
+  void adminOnAdminPathPasses() {
+    // ADMIN-claim → ROLE_ADMIN → /admin/users (AdminController): 200.
+    restTestClient
+        .get()
+        .uri("/admin/users")
+        .header("X-User-Id", userId.toString())
+        .header("X-Household-Id", householdId.toString())
+        .header("X-Role", "ADMIN")
+        .header("X-Gateway-Secret", GatewayHeaders.SECRET)
+        .exchange()
+        .expectStatus()
+        .isOk();
+  }
+
   private Membership membership() {
     return new Membership(UUID.randomUUID(), userId, householdId, MemberRole.OWNER);
   }
