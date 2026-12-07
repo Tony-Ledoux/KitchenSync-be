@@ -6,14 +6,15 @@
 
 ## Per service
 
-| Service | Docs | Snapshot-test |
-|---|---|---|
-| auth-service | [`auth-service.yaml`](auth-service.yaml) | `OpenApiSnapshotTest` (regenerate: `mvn -Popenapi test`) |
-| inventory-service | volgt per fase (spec §4.3) | — |
-| recipe-service | volgt per fase (spec §4.4) | — |
-| menu-service | volgt per fase (spec §4.5) | — |
-| shopping-list-service | volgt per fase (spec §4.6) | — |
-| notification-service | volgt per fase (spec §4.7) | — |
+| Service | Docs | Stack | Snapshot-test |
+|---|---|---|---|
+| api-gateway | [`api-gateway.yaml`](api-gateway.yaml) | WebFlux (springdoc-webflux) | `OpenApiSnapshotTest` (WebTestClient) |
+| auth-service | [`auth-service.yaml`](auth-service.yaml) | servlet-MVC | `OpenApiSnapshotTest` (RestTestClient) |
+| inventory-service | [`inventory-service.yaml`](inventory-service.yaml) | servlet-MVC | `OpenApiSnapshotTest` (RestTestClient + Mongo) |
+| recipe-service | [`recipe-service.yaml`](recipe-service.yaml) | servlet-MVC | `OpenApiSnapshotTest` (RestTestClient + MySQL) |
+| menu-service | [`menu-service.yaml`](menu-service.yaml) | servlet-MVC | `OpenApiSnapshotTest` (RestTestClient + MySQL) |
+| shopping-list-service | [`shopping-list-service.yaml`](shopping-list-service.yaml) | servlet-MVC | `OpenApiSnapshotTest` (RestTestClient + PostgreSQL) |
+| notification-service | [`notification-service.yaml`](notification-service.yaml) | servlet-MVC | `OpenApiSnapshotTest` (RestTestClient) |
 
 ## Conventies
 
@@ -32,7 +33,14 @@
 ## Genereren / verversen
 
 ```powershell
-.\mvnw.cmd -pl auth-service test -Popenapi   # schrijft docs/api/auth-service.yaml opnieuw
+# Per service (snapshot opnieuw schrijven na endpoint-wijzigingen):
+.\mvnw.cmd -pl auth-service test -Popenapi
+.\mvnw.cmd -pl inventory-service test -Popenapi
+.\mvnw.cmd -pl recipe-service test -Popenapi
+.\mvnw.cmd -pl menu-service test -Popenapi
+.\mvnw.cmd -pl shopping-list-service test -Popenapi
+.\mvnw.cmd -pl notification-service test -Popenapi
+.\mvnw.cmd -pl api-gateway test -Popenapi
 ```
 
 De snapshot-test faalt rood bij afwijking (drift-detectie) met een regenerate-hint.

@@ -79,6 +79,19 @@
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
+        <!-- OpenAPI (code-first, springdoc 3.x voor Boot 4): API-docs genereren uit
+             controllers; -ui alleen in dev (prod: springdoc.api-docs.enabled=false).
+             Versie via springdoc-bom (parent dependencyManagement). -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
         <!-- Test: Testcontainers MySQL -->
         <dependency>
             <groupId>org.testcontainers</groupId>
@@ -120,4 +133,28 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- mvn -Popenapi test: zet openapi.generate=true; OpenApiSnapshotTest
+             schrijft docs/api/recipe-service.yaml dan opnieuw (na endpoint-
+             wijzigingen). De gewone verify blijft de snapshot bewaken.
+             NB: via systemPropertyVariables (niet <properties>) — surefire's
+             argLine overschrijft losse -D-commandoregel-properties niet. -->
+        <profile>
+            <id>openapi</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-surefire-plugin</artifactId>
+                        <configuration>
+                            <systemPropertyVariables>
+                                <openapi.generate>true</openapi.generate>
+                            </systemPropertyVariables>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

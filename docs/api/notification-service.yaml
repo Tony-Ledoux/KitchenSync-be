@@ -1,0 +1,91 @@
+---
+openapi: "3.1.0"
+paths:
+  /internal/emails/submission:
+    post:
+      tags:
+      - "internal-email-controller"
+      operationId: "submission"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmissionEmailRequest"
+        required: true
+      responses:
+        "200":
+          description: "OK"
+  /internal/emails/invite:
+    post:
+      tags:
+      - "internal-email-controller"
+      operationId: "invite"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InviteEmailRequest"
+        required: true
+      responses:
+        "200":
+          description: "OK"
+  /internal/emails/expiring:
+    post:
+      tags:
+      - "internal-email-controller"
+      operationId: "expiring"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpiringEmailRequest"
+        required: true
+      responses:
+        "200":
+          description: "OK"
+components:
+  schemas:
+    SubmissionEmailRequest:
+      type: "object"
+      properties:
+        to:
+          type: "string"
+        type:
+          type: "string"
+          enum:
+          - "NEW_SUBMISSION"
+          - "REJECTION"
+        entryName:
+          type: "string"
+        reason:
+          type: "string"
+    InviteEmailRequest:
+      type: "object"
+      properties:
+        to:
+          type: "string"
+        householdName:
+          type: "string"
+        inviteToken:
+          type: "string"
+    ExpiringEmailRequest:
+      type: "object"
+      properties:
+        to:
+          type: "string"
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/ExpiringItem"
+    ExpiringItem:
+      type: "object"
+      properties:
+        name:
+          type: "string"
+        quantity:
+          type: "string"
+        unit:
+          type: "string"
+        expiryDate:
+          type: "string"
+          format: "date"

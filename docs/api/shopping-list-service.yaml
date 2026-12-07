@@ -1,0 +1,226 @@
+---
+openapi: "3.1.0"
+paths:
+  /api/shopping-lists/{listId}/items:
+    post:
+      tags:
+      - "shopping-list-controller"
+      operationId: "addItem"
+      parameters:
+      - name: "listId"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddItemRequest"
+        required: true
+      responses:
+        "201":
+          description: "Created"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ShoppingListResponse"
+  /api/shopping-lists/generate:
+    post:
+      tags:
+      - "shopping-list-controller"
+      operationId: "generate"
+      parameters:
+      - name: "weekStart"
+        in: "query"
+        required: false
+        schema:
+          type: "string"
+          format: "date"
+      - name: "mustUseItems"
+        in: "query"
+        required: false
+        schema:
+          type: "array"
+          items:
+            type: "string"
+            format: "uuid"
+      responses:
+        "201":
+          description: "Created"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ShoppingListResponse"
+  /api/shopping-lists/{listId}/items/{itemId}:
+    delete:
+      tags:
+      - "shopping-list-controller"
+      operationId: "removeItem"
+      parameters:
+      - name: "listId"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      - name: "itemId"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ShoppingListResponse"
+    patch:
+      tags:
+      - "shopping-list-controller"
+      operationId: "updateItem"
+      parameters:
+      - name: "listId"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      - name: "itemId"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateItemRequest"
+        required: true
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ShoppingListResponse"
+  /api/shopping-lists/{listId}:
+    get:
+      tags:
+      - "shopping-list-controller"
+      operationId: "get"
+      parameters:
+      - name: "listId"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ShoppingListResponse"
+  /api/shopping-lists/{listId}/stream:
+    get:
+      tags:
+      - "shopping-list-controller"
+      operationId: "stream"
+      parameters:
+      - name: "listId"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/SseEmitter"
+components:
+  schemas:
+    AddItemRequest:
+      type: "object"
+      properties:
+        name:
+          type: "string"
+        quantity:
+          type: "number"
+        unit:
+          type: "string"
+    ListItemResponse:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        name:
+          type: "string"
+        quantity:
+          type: "number"
+        unit:
+          type: "string"
+        source:
+          type: "string"
+          enum:
+          - "MENU"
+          - "RECIPE"
+          - "MANUAL"
+        productEan13:
+          type: "string"
+        checkedOff:
+          type: "boolean"
+        checkedBy:
+          type: "string"
+          format: "uuid"
+        checkedAt:
+          type: "string"
+          format: "date-time"
+    ShoppingListResponse:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        householdId:
+          type: "string"
+          format: "uuid"
+        weekStart:
+          type: "string"
+          format: "date"
+        status:
+          type: "string"
+          enum:
+          - "DRAFT"
+          - "ACTIVE"
+          - "COMPLETED"
+        generatedFromMenuId:
+          type: "string"
+          format: "uuid"
+        createdAt:
+          type: "string"
+          format: "date-time"
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/ListItemResponse"
+    UpdateItemRequest:
+      type: "object"
+      properties:
+        checkedOff:
+          type: "boolean"
+    SseEmitter:
+      type: "object"
+      properties:
+        timeout:
+          type: "integer"
+          format: "int64"

@@ -59,6 +59,15 @@ public class SecurityConfig {
                     // (X-Internal-Secret), hieronder als FilterRegistrationBean geregistreerd.
                     .requestMatchers("/internal/**")
                     .permitAll()
+                    // OpenAPI/Swagger (fase 6: docs/api-snapshots): zusterpad /v3/api-docs.yaml
+                    // expliciet noemen (§8.9-patroon — anders 401).
+                    .requestMatchers(
+                        "/v3/api-docs",
+                        "/v3/api-docs/**",
+                        "/v3/api-docs.yaml",
+                        "/swagger-ui/**",
+                        "/swagger-ui.html")
+                    .permitAll()
                     .requestMatchers("/admin/**")
                     .hasAuthority("ROLE_ADMIN")
                     .anyRequest()

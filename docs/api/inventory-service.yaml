@@ -1,0 +1,643 @@
+---
+openapi: "3.1.0"
+paths:
+  /api/items:
+    get:
+      tags:
+      - "item-controller"
+      operationId: "list"
+      parameters:
+      - name: "location"
+        in: "query"
+        required: false
+        schema:
+          type: "string"
+          enum:
+          - "FRIDGE"
+          - "FREEZER"
+          - "PANTRY"
+      - name: "expiringWithin"
+        in: "query"
+        required: false
+        schema:
+          type: "integer"
+          format: "int32"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                type: "array"
+                items:
+                  $ref: "#/components/schemas/ItemResponse"
+    post:
+      tags:
+      - "item-controller"
+      operationId: "create"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateItemRequest"
+        required: true
+      responses:
+        "201":
+          description: "Created"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ItemResponse"
+  /api/items/{id}/discard:
+    post:
+      tags:
+      - "item-controller"
+      operationId: "discard"
+      parameters:
+      - name: "id"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DiscardItemRequest"
+        required: true
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ItemResponse"
+  /api/catalog/products:
+    get:
+      tags:
+      - "catalog-controller"
+      operationId: "list_1"
+      parameters:
+      - name: "search"
+        in: "query"
+        required: false
+        schema:
+          type: "string"
+      - name: "category"
+        in: "query"
+        required: false
+        schema:
+          type: "string"
+      - name: "scope"
+        in: "query"
+        required: false
+        schema:
+          type: "string"
+          enum:
+          - "GLOBAL"
+          - "PENDING"
+          - "HOUSEHOLD"
+      - name: "page"
+        in: "query"
+        required: false
+        schema:
+          type: "integer"
+          format: "int32"
+          default: 0
+      - name: "size"
+        in: "query"
+        required: false
+        schema:
+          type: "integer"
+          format: "int32"
+          default: 20
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProductPage"
+    post:
+      tags:
+      - "catalog-controller"
+      operationId: "create_1"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateHouseholdProductRequest"
+        required: true
+      responses:
+        "201":
+          description: "Created"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProductResponse"
+  /api/catalog/products/{id}/submit-for-review:
+    post:
+      tags:
+      - "catalog-controller"
+      operationId: "submitForReview"
+      parameters:
+      - name: "id"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProductResponse"
+  /api/catalog/products/{id}/fork:
+    post:
+      tags:
+      - "catalog-controller"
+      operationId: "fork"
+      parameters:
+      - name: "id"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      responses:
+        "201":
+          description: "Created"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProductResponse"
+  /admin/submissions/products/{id}/reject:
+    post:
+      tags:
+      - "admin-controller"
+      operationId: "reject"
+      parameters:
+      - name: "id"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties:
+                type: "string"
+        required: true
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProductResponse"
+  /admin/submissions/products/{id}/approve:
+    post:
+      tags:
+      - "admin-controller"
+      operationId: "approve"
+      parameters:
+      - name: "id"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProductResponse"
+  /admin/products:
+    post:
+      tags:
+      - "admin-controller"
+      operationId: "createGlobal"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateHouseholdProductRequest"
+        required: true
+      responses:
+        "201":
+          description: "Created"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProductResponse"
+  /api/items/{id}:
+    patch:
+      tags:
+      - "item-controller"
+      operationId: "update"
+      parameters:
+      - name: "id"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateItemRequest"
+        required: true
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ItemResponse"
+  /internal/products/allergens:
+    get:
+      tags:
+      - "internal-product-controller"
+      operationId: "allergens"
+      parameters:
+      - name: "eans"
+        in: "query"
+        required: true
+        schema:
+          type: "array"
+          items:
+            type: "string"
+      - name: "householdId"
+        in: "query"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                type: "array"
+                items:
+                  $ref: "#/components/schemas/ProductAllergens"
+  /internal/items:
+    get:
+      tags:
+      - "internal-item-controller"
+      operationId: "items"
+      parameters:
+      - name: "householdId"
+        in: "query"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                type: "array"
+                items:
+                  $ref: "#/components/schemas/ItemResponse"
+  /api/waste:
+    get:
+      tags:
+      - "waste-controller"
+      operationId: "list_2"
+      parameters:
+      - name: "from"
+        in: "query"
+        required: false
+        schema:
+          type: "string"
+          format: "date-time"
+      - name: "to"
+        in: "query"
+        required: false
+        schema:
+          type: "string"
+          format: "date-time"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                type: "array"
+                items:
+                  $ref: "#/components/schemas/DiscardedItemResponse"
+  /api/waste/summary:
+    get:
+      tags:
+      - "waste-controller"
+      operationId: "summary"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/WasteSummary"
+  /api/catalog/products/{ean13}:
+    get:
+      tags:
+      - "catalog-controller"
+      operationId: "getByEan13"
+      parameters:
+      - name: "ean13"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProductResponse"
+  /admin/submissions:
+    get:
+      tags:
+      - "admin-controller"
+      operationId: "submissions"
+      parameters:
+      - name: "type"
+        in: "query"
+        required: false
+        schema:
+          type: "string"
+      - name: "status"
+        in: "query"
+        required: false
+        schema:
+          type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                type: "array"
+                items:
+                  $ref: "#/components/schemas/ProductResponse"
+components:
+  schemas:
+    CreateItemRequest:
+      type: "object"
+      properties:
+        productId:
+          type: "string"
+          format: "uuid"
+        name:
+          type: "string"
+        quantity:
+          type: "number"
+        unit:
+          type: "string"
+        location:
+          type: "string"
+          enum:
+          - "FRIDGE"
+          - "FREEZER"
+          - "PANTRY"
+        expiryDate:
+          type: "string"
+          format: "date"
+    ItemResponse:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        householdId:
+          type: "string"
+          format: "uuid"
+        productId:
+          type: "string"
+          format: "uuid"
+        name:
+          type: "string"
+        quantity:
+          type: "number"
+        unit:
+          type: "string"
+        location:
+          type: "string"
+          enum:
+          - "FRIDGE"
+          - "FREEZER"
+          - "PANTRY"
+        expiryDate:
+          type: "string"
+          format: "date"
+        addedAt:
+          type: "string"
+          format: "date-time"
+        status:
+          type: "string"
+    DiscardItemRequest:
+      type: "object"
+      properties:
+        reason:
+          type: "string"
+          enum:
+          - "EXPIRED"
+          - "SPOILED"
+          - "OTHER"
+    CreateHouseholdProductRequest:
+      type: "object"
+      properties:
+        name:
+          type: "string"
+        ean13:
+          type: "string"
+        category:
+          type: "string"
+        description:
+          type: "string"
+        defaultLocation:
+          type: "string"
+          enum:
+          - "FRIDGE"
+          - "FREEZER"
+          - "PANTRY"
+        storageRules:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/StorageRuleDto"
+        forbiddenLocations:
+          type: "array"
+          items:
+            type: "string"
+            enum:
+            - "FRIDGE"
+            - "FREEZER"
+            - "PANTRY"
+        allergens:
+          type: "array"
+          items:
+            type: "string"
+    StorageRuleDto:
+      type: "object"
+      properties:
+        location:
+          type: "string"
+          enum:
+          - "FRIDGE"
+          - "FREEZER"
+          - "PANTRY"
+        shelfLifeDays:
+          type: "integer"
+          format: "int32"
+    ProductResponse:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        ean13:
+          type: "string"
+        name:
+          type: "string"
+        category:
+          type: "string"
+        description:
+          type: "string"
+        scope:
+          type: "string"
+          enum:
+          - "GLOBAL"
+          - "PENDING"
+          - "HOUSEHOLD"
+        ownerHouseholdId:
+          type: "string"
+          format: "uuid"
+        defaultLocation:
+          type: "string"
+          enum:
+          - "FRIDGE"
+          - "FREEZER"
+          - "PANTRY"
+        storageRules:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/StorageRuleDto"
+        forbiddenLocations:
+          type: "array"
+          items:
+            type: "string"
+            enum:
+            - "FRIDGE"
+            - "FREEZER"
+            - "PANTRY"
+        submittedByUserId:
+          type: "string"
+          format: "uuid"
+        submittedAt:
+          type: "string"
+          format: "date-time"
+        rejectionReason:
+          type: "string"
+        forkedFromProductId:
+          type: "string"
+          format: "uuid"
+        allergens:
+          type: "array"
+          items:
+            type: "string"
+    UpdateItemRequest:
+      type: "object"
+      properties:
+        quantity:
+          type: "number"
+        location:
+          type: "string"
+          enum:
+          - "FRIDGE"
+          - "FREEZER"
+          - "PANTRY"
+        expiryDate:
+          type: "string"
+          format: "date"
+    ProductAllergens:
+      type: "object"
+      properties:
+        ean13:
+          type: "string"
+        allergens:
+          type: "array"
+          items:
+            type: "string"
+    DiscardedItemResponse:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        householdId:
+          type: "string"
+          format: "uuid"
+        productId:
+          type: "string"
+          format: "uuid"
+        name:
+          type: "string"
+        quantity:
+          type: "number"
+        unit:
+          type: "string"
+        reason:
+          type: "string"
+          enum:
+          - "EXPIRED"
+          - "SPOILED"
+          - "OTHER"
+        discardedAt:
+          type: "string"
+          format: "date-time"
+    WasteSummary:
+      type: "object"
+      properties:
+        totalCount:
+          type: "integer"
+          format: "int64"
+        perMonth:
+          type: "object"
+          additionalProperties:
+            type: "integer"
+            format: "int64"
+        perCategory:
+          type: "object"
+          additionalProperties:
+            type: "integer"
+            format: "int64"
+    ProductPage:
+      type: "object"
+      properties:
+        products:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/ProductResponse"
+        total:
+          type: "integer"
+          format: "int64"
+        page:
+          type: "integer"
+          format: "int32"
+        size:
+          type: "integer"
+          format: "int32"

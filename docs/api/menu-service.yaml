@@ -1,0 +1,201 @@
+---
+openapi: "3.1.0"
+paths:
+  /api/menus/generate:
+    post:
+      tags:
+      - "menu-controller"
+      operationId: "generate"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateMenuRequest"
+        required: true
+      responses:
+        "201":
+          description: "Created"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/GeneratedMenu"
+  /api/menus/{menuId}/items/{itemId}:
+    delete:
+      tags:
+      - "menu-controller"
+      operationId: "removeItem"
+      parameters:
+      - name: "menuId"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      - name: "itemId"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/GeneratedMenu"
+    patch:
+      tags:
+      - "menu-controller"
+      operationId: "updateItem"
+      parameters:
+      - name: "menuId"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      - name: "itemId"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      - name: "dayOfWeek"
+        in: "query"
+        required: false
+        schema:
+          type: "integer"
+          format: "int32"
+      - name: "servings"
+        in: "query"
+        required: false
+        schema:
+          type: "integer"
+          format: "int32"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/GeneratedMenu"
+  /internal/menus/active:
+    get:
+      tags:
+      - "internal-menu-controller"
+      operationId: "active"
+      parameters:
+      - name: "householdId"
+        in: "query"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      - name: "weekStart"
+        in: "query"
+        required: false
+        schema:
+          type: "string"
+          format: "date"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ActiveMenuResponse"
+  /api/menus/next-week:
+    get:
+      tags:
+      - "menu-controller"
+      operationId: "nextWeek"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/GeneratedMenu"
+components:
+  schemas:
+    GenerateMenuRequest:
+      type: "object"
+      properties:
+        weekStart:
+          type: "string"
+          format: "date"
+        presentMemberIds:
+          type: "array"
+          items:
+            type: "string"
+            format: "uuid"
+        presentDependentIds:
+          type: "array"
+          items:
+            type: "string"
+            format: "uuid"
+        mustUseItemIds:
+          type: "array"
+          items:
+            type: "string"
+            format: "uuid"
+        engine:
+          type: "string"
+    GeneratedMenu:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        householdId:
+          type: "string"
+          format: "uuid"
+        weekStart:
+          type: "string"
+          format: "date"
+        engine:
+          type: "string"
+          enum:
+          - "RULES"
+          - "LLM"
+        createdAt:
+          type: "string"
+          format: "date-time"
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/MenuItemResponse"
+    MenuItemResponse:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        dayOfWeek:
+          type: "integer"
+          format: "int32"
+        recipeId:
+          type: "string"
+          format: "uuid"
+        name:
+          type: "string"
+        servings:
+          type: "integer"
+          format: "int32"
+        note:
+          type: "string"
+    ActiveMenuResponse:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        weekStart:
+          type: "string"
+          format: "date"
+        recipeIds:
+          type: "array"
+          items:
+            type: "string"
+            format: "uuid"

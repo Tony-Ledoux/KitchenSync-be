@@ -13,6 +13,17 @@ spring:
 server:
   port: 8083
 
+# OpenAPI (code-first, zie docs/api/README.md): docs zijn de bron van waarheid
+# voor het API-contract; gegenereerd uit controllers + @Schema-annotaties.
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+    enabled: ${SPRINGDOC_ENABLED:true}
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: ${SPRINGDOC_ENABLED:true}
+  operations-sorter: method
+
 menu:
   # Fase 5 JWT-trust (hybride gateway-model, spec §10): menu decodeert GEEN RS256 — de gateway
   # valideert één keer en stuurt claims als headers (X-User-Id/X-Household-Id/X-Role) +

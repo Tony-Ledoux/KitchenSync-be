@@ -44,6 +44,18 @@ inventory:
 server:
   port: 8081
 
+# OpenAPI (code-first, zie docs/api/README.md): docs zijn de bron van waarheid
+# voor het API-contract; gegenereerd uit controllers + @Schema-annotaties.
+# Dev/compose: aan (snapshot-test + Swagger UI); prod-profiel: uit.
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+    enabled: ${SPRINGDOC_ENABLED:true}
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: ${SPRINGDOC_ENABLED:true}
+  operations-sorter: method
+
 management:
   health:
     mongo:
