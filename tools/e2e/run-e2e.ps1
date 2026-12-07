@@ -1,8 +1,9 @@
-﻿# KitchenSync full-stack e2e (fase 5) — demo-script
+﻿# KitchenSync full-stack e2e (fase 5 + 6b) — demo-script
 #
-# Flow: register → login → household aanmaken → invite (QR-mail) → product/item
-# (inventory) → menu genereren (rule-based) → shopping-lijst genereren (menu −
-# voorraad) → SSE-stream + afvinken → Mailpit-controleren.
+# Flow: register → login → household aanmaken → invite (QR-mail) → QR-accept
+# (open poort) → admin-promotie (USER → ADMIN) → product/item (inventory) →
+# menu genereren (rule-based) → shopping-lijst genereren (menu − voorraad) →
+# SSE-stream + afvinken → Mailpit-controleren → rate-limit.
 #
 # Vereist: docker compose up -d --build (alle services + mailpit).
 # Gebruik: powershell -File tools\e2e\run-e2e.ps1
@@ -13,6 +14,9 @@
 $ErrorActionPreference = "Stop"
 $Gateway = "http://localhost:8084"
 $Mailpit = "http://localhost:8025"
+# Seed-admin (compose dev-defaults; override: $env:E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD).
+if (-not $env:E2E_ADMIN_EMAIL) { $env:E2E_ADMIN_EMAIL = "admin@kitchensync.local" }
+if (-not $env:E2E_ADMIN_PASSWORD) { $env:E2E_ADMIN_PASSWORD = "change-me" }
 $Failures = @()
 
 function Step($name) { Write-Host "`n=== $name ===" -ForegroundColor Cyan }
@@ -69,7 +73,8 @@ $headers = @{ Authorization = "Bearer $token" }
 
 # --- 4. Invite aanmaken (QR-mail → Mailpit) ---
 Step "4. Invite + QR-mail"
-$inviteBody = @{email="vriend-$(Get-Random -Maximum 9999)@test.local"; role="MEMBER"} | ConvertTo-Json
+$inviteEmail = "vriend-$(Get-Random -Maximum 9999)@test.local"
+$inviteBody = @{email=$inviteEmail; role="MEMBER"} | ConvertTo-Json
 try {
   $invite = Invoke-RestMethod -Uri "$Gateway/api/households/$($hh.id)/invites" -Method Post -Headers $headers -Body $inviteBody -ContentType "application/json"
   Check $true "invite aangemaakt: token $($invite.token.Substring(0,8))…"
@@ -86,6 +91,53 @@ try {
     Check ($attachments.Count -ge 1) "Mailpit: invite-mail heeft QR-bijlage ($($attachments.Count) stuks)"
   }
 } catch { Check $false "Mailpit: $($_.Exception.Message)" }
+
+# --- 4b. QR-accept (open poort /invites/accept — het QR-pad uit de mail) ---
+Step "4b. Invite accepteren (QR-flow)"
+# NB: de QR-payload verwijst naar {base}/invites/accept?token=… — een GET-pagina in de
+# mobile app; de backend-component is POST met token + email + password (account wordt
+# aangemaakt indien nieuw). Same-token-tweede-accept moet 409 (single-use).
+try {
+  $acceptBody = @{token=$invite.token; email=$inviteEmail; password="Welkom08!"; displayName="Vriend"} | ConvertTo-Json
+  $accepted = Invoke-RestMethod -Uri "$Gateway/invites/accept" -Method Post -Body $acceptBody -ContentType "application/json"
+  Check ($accepted.accessToken.Length -gt 20) "accept: token + lidmaatschap ontvangen (hh $($accepted.householdId))"
+  # Tweede accept met hetzelfde token → 409 (invite is single-use).
+  try {
+    $null = Invoke-RestMethod -Uri "$Gateway/invites/accept" -Method Post -Body $acceptBody -ContentType "application/json"
+    Check $false "tweede accept: 2xx (verwacht 409 — invite hoort single-use te zijn)"
+  } catch {
+    Check ($_.Exception.Response.StatusCode.value__ -eq 409) "tweede accept: 409 (single-use)"
+  }
+} catch { Check $false "accept: $($_.Exception.Message)" }
+
+# --- 4c. Admin-promotie-flow (seed-admin promoot de e2e-user) ---
+Step "4c. Admin-promotie (USER → ADMIN)"
+# NB: seed-admin komt uit ADMIN_EMAIL/ADMIN_PASSWORD in compose (dev-defaults);
+# sinds de fase-6-stack-test bestaat deze account (property-mapping-fix §8.63).
+try {
+  $adminLogin = Invoke-RestMethod -Uri "$Gateway/auth/login" -Method Post -Body (@{email=$env:E2E_ADMIN_EMAIL; password=$env:E2E_ADMIN_PASSWORD} | ConvertTo-Json) -ContentType "application/json"
+  Check ($adminLogin.accessToken.Length -gt 20) "admin-login: seed-admin ($($env:E2E_ADMIN_EMAIL))"
+  $adminHeaders = @{ Authorization = "Bearer $($adminLogin.accessToken)" }
+  # USER op /admin/users mag niet (403) — security-bewaking uit de 6a-review.
+  try {
+    $null = Invoke-RestMethod -Uri "$Gateway/admin/users" -Headers $headers -TimeoutSec 5
+    Check $false "USER op /admin/users: 2xx (verwacht 403)"
+  } catch {
+    Check ($_.Exception.Response.StatusCode.value__ -eq 403) "USER op /admin/users: 403"
+  }
+  # Promotie: e2e-user opzoeken + ADMIN toekennen.
+  $allUsers = Invoke-RestMethod -Uri "$Gateway/admin/users" -Headers $adminHeaders -TimeoutSec 5
+  $me = $allUsers | Where-Object { $_.email -eq $email }
+  Check ($null -ne $me) "admin-list: e2e-user gevonden ($($me.email), $($me.globalRole))"
+  if ($me) {
+    $null = Invoke-RestMethod -Uri "$Gateway/admin/users/$($me.id)/role" -Method Post -Headers $adminHeaders -Body (@{role="ADMIN"} | ConvertTo-Json) -ContentType "application/json" -TimeoutSec 5
+    $after = (Invoke-RestMethod -Uri "$Gateway/admin/users" -Headers $adminHeaders -TimeoutSec 5) | Where-Object { $_.email -eq $email }
+    Check ($after.globalRole -eq "ADMIN") "promotie: $($after.globalRole)"
+    # Terugpromoten naar USER: de e2e-flow daarna moet als USER blijven werken.
+    $null = Invoke-RestMethod -Uri "$Gateway/admin/users/$($me.id)/role" -Method Post -Headers $adminHeaders -Body (@{role="USER"} | ConvertTo-Json) -ContentType "application/json" -TimeoutSec 5
+    Check $true "terugpromotie: USER (demo-state schoon)"
+  }
+} catch { Check $false "admin-promotie: $($_.Exception.Message)" }
 
 # --- 5. Voorraad-item toevoegen (inventory) ---
 Step "5. Item toevoegen (inventory)"

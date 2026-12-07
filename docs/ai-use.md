@@ -829,3 +829,24 @@ stack-test vangt en een test-suite niet. Na de fixes: health 7/7 UP, seeds gelad
 (90 producten, 25 recepten), invite + QR-mail + accept-flow + admin-promotie end-to-end
 groen (demo-user USER → ADMIN via /admin/users/{id}/role). Lessie (→ ai-use-eerlijkheid):
 "tests groen" betekent niet "de stack werkt" — de compose-start is een aparte verificatie-laag.
+
+### 10.2 Slice 6b — demo-script: QR-accept + admin-promotie
+
+Het bestaande e2e-script (fase 5) dekte alles behalve twee spec-demo-onderdelen.
+Uitgebreid met:
+
+- **Stap 4b (QR-accept)**: POST `/invites/accept` (de open poort — het QR-pad uit de
+  mail) met token + email + wachtwoord → account aangemaakt + tokens + lidmaatschap;
+  tweede accept met hetzelfde token → **409** (single-use bewaking).
+- **Stap 4c (admin-promotie)**: seed-admin login → USER op `/admin/users` → **403**
+  (security-bewaking uit 6a) → promoteer de e2e-user naar ADMIN → terug naar USER
+  (demo-state blijft schoon). Credentials via `E2E_ADMIN_EMAIL`/`E2E_ADMIN_PASSWORD`
+  met compose-dev-defaults.
+
+Resultaat: **E2E GESLAAGD** — alle 11 stappen (health, register/login, huishouden,
+invite+QR, accept+single-use, admin-promotie+403-bewaking, item, menu, lijst, SSE +
+COMPLETED, rate-limit) groen op de draaiende stack.
+
+Eerlijk: het script blijft een demo, geen CI-gate (de stack moet draaien; CI-tests
+draaien op Testcontainers). De `single-use`-accept en de `403`-bewaking zijn nu
+ook in het script bewaking i.p.v. alleen handmatig.

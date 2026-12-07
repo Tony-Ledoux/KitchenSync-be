@@ -13,8 +13,8 @@
 | 2. auth-service | ✅ afgerond | 78 |
 | 3. inventory-service | ✅ afgerond (compose + e2e bewezen) | 126 |
 | 4. recipe-service | ✅ afgerond (compose + e2e bewezen: 25 seed-recepten via gateway; commit `1a79156`) | 120 |
-| 5. menu + shopping-list + notification + gateway | 🟡 gestart — **slice 0 (JWT-trust-retrofit) half af, NIET gecommit** (zie hieronder) | — |
-| 6. Polish | ⬜ | — |
+| 5. menu + shopping-list + notification + gateway | ✅ afgerond (compose + e2e bewezen, commit `b8463f9` + week-start-fix `d5c2efd`) | — |
+| 6. Polish | 🟡 gestart — 6a security-review + 6b demo-script af; 6c readiness, 6d docs, 6e afsluiting open | — |
 
 ## Wat is er al klaar voor fase 4 (recipe-service)?
 
