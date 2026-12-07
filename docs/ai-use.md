@@ -256,7 +256,7 @@ compose `env_file` (`JWT_PRIVATE_KEY_PEM` / `JWT_PUBLIC_KEY_PEM`).
    code"-voorbeeld (rechtstreeks env-lezen i.p.v. de kapotte property) en de correctie dat
    `MONGO_URI` niet in de gedraaide compose zat. Uiteindelijk: lokaal bewezen
    (`hosts=[zzz-local-test]`), compose-bewezen (`hosts=[mongo:27017]`, health UP, 401's),
-   tests + verify groen. Lessen → §8.29–8.32 + docs/beperking-8.29.md.
+   tests + verify groen. Lessen → §8.29-8.32 + docs/project-doc.md §4.
 
 **Rood/groen-telling slice 3c**: inventory 44 → 59 tests (security 10 + advice 1 +
 key-parsing 4 + URI-customizer 3… en de 2 auth-tests), auth 76 → 78.
@@ -325,7 +325,7 @@ save reset; miss ook gecached; filter/per-huishouden-splitsing. Caffeine via Boo
 (niet handmatig gepind). Test-telling: inventory 117 → 124. `mvn verify` + spotless groen.
 
 **Slice 3j (seeds)** — gebruikersbeslissing: eigen gegenereerde set (geen externe
-databron → geen licentie-vragen; attribution in `docs/seed-attribution.md`).
+databron → geen licentie-vragen; attribution in `docs/project-doc.md` §2).
 `tools/seed-generator/generate.mjs` (ASCII-only, `node --check`) schrijft
 `seed/global-products.json`: 90 NL-supermarktproducten met **echte EAN-13-checkdigits**
 (mod-10 uit 871-prefix), categories, bewaarregels + forbiddenLocations; generator bewaakt
@@ -358,7 +358,7 @@ admin-`update` beperkt tot GLOBAL + `fork` met herkomst), `RecipeIngredient`
 `RatingSummary` (read-model), en de repository-ports. 24 + 7 pure domein-tests +
 smoke = 32 groen; geen Spring in `domain` (ArchUnit-regel 1, afgedwongen vanaf 4b).
 
-Drie gebruikersbeslissingen stuurden dit slice (→ handoff-fase4.md): (1) echte
+Drie gebruikersbeslissingen stuurden dit slice: (1) echte
 HTTP-client naar inventory `/internal/items` voor de available-scoring (geen
 port+stub), (2) het recept-detail toont rating-gemiddelde + aantal, (3) slice-orde
 4a–4k. Ontwerpschuld uit fase 3 ("immutable domein zonder update-semantiek") is
@@ -398,7 +398,7 @@ Gebruikersbeslissing midden in 4c: **WebClient-singleton-patroon** — één
 base-url uit config, constructor-injectie; secret per-request in de adapter). De
 fundering (`inventoryWebClient` + `WebClientConfigTest`) staat er al; slice 4f
 (available-scoring) is de eerste consument. Fase 5-services volgt hetzelfde
-patroon (AGENTS §8.47, handoff-fase4 "WebClient-fundering").
+patroon (AGENTS §8.47, WebClient-fundering fase 4).
 
 Twee echte valkuilen opgelopen (→ AGENTS §8.44-45): de `/error`-forward van
 onmappable paden kreeg 401 i.p.v. 404 (AuthorizationFilter dispatcht errors —
@@ -412,7 +412,7 @@ het **hybride gateway-model** (spec §10 "JWT-trust"): de gateway valideert RS25
 één keer en injecteert claims als headers + `X-Gateway-Secret`; services trusten
 de headers + secret-guard i.p.v. zelf te decoderen. De huidige RS256-decode per
 service (fase 2/3/4c) is een afgeleefde tussenstand; de retrofit staat als
-"fase 5-slice 0" in `docs/handoff-next.md`. Lessie: de gebruiker stuurde bij op
+"fase 5-slice 0". Lessie: de gebruiker stuurde bij op
 een security-afweging (lichte/testbare services vs. defense-in-depth) — de agent
 legde het afwegingsaanbod bloot en documenteerde de keuze in de spec i.p.v. stil
 toe te passen.
@@ -423,13 +423,13 @@ rating-summary, POST handmatig HOUSEHOLD, submit-for-review, fork) + `RecipeApiE
 SecurityFilterChainTest: de 404-anker `validTokenPassesSecurityAndFilter` → 200
 (§8.38-patroon, precies zoals de slice-plan voorzag).
 
-Een meetbare les (→ handoff-fase4): `RecipeApiTest` deelt de **gedeelde**
+Een meetbare les: `RecipeApiTest` deelt de **gedeelde**
 Testcontainers-MySQL met de adapter-tests; een GLOBAL recept uit `@BeforeEach` lekte
 naar `RecipeRepositoryAdapterTest` (dat een schone state asserteert). Fix: `@AfterEach`-
 cleanup. Lessie: tests op een gedeelde container moeten ná elk owned opschonen, niet
 alleen vóór.
 
-Bovendien: de **vragenlijst fase 4+5** (`docs/open-questions-fase4-5.md`, gebruiker
+Bovendien: de **vragenlijst fase 4+5** (V1–V18, gebruiker
 verzamelde-expliciet-request) met 18 open punten + defaults; de agent werkt de defaults
 uit zolang de gebruiker afwezig is. Aangenomen voor 4d/4e: V2 (allergeen-filter komt
 met inventory-allergenen in 4f), V7 (elk effectief recept rating-baar).
@@ -500,7 +500,7 @@ recepten, `tools/seed-generator/generate-recipes.mjs`) — TheMealDB afgezworen 
 het 3j-precedent (licentie-vermeden; de eigen product-seed is de enige betrouwbare
 EAN-bron). `SeedRecipeRunner` (idempotent via naam-check; `recipe.seed.enabled`
 default uit, compose `SEED_RECIPES=true`) + `RecipeRepository.findAll()` +
-seed-attribution.md. Runner-test (2) → 120 groen.
+project-doc.md §2. Runner-test (2) → 120 groen.
 
 ## 9-quater. Fase 5 — slice 0: JWT-trust-retrofit (auth/inventory/recipe)
 
@@ -753,7 +753,7 @@ De `LlmClient` is een **port** in de application-laag; de rule-based engine is d
   De gate is max(per-module-mediaan, root-niveau) ≥ 3 (gebruikersbeslissing
   dec 2026). Resterende L4/L5-gaps: `docs/readiness/README.md` + §10.
 - **Fase 6 (polish) is deels afgerond** (dec 2026): 6a security-review ✅
-  (`docs/security-review-fase6.md`, één échte bug + fix) · 6b demo-script
+  (`docs/project-doc.md` §3, één échte bug + fix) · 6b demo-script
   uitgebreid met QR-accept + admin-promotie ✅ · 6c readiness-L3-gate +
   whitelabel-fix ✅ · 6d docs + OpenAPI-snapshots (7 services) 🟡 · 6e
   fase-afsluiting ⬜. Stack-test leverde twee extra bugs op die geen test
@@ -772,7 +772,7 @@ De `LlmClient` is een **port** in de application-laag; de rule-based engine is d
   dec 2026, spec §10). De gateway zelf (JWT-GlobalFilter + strip/inject) is de
   eerstvolgende slice — zolang die er niet is, is het header-model end-to-end nog niet
   bereikbaar. Openstaande aangenomen defaults staan in
-  `docs/open-questions-fase4-5.md`.
+  `docs/project-doc.md` §5.
 - **Fase 5 is end-to-end bewezen** (dec 2026): full-stack-e2e groen — register →
   login → huishouden → invite + QR-mail (Mailpit) → item → rule-based menu →
   shopping-lijst → SSE + afvinken → rate-limit. auth-service is inmiddels pure
@@ -806,13 +806,13 @@ dat een review vangt en een groene test-suite niet:
   kreeg 2 admin-tests (403 USER / 200 ADMIN). Totaal na slice 6a: **auth 92 · menu 35 ·
   shopping-list 36 groen** (volledige reactor: 461 tests).
 
-- **Documentatie**: docs/security-review-fase6.md (bevindingen + rest-risico's),
+- **Documentatie**: docs/project-doc.md §3 (bevindingen + rest-risico's),
   SECURITY.md herschreven (verouderde "fase 1"-sectie vervangen door het actuele
   JWT-trust-model + dev-beperkingen), AGENTS §8.62 toegevoegd.
 
 **Eerlijk**: de review is statisch (code + compose + tests) — geen pen-testing; de rest-risico's
 (dev-secrets, root-containers, rate-limits per instantie) staan expliciet in
-docs/security-review-fase6.md §4.
+docs/project-doc.md §3.4.
 
 
 ### 10.1 Stack-test: wat end-to-end onthulde (na de 6a-commit)

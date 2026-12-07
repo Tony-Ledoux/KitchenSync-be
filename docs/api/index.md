@@ -26,7 +26,7 @@
   behalve register/login/invite-accept (geen identificatie bekend) en `/internal/**`
   (service-to-service, `X-Internal-Secret`). Sinds fase 5 valideert de **gateway** het
   RS256-token één keer en stuurt de claims als headers door (hybride gateway-model,
-  spec §10) — zie [`../security-review-fase6.md`](../security-review-fase6.md).
+  spec §10) — zie [`../project-doc.md`](../project-doc.md#3-security-review--fase-6-dec-2026).
 - **Pad-conventie**: het pad van een endpoint is identiek aan het publieke gateway-pad
   (geen RewritePath).
 

@@ -2,7 +2,7 @@
 
 Multi-tenant voedselbeheer per huishouden: inventaris met houdbaarheidsdata en bewaarregels, AI-weekmenu's (rekening houdend met wie er aanwezig is), real-time boodschappenlijsten, afvalhistoriek en vervalnotificaties.
 
-**Volledige specificatie:** [`docs/kitchen-sync-spec.md`](docs/kitchen-sync-spec.md) · **Conventies voor (AI-)agents:** [`AGENTS.md`](AGENTS.md) · **AI-gebruik:** [`docs/ai-use.md`](docs/ai-use.md) · **API-docs:** [`docs/api/`](docs/api/index.md) · **Security:** [`SECURITY.md`](SECURITY.md) + [`docs/security-review-fase6.md`](docs/security-review-fase6.md)
+**Volledige specificatie:** [`docs/kitchen-sync-spec.md`](docs/kitchen-sync-spec.md) · **Conventies voor (AI-)agents:** [`AGENTS.md`](AGENTS.md) · **AI-gebruik:** [`docs/ai-use.md`](docs/ai-use.md) · **API-docs:** [`docs/api/`](docs/api/index.md) · **Security:** [`SECURITY.md`](SECURITY.md) + [security-review](docs/project-doc.md#3-security-review--fase-6-dec-2026) · **Domeintermen:** [`docs/ubiquitous-language.md`](docs/ubiquitous-language.md)
 
 ## Architectuur
 
@@ -31,7 +31,7 @@ cd KitchenSync-be
 docker compose up -d --build
 ```
 
-Poorten (services + DB's binden op `127.0.0.1` — alleen de gateway is publiek, zie [security-review](docs/security-review-fase6.md)):
+Poorten (services + DB's binden op `127.0.0.1` — alleen de gateway is publiek, zie [security-review](docs/project-doc.md#3-security-review--fase-6-dec-2026)):
 
 | Component | Host-poort |
 |---|---|
@@ -64,7 +64,7 @@ Demo/e2e-tegen een draaiende stack: `powershell -File tools\e2e\run-e2e.ps1` (re
 ## Stack
 
 Spring Boot **4.1.x** · Spring Cloud **2025.1 (Oakwood)** · Java **21** · MongoDB 8.0 · PostgreSQL 18 · MySQL 8.4 · Testcontainers · Caffeine (caching) · springdoc-openapi 3.x · Docker Compose.
-Versie-keuzes + support-strategie: spec §11 · dependency-beleid: [`docs/dependency-policy.md`](docs/dependency-policy.md) · security: [`SECURITY.md`](SECURITY.md).
+Versie-keuzes + support-strategie: spec §11 · dependency-beleid: [`docs/project-doc.md`](docs/project-doc.md#1-dependency-beleid) · security: [`SECURITY.md`](SECURITY.md).
 
 ## Caching-afweging (spec §5.4)
 
@@ -83,20 +83,18 @@ Versie-keuzes + support-strategie: spec §11 · dependency-beleid: [`docs/depend
 | Document | Inhoud |
 |---|---|
 | [`docs/kitchen-sync-spec.md`](docs/kitchen-sync-spec.md) | Volledige specificatie: architectuur, DDD, API-contracten, seeds, fallback |
-| [`AGENTS.md`](AGENTS.md) | Conventies + valkuilen voor (AI-)agents |
 | [`docs/ai-use.md`](docs/ai-use.md) | Hoe agentic AI is ingezet (per fase, incl. eerlijke beperkingen) |
+| [`docs/ubiquitous-language.md`](docs/ubiquitous-language.md) | Domeintermen (ubiquitous language) |
+| [`docs/project-doc.md`](docs/project-doc.md) | Dependency-beleid · seed-herkomst/licenties · security-review fase 6 · beperking §8.29 · slice-historie |
 | [`docs/api/`](docs/api/index.md) | OpenAPI-snapshots per service (code-first, snapshot-test in `mvn verify`) |
-| [`docs/security-review-fase6.md`](docs/security-review-fase6.md) | Security-review: auth-model, bevindingen, rest-risico's |
-| [`docs/dependency-policy.md`](docs/dependency-policy.md) | Support- en upgrade-beleid |
+| [`AGENTS.md`](AGENTS.md) | Conventies + valkuilen voor (AI-)agents |
 | [`SECURITY.md`](SECURITY.md) | Kwetsbaarheden rapporteren + beveiligingsmodel |
 | Per-module `README.md` | Responsible, poort, DB, tests, afhankelijkheden |
 
 ## Seed-data
 
-Alle seeds zijn **eigen gegenereerde sets** (licentiebewuste keuze): 90 GLOBAL producten (fictieve maar realistisch gevormde EAN-13's) en 25 GLOBAL recepten, plus hand-gecurateerde bewaarregels. Generator: `tools/seed-generator/`; herkomst + licensing: [`docs/seed-attribution.md`](docs/seed-attribution.md).
+Alle seeds zijn **eigen gegenereerde sets** (licentiebewuste keuze): 90 GLOBAL producten (fictieve maar realistisch gevormde EAN-13's) en 25 GLOBAL recepten, plus hand-gecurateerde bewaarregels. Generator: `tools/seed-generator/`; herkomst + licensing: [`docs/project-doc.md`](docs/project-doc.md#2-seed-data-herkomst--licenties).
 
 ## Status
 
-**Fase 1–5 afgerond** (spec §9): scaffold, auth, inventory, recipe, menu + shopping-list + notification + gateway — alle services met Flyway/Testcontainers/ArchUnit, compose-stack + full-stack-e2e bewezen.
-
-**Fase 6 (polish) in uitvoering**: security-review (6a) ✅ · demo-script met QR-accept + admin-promotie (6b) ✅ · agent-readiness root-L3-gate (6c) ✅ · docs + OpenAPI-snapshots per service (6d) 🟡 · fase-afsluiting (6e) ⬜.
+**Fase 1–6 afgerond** (spec §9): scaffold, auth, inventory, recipe, menu + shopping-list + notification + gateway, en polish (security-review, demo-script met QR-accept + admin-promotie, agent-readiness root-L3-gate, OpenAPI-snapshots per service, docs-consolidatie) — alle services met Flyway/Testcontainers/ArchUnit, compose-stack + full-stack-e2e bewezen, CI-groen.

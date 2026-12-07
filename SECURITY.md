@@ -36,7 +36,7 @@ de docker-compose-configuratie en de seed-data-tooling.
   10/min `/auth/login`, 30/min `/admin/**`).
 - **Poorten**: alleen de gateway (8084) is op de host zichtbaar; services + DB's binden
   op `127.0.0.1` (compose).
-- Volledige review + rest-risico's: [`docs/security-review-fase6.md`](docs/security-review-fase6.md).
+- Volledige review + rest-risico's: [`docs/project-doc.md`](docs/project-doc.md#3-security-review--fase-6-dec-2026).
 
 ## Bekende beperkingen (dev-stack)
 

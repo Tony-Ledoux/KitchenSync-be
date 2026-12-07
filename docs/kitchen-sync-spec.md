@@ -127,7 +127,8 @@ KitchenSync-be/
 │   ├── kitchen-sync-spec.md         ← dit document
 │   ├── ai-use.md                    ← beschrijving agentic AI-gebruik
 │   ├── ubiquitous-language.md       ← domeintermen
-│   └── seed-attribution.md          ← databronnen + licenties (OFF, TheMealDB)
+│   └── project-doc.md               ← dependency-beleid, seed-herkomst, security-review,
+│                                        beperking §8.29, slice-historie
 ├── tools/
 │   └── seed-generator/              ← fetch-scripts + mapping + generator (§12.6)
 ├── api-gateway/
@@ -445,7 +446,7 @@ POST /api/menus/generate
 - **Auth-model**: alle endpoints vereisen een geldig JWT (RS256, bearer), behalve:
   - endpoints zonder bekende identificatie — `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `POST /invites/accept` — (de enige open poorten; er is nog geen account/bekende identiteit). `refresh` en `logout` authenticeren zich met het refresh-token zelf (zie §4.1.1), dus die hebben géén access-token nodig;
   - `/internal/**` (service-to-service via `X-Internal-Secret`; van buitenaf → `404`).
-- **JWT-trust (beslissing dec 2026, §10 "JWT-trust")**: de gateway valideert het RS256-JWT één keer en stuurt de claims door als headers (`X-User-Id`, `X-Household-Id`, `X-Role`) plus `X-Gateway-Secret`. Services trusten die headers maar verifiëren de gateway via de secret-header; ze decoden het JWT zelf niet meer. De fase-2/3-services (auth/inventory/recipe) decodeerden nog zelf — retroactief omgebouwd in fase 5 (of bewust als afgeleefde tweeneed gemarkeerd; zie docs/handoff-next.md).
+- **JWT-trust (beslissing dec 2026, §10 "JWT-trust")**: de gateway valideert het RS256-JWT één keer en stuurt de claims door als headers (`X-User-Id`, `X-Household-Id`, `X-Role`) plus `X-Gateway-Secret`. Services trusten die headers maar verifiëren de gateway via de secret-header; ze decoden het JWT zelf niet meer. De fase-2/3-services (auth/inventory/recipe) decodeerden nog zelf — retroactief omgebouwd in fase 5 (volledig afgerond; zie docs/project-doc.md §3 + docs/ai-use.md).
 - **`/admin/**`**: vereist geldig JWT **plus** `role=ADMIN`-claim (403 anders) — rolcheck bovenop de JWT-check.
 - **Huishouden-context**: mutaties/queries binnen een huishouden vragen `X-Household-Id` (gevalideerd tegen de token-claims van de user).
 - **Rate limiting**: 100 req/min per IP op `/api/**`, 10 req/min op `/auth/login`, 30 req/min op `/admin/**`.
@@ -582,9 +583,9 @@ Selectie: hoogste score per dag + diversiteitsregel (zelfde recept max 1× per w
 | Caching | Caffeine in-process, TTL 300s; 3 lagen (clients, server-side catalogus, auth-check); eigen-cache direct invalidatie, klant-caches via TTL; waste/SSE nooit gecast | Bespaart hotpaths zonder Redis/broker; domein blijft puur (cache in adapter.out); TTL-veroudering bewust geaccepteerd |
 | Token-model | Tweeluik: RS256 access-token 15m + random refresh-token 30d (hash in DB, single-use met rotatie) | Een long-lived JWT is niet te revokeren; de refresh-token is server-side controleerbaar en rotatie maakt token-replay zichtbaar. Bound aan user+household → geen tenant-sprong |
 | Stack-versies | Spring Boot **4.1.x** + Spring Cloud **2025.1 (Oakwood)** + Java **21 LTS** + Lombok **1.18.48** | OSS-support tot jul 2027 ruim na inlevering; Lombok-kwesties zijn oud-Lombok-vs-nieuwe-JDK/IDE-problemen — actuele versie via BOM + expliciete annotationProcessorPaths elimineert ze; zie §11 |
-| Seed-data | Afgeleide JSON gecommit + `tools/seed-generator/`; producten uit Open Food Facts (ODbL, echte EAN's), recepten uit TheMealDB (free tier), bewaarregels hand-gecurateerd | Reproduceerbaar/offline; realistische barcode-demo; licentietekst + attribution in repo; generator documenteert herkomst |
+| Seed-data | **Eigen gegenereerde sets** (licentiebewuste keuze, slice 3j/4j): 90 GLOBAL producten + 25 GLOBAL recepten, bewaarregels hand-gecurateerd — géén externe databron (geen Open Food Facts/TheMealDB) | Reproduceerbaar/offline; realistische barcode-demo; licentietekst + herkomst in `docs/project-doc.md` §2; generator documenteert herkomst |
 | K8s-keten | Uitgesloten | Beslissing: focus op basis + eigen inbreng |
-| **JWT-trust (fase 5)** | **Hybride gateway-model**: de gateway valideert RS256 + expiry één keer en injecteert de claims als headers (`X-User-Id`, `X-Household-Id`, `X-Role`) + `X-Gateway-Secret` (shared secret, zelfde kanaal als `X-Internal-Secret`). Services trusten de headers maar verifiëren de gateway via die secret-header; ze decoden het JWT zelf **niet** meer. Hardening: compose-poorten van services-only-internal houden (poort-mapping naar de host is een spoofing-bypass). | Één verifiatieplek; services licht en testbaar (headers zetten i.p.v. tokens signen); secret-header kost een aanvaller nog een secret. Bewust afweging: defense-in-depth (elke service verifieert zelf) offers voor simpliciteit — zie docs/handoff-next.md. Beslissing gebruiker, dec 2026. |
+| **JWT-trust (fase 5)** | **Hybride gateway-model**: de gateway valideert RS256 + expiry één keer en injecteert de claims als headers (`X-User-Id`, `X-Household-Id`, `X-Role`) + `X-Gateway-Secret` (shared secret, zelfde kanaal als `X-Internal-Secret`). Services trusten de headers maar verifiëren de gateway via die secret-header; ze decoden het JWT zelf **niet** meer. Hardening: compose-poorten van services-only-internal houden (poort-mapping naar de host is een spoofing-bypass). | Één verifiatieplek; services licht en testbaar (headers zetten i.p.v. tokens signen); secret-header kost een aanvaller nog een secret. Bewust afweging: defense-in-depth (elke service verifieert zelf) offers voor simpliciteit — zie docs/project-doc.md §3 + docs/ai-use.md. Beslissing gebruiker, dec 2026. |
 
 ---
 
@@ -630,28 +631,38 @@ Het POC (`miverboven/apt-microservice-poc`) gebruikt Boot 3.1.3/3.1.4 + Cloud 20
 
 ### 12.1 Principe
 
-Seeds komen uit **open databronnen**, maar worden **eenmalig afgeleid en gecommit** als JSON/SQL-bestand in de repo (geen netwerk-afhankelijkheid bij `docker compose up`). Het afleidings-script (`tools/seed-generator/`) documenteert de herkomst en maakt regeneratie mogelijk. Attribution conforms licenties in `docs/seed-attribution.md`.
+Seeds worden **eenmalig afgeleid en gecommit** als JSON/SQL-bestand in de repo (geen
+netwerk-afhankelijkheid bij `docker compose up`). Het afleidings-script
+(`tools/seed-generator/`) documenteert de herkomst en maakt regeneratie mogelijk.
+Herkomst + licenties: `docs/project-doc.md` §2.
 
-### 12.2 Productcatalogus → Open Food Facts (ODbL/DbCL)
+**Beslissing (slice 3j/4j, gebruiker)**: géén externe databron (geen Open Food
+Facts/TheMealDB) maar **eigen gegenereerde sets** — om licentie-/gebruiksvoorbehouden
+te vermijden. De onderstaande §12.2/§12.3 beschrijven de oorspronkelijke planning
+(databronnen die níét zijn gebruikt); de realisatie staat in `docs/project-doc.md` §2.
 
-- **Bron**: Open Food Facts API v3 / advanced-search-export — 1,7M+ producten met **echte EAN-13 barcodes**, categorieën, allergenen, ingredienten.
-- **Selectie**: ±80 gangbare EU/Belgische producten over ~12 categorieën (melk & zuivel, eieren, vlees, vis, groenten, fruit, pasta/graan, conserven, sauzen, kruiden, bakkerij, diepvries).
-- **Afgeleid veld**: `ean13`, `name`, `category`, `description` uit OFF; **storageRules zijn hand-gecurateerd** (§12.4) — OFF heeft geen shelf-life-data en dat is bewust onze eigen domeinkennis.
-- **Licentie**: ODbL — attribution + share-alike; credits in README + seed-attribution.md. Voor een schoolproject volstrekt binnen de licentie.
-- **Barcode-realisme**: de app scant een échte EAN → `GET /catalog/products/{ean13}` matcht; onbekende EANs → fallback-formulier (handmatig product, `HOUSEHOLD`-scope).
+### 12.2 Productcatalogus → (oorspronkelijk: Open Food Facts — niet gebruikt)
 
-### 12.3 Recepten → TheMealDB (free tier, dev/educational)
+- **Oorspronkelijke planning**: Open Food Facts API (1,7M+ producten, echte EAN-13's).
+- **Realisatie (slice 3j)**: eigen gegenereerde set van 90 producten met realistische
+  NL-supermarktproducten + berekende EAN-13-checkdigits (871-prefix). Zie
+  `docs/project-doc.md` §2.1.
+- **Barcode-realisme**: de app scant een (fictieve maar realistisch gevormde) EAN →
+  `GET /catalog/products/{ean13}` matcht; onbekende EANs → fallback-formulier
+  (handmatig product, `HOUSEHOLD`-scope).
 
-- **Bron**: TheMealDB API v1 (dev-key), 793 open recepten met naam, ingredienten + hoeveelheden, categorie/cuisine.
-- **Selectie**: 20–30 recepten, bewust mix: vlees/vis/groente/vegetarisch/kids-vriendelijk, zónder zeldzame ingrediënten (maximaal benaderbaar met de 80 productseeds).
-- **Mapping-knelpunt**: TheMealDB-ingredientnamen ("Chicken breast") → onze product-EAN's. Oplossing: hand-mapping-bestand `ingredient-name → ean13` in `tools/seed-generator/`; eindig (20–30 recepten × ±8 ingredienten) en zelf een waardevol repo-artefact.
-- **Licentie**: free tier = development/educational use (schoolproject valt hieronder); attribution verplicht; geen app-store-publicatie (niet van toepassing).
+### 12.3 Recepten → (oorspronkelijk: TheMealDB — niet gebruikt)
+
+- **Oorspronkelijke planning**: TheMealDB (free tier), 20–30 recepten.
+- **Realisatie (slice 4j, default V6)**: eigen gegenereerde set van 25 NL-gezinsrecepten
+  die verwijzen naar EAN's uit de product-seed. Zie `docs/project-doc.md` §2.2.
+- **Deterministisch**: naam→EAN-mapping uit de product-seed + sanity-checks.
 
 ### 12.4 Bewaarregels → hand-gecurateerde domeinkennis
 
 - Tabel `productCategory → storageRules` (gedeeld over de 80 producten): shelf-life per `FRIDGE|FREEZER|PANTRY`, `forbiddenLocations`.
 - Voorbeelden: vlees (koelkast 3 d, vriezer 180 d), eieren (**nooit vriezer**), zuivel (melk 5 d koelkast), pasta (droog 24 m), bladgroenten (koelkast 4 d), brood (koelkast 5 d / vriezer 90 d).
-- Basis: gangbare consensus (verpakkingstips/FAVV-richtlijnen); bronnen in seed-attribution.md.
+- Basis: gangbare consensus (verpakkingstips/FAVV-richtlijnen); bronnen in `docs/project-doc.md` §2.
 
 ### 12.5 Overige seeds
 

@@ -106,7 +106,7 @@ com.kitchensync.<context>.
 # Hele stack lokaal opstarten
 docker compose up -d --build
 
-# Seed-generator (eenmalig, optioneel — see docs/seed-attribution.md)
+# Seed-generator (eenmalig, optioneel — zie docs/project-doc.md §2)
 node tools/seed-generator/generate.mjs
 ```
 
@@ -140,7 +140,7 @@ node tools/seed-generator/generate.mjs
 26. **Spring 7 (Boot 4.1) hernoemt/veroudert API's stickend**: `HttpStatus.UNPROCESSABLE_ENTITY` is deprecated → `UNPROCESSABLE_CONTENT` (RFC 9110-hernoeming; waarde 422 ongewijzigd). `ProblemDetail` heeft géén `getProperty(String)` — alleen `getProperties()` (een Map). En `ProblemDetail.forStatusAndDetail(...)` laat `type` op `null` staan (de serializer voert `about:blank` in op de wire) — assert er niet op.
 27. **Spring Security 7: `AbstractJwtAuthenticationToken` bestaat niet meer**. Voor een `instanceof`-check op JWT-authenticatie: `JwtAuthenticationToken` (`getToken()` is geërfd van `AbstractOAuth2TokenAuthenticationToken<Jwt>`). Snelle waarheid: `javap` op de `spring-security-oauth2-resource-server`-jar.
 28. **`@ConfigurationProperties` met setter-binding bound PAS na de constructor**: config-gedrag in een constructor ziet de properties nog leeg. JwtTokenIssuer laadde/geneareerde zijn keypair in de constructor → `JWT_PRIVATE_KEY_PEM` werd stilzwijgend genegeerd (altijd een ephemeral keypair, ook al stond de env er). Fix: `@PostConstruct`-methode (JwtTokenIssuer.initKeys); bewaking: `JwtTokenIssuerKeyConfigTest` plant een keypair in via `@DynamicPropertySource` en verify't het uitgegeven token ermee.
-29. **Boot 4.1.3 + Boot 4 Mongo-starter: ALLE externe property-bronnen voor `spring.data.mongodb.*` worden genegeerd** (gemeten): de yml-placeholder-default (`mongodb://localhost:27017/...`) wint steeds, ook al staan `-Dspring.data.mongodb.uri`, `--spring.data.mongodb.uri`, `SPRING_DATA_MONGODB_URI`, `SPRING_APPLICATION_JSON`, externe `spring.config.location` en `/app/config/application.properties` allemaal in de environment — de driver-log toont telkens `hosts=[localhost:27017]` en de app crasht op `auto-index-creation`. Tests zijn hier niet gevoelig voor (`@DynamicPropertySource`/`@TestPropertySource` binden wél). Workaround ( werkend, compose-bewezen): `MongoClientUriCustomizer` leest `MONGO_URI` rechtstreeks via `System.getenv` (compose zet die env-var), met fallback op de property voor Testcontainers. Waarom de ConfigData-binding faalt is nog niet opgelost (volgende sessie: ConfigData-volgorde van genestte-yml-keys met placeholders; zie docs/beperking-8.29.md).
+29. **Boot 4.1.3 + Boot 4 Mongo-starter: ALLE externe property-bronnen voor `spring.data.mongodb.*` worden genegeerd** (gemeten): de yml-placeholder-default (`mongodb://localhost:27017/...`) wint steeds, ook al staan `-Dspring.data.mongodb.uri`, `--spring.data.mongodb.uri`, `SPRING_DATA_MONGODB_URI`, `SPRING_APPLICATION_JSON`, externe `spring.config.location` en `/app/config/application.properties` allemaal in de environment — de driver-log toont telkens `hosts=[localhost:27017]` en de app crasht op `auto-index-creation`. Tests zijn hier niet gevoelig voor (`@DynamicPropertySource`/`@TestPropertySource` binden wél). Workaround ( werkend, compose-bewezen): `MongoClientUriCustomizer` leest `MONGO_URI` rechtstreeks via `System.getenv` (compose zet die env-var), met fallback op de property voor Testcontainers. Waarom de ConfigData-binding faalt is nog niet opgelost (volgende sessie: ConfigData-volgorde van genestte-yml-keys met placeholders; zie docs/project-doc.md §4).
 30. **Poort-mapping ≠ connectiviteitsprobleem**: twee compose-mongo's op poorten 37017/37018, elk met eigen data, bereikbaar via `localhost:<poort>` — de poort-"translation" werkt naar behoren (Node-driver-probe: schrijfacties landen in de juiste instantie). Check bij Mongo-connectiviteitsfouten daarom eerst de driver-log (`hosts=[...]`), niet Docker-poorten.
 31. **MongoClientSettingsBuilderCustomizer-order is niet obvious**: Boot's eigen `StandardMongoClientSettingsBuilderCustomizer` (die de connection-details-URI toepast) heeft een mutable order-veld met default **0**. Een eigen customizer met `@Order(0)` (of lager) wordt nadien overschreven — gemeten faal. Fix: `@Order(Ordered.LOWEST_PRECEDENCE)` zodat je na de standard-customizer draait. Ook: `System.getenv`-lezen in een customizer is in tests lastig te mocken — houd het lees-pad in een package-private overridable methode (MongoClientUriCustomizerTest subbed die).
 32. **Docker-build-cache liegt niet, jouw compose-wel**: een `docker compose up -d` na een compose-wijziging recreeert de container niet altijd met verse env; en een onderbroken `up` laat containers in "Created"-status achter. Bij twijfel: `docker compose up -d --force-recreate <service>` + `docker exec <c> printenv <VAR>` vóórdat je concludeert dat de code faalt.
@@ -187,14 +187,19 @@ node tools/seed-generator/generate.mjs
 
 ## 9. Waar staat wat?
 
+> **Documenten-structuur (fase 6-eindafsluiting)**: `docs/` bevat precies vier bestanden —
+> `kitchen-sync-spec.md` (gedrag), `ai-use.md` (agentic-AI-verhaal), `ubiquitous-language.md`
+> (domeintermen) en `project-doc.md` (alles wat over is: dependency-beleid, seed-herkomst,
+> security-review, beperking §8.29, slice-historie). De oude handoff-/open-questions-
+> bestanden zijn verouderd (alle fasen afgerond) en opgegaan in `project-doc.md` §5.
+
 | Vraag | Antwoord in |
 |---|---|
-| **Fase 4/5: waar starten?** | `docs/handoff-next.md` (state, slice-ordening, beslissingen, startcommando's) |
-| Open vragen + defaults fase 4/5 | `docs/open-questions-fase4-5.md` (agent werkt defaults uit zolang gebruiker afwezig) |
 | Gedrag, API-contracten, datamodellen, seeds | `docs/kitchen-sync-spec.md` |
 | Domeintermen (ubiquitous language) | `docs/ubiquitous-language.md` |
 | AI-gebruik in dit project | `docs/ai-use.md` — **verplicht bij te werken na elke fase** (§5.6) |
-| Databronnen + licenties | `docs/seed-attribution.md` (fase 1/3) |
+| Dependency-beleid, seed-herkomst/licenties, security-review, beperking §8.29 | `docs/project-doc.md` |
+| Slice-historie + beslissingen (fasen 1–6) | `docs/ai-use.md` (§§7–10.5) + `docs/project-doc.md` §5 |
 | Per-module verantwoordelijkheid | `README.md` per module |
 
 ## 10. Fase-afsluiting (checklist — niet overslaan)
