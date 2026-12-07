@@ -909,3 +909,28 @@ NotificationErrorAdvice + test (§8.68). Services met chain geven een 401 zonder
 Docs (deze slice): README herschreven (status fase 1-6, caching-afweging §5.4
 expliciet, seed-data eerlijk = eigen sets, doc-index + e2e-commando), ai-use.md §6
 bijgewerkt (readiness-stand, fase-6-status), AGENTS §8.65-69 toegevoegd.
+
+### 10.5 CI-workflows getest (gebruikersverzoek): twee echte bugs + een quirk
+
+De gebruiker vroeg of de GitHub Actions-workflows werkelijk werkten. De eerste run
+op de fase-6-push was ROOD — en onthulde twee echte bugs die de lokale suite niet
+zag (commit 6bfd040):
+
+1. **Seed-lek** (§8.70): SeedRecipeRunnerTest lekte 25 GECOMMITTEGLOBAL recepten in
+   de gedeelde Testcontainers-MySQL naar RecipeRepositoryAdapterTest — lokaal had
+   de testorde geluk, in CI draaide de seed-test eerst → 'expected: 0L but was: 25L'.
+   Fix: @AfterEach-cleanup (§8.48-patroon). Rood/groen bewezen met
+   -Dsurefire.runOrder=alphabetical (CI-orde): zonder fix reproduceren dezelfde
+   3 failures, met fix 118 groen.
+2. **compose-validate** (§8.71): docker-compose.yml verwijst naar
+   tools/dev-jwt-keys/dev-jwt.env — gitignored, dus niet in een verse checkout →
+   'env file not found'. Fix: CI-stap genereert het dev-keypair vóór de check.
+
+**GHCR-quirk** (§8.72): de eerste image-push gaf alle 7 jobs 'denied' op
+manifest-niveau (layers waren wel geüpload; permissions-block was correct).
+Een rerun sloeg wel — transiënte first-push bij net aangemaakte packages.
+
+**Resultaat na fixes**: CI ✓ · Readiness ✓ · Secret scan ✓ (dependency-check is
+scheduled-only, niet push-getriggered). Lessie voor de volgende agent: "tests
+groen" betekent niet "CI groen" — de CI-run is de enige waarheid; en een
+state-lek-repro vereist de CI-test-orde.
