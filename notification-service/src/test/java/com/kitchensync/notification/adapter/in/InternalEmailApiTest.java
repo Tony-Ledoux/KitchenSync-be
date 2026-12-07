@@ -84,6 +84,23 @@ class InternalEmailApiTest {
     assertThat(body).contains("internal-forbidden");
   }
 
+  @Test
+  void unmatchedPathIsProblemJsonNotWhitelabel() {
+    // Fase 6 stack-test-bevinding: notification heeft geen security-chain → een unmatched pad
+    // (buiten de InternalSecretFilter) viel terug op de whitelabel-errorpage (text/html).
+    // NotificationErrorAdvice mapt dit naar problem+json met code not-found.
+    String body =
+        restTestClient
+            .get()
+            .uri("/onbekend/pad")
+            .exchange()
+            .expectStatus()
+            .isNotFound()
+            .returnResult(String.class)
+            .getResponseBody();
+    assertThat(body).contains("\"code\":\"not-found\"");
+  }
+
   // --- Happy paths (stub-mail) ---
 
   @Test
