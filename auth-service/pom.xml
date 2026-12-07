@@ -137,7 +137,7 @@
 
     <profiles>
         <!-- mvn -Popenapi test: zet openapi.generate=true; OpenApiSnapshotTest
-             schrijft docs/openapi/auth-service.yaml dan opnieuw (na endpoint-
+             schrijft docs/api/auth-service.yaml dan opnieuw (na endpoint-
              wijzigingen). De gewone verify blijft de snapshot bewaken.
              NB: via systemPropertyVariables (niet <properties>) — surefire's
              argLine overschrijft losse -D-commandoregel-properties niet. -->

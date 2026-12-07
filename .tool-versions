@@ -1,0 +1,5 @@
+# Runtime-versies, gepind voor reproduceerbaarheid (agent-readiness: version-pinned).
+# De app zelf is Java 21 (toolchain in de parent POM) — deze file is de snelle bron
+# van waarheid voor devs/agents die een JDK kiezen (sdkman/IDE picken dit op).
+java 21
+node 22

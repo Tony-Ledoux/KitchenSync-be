@@ -1,0 +1,16 @@
+# Pre-commit hooks (agent-readiness: pre-commit-hooks).
+# Draait via `pre-commit run --all-files` (installeren: pip install pre-commit;
+# activeren: pre-commit install). De hook is bewust licht: spotless-check + een
+# secrets-scan — de volledige test-suite hoort in de CI (mvnw verify), niet in
+# een commit-hook (te traag).
+#
+# LET OP (agent-readiness-glitch, gedocumenteerd in docs/ai-use.md): de tool
+# detectioneert geen Java-linters/formatters in een pom.xml (alleen ESLint/
+# Biome/Gradle-config) — Spotless/Checkstyle tellen dus niet mee in de score,
+# ook al draaien ze wel in `mvn verify`.
+
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.24.0
+    hooks:
+      - id: gitleaks

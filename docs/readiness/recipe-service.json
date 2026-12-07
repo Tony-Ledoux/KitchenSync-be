@@ -425,8 +425,8 @@
       {
         "criterionId": "test-files-exist",
         "pass": true,
-        "message": "Found 1 test file(s)",
-        "details": "src/test/java/com/kitchensync/recipe/RecipeServiceApplicationTests.java"
+        "message": "Found 18 test file(s)",
+        "details": "src/test/java/com/kitchensync/recipe/ArchitectureTest.java, src/test/java/com/kitchensync/recipe/FlywaySchemaTest.java, src/test/java/com/kitchensync/recipe/MySqlTestSupport.java, src/test/java/com/kitchensync/recipe/RecipeServiceApplicationTests.java, src/test/java/com/kitchensync/recipe/application/RecipeAvailabilityUseCasesTest.java, src/test/java/com/kitchensync/recipe/domain/RatingTest.java, src/test/java/com/kitchensync/recipe/domain/RecipeTest.java, src/test/java/com/kitchensync/recipe/adapter/out/SeedRecipeRunnerTest.java, src/test/java/com/kitchensync/recipe/adapter/in/GatewayHeaders.java, src/test/java/com/kitchensync/recipe/adapter/in/InternalRecipeApiTest.java"
       },
       {
         "criterionId": "test-script",

@@ -426,8 +426,8 @@
       {
         "criterionId": "test-files-exist",
         "pass": true,
-        "message": "Found 1 test file(s)",
-        "details": "src/test/java/com/kitchensync/gateway/ApiGatewayApplicationTests.java"
+        "message": "Found 4 test file(s)",
+        "details": "src/test/java/com/kitchensync/gateway/ApiGatewayApplicationTests.java, src/test/java/com/kitchensync/gateway/GatewayRouteTest.java, src/test/java/com/kitchensync/gateway/JwtAuthGlobalFilterTest.java, src/test/java/com/kitchensync/gateway/RateLimitGlobalFilterTest.java"
       },
       {
         "criterionId": "test-script",

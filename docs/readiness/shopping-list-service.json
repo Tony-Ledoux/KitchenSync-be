@@ -425,8 +425,8 @@
       {
         "criterionId": "test-files-exist",
         "pass": true,
-        "message": "Found 1 test file(s)",
-        "details": "src/test/java/com/kitchensync/shoppinglist/ShoppingListServiceApplicationTests.java"
+        "message": "Found 9 test file(s)",
+        "details": "src/test/java/com/kitchensync/shoppinglist/ArchitectureTest.java, src/test/java/com/kitchensync/shoppinglist/FlywaySchemaTest.java, src/test/java/com/kitchensync/shoppinglist/PostgresTestSupport.java, src/test/java/com/kitchensync/shoppinglist/ShoppingListServiceApplicationTests.java, src/test/java/com/kitchensync/shoppinglist/application/ShoppingListUseCasesTest.java, src/test/java/com/kitchensync/shoppinglist/domain/ShoppingListTest.java, src/test/java/com/kitchensync/shoppinglist/adapter/in/GatewayHeaders.java, src/test/java/com/kitchensync/shoppinglist/adapter/in/SecurityFilterChainTest.java, src/test/java/com/kitchensync/shoppinglist/adapter/in/ShoppingListApiTest.java"
       },
       {
         "criterionId": "test-script",

@@ -425,8 +425,8 @@
       {
         "criterionId": "test-files-exist",
         "pass": true,
-        "message": "Found 13 test file(s)",
-        "details": "src/test/java/com/kitchensync/auth/ArchitectureTest.java, src/test/java/com/kitchensync/auth/AuthServiceApplicationTests.java, src/test/java/com/kitchensync/auth/FlywaySchemaTest.java, src/test/java/com/kitchensync/auth/OpenApiSnapshotTest.java, src/test/java/com/kitchensync/auth/domain/DependentTest.java, src/test/java/com/kitchensync/auth/domain/DomainTest.java, src/test/java/com/kitchensync/auth/domain/InviteTest.java, src/test/java/com/kitchensync/auth/adapter/in/DependentFlowTest.java, src/test/java/com/kitchensync/auth/adapter/in/InviteFlowTest.java, src/test/java/com/kitchensync/auth/adapter/in/LoginFlowTest.java"
+        "message": "Found 20 test file(s)",
+        "details": "src/test/java/com/kitchensync/auth/ArchitectureTest.java, src/test/java/com/kitchensync/auth/AuthServiceApplicationTests.java, src/test/java/com/kitchensync/auth/FlywaySchemaTest.java, src/test/java/com/kitchensync/auth/OpenApiSnapshotTest.java, src/test/java/com/kitchensync/auth/application/JwtTokenIssuerKeyConfigTest.java, src/test/java/com/kitchensync/auth/domain/DependentTest.java, src/test/java/com/kitchensync/auth/domain/DomainTest.java, src/test/java/com/kitchensync/auth/domain/InviteTest.java, src/test/java/com/kitchensync/auth/adapter/in/DependentFlowTest.java, src/test/java/com/kitchensync/auth/adapter/in/DietProfilesUseCasesTest.java"
       },
       {
         "criterionId": "test-script",

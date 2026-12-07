@@ -1,0 +1,22 @@
+# CODEOWNERS — eigenaarschap per component (agent-readiness: codeowners).
+# De repo is klein (één owner); de indeling dokumenteert de DDD-grenzen uit
+# docs/kitchen-sync-spec.md zodat een agent weet welk stuk bij welk context hoort.
+
+# Root + infra (build, compose, docs, CI)
+/docker-compose.yml   @Tony-Ledoux
+/tools/               @Tony-Ledoux
+/.github/             @Tony-Ledoux
+/docs/                @Tony-Ledoux
+/AGENTS.md            @Tony-Ledoux
+/CONTRIBUTING.md      @Tony-Ledoux
+/SECURITY.md          @Tony-Ledoux
+/README.md            @Tony-Ledoux
+
+# Services (per bounded context, zie spec §2)
+/api-gateway/         @Tony-Ledoux
+/auth-service/        @Tony-Ledoux
+/inventory-service/   @Tony-Ledoux
+/recipe-service/      @Tony-Ledoux
+/menu-service/        @Tony-Ledoux
+/shopping-list-service/ @Tony-Ledoux
+/notification-service/  @Tony-Ledoux

@@ -40,18 +40,17 @@ const MODULES = [
 ];
 
 // Tool met --no-web: zonder die vlag hangt de dashboard-server (valkuil §8.19).
-function evaluateModule(module) {
-  const manifest = join(repoRoot, module, "pom.xml");
-  if (!existsSync(manifest)) {
-    throw new Error("Geen pom.xml gevonden voor " + module + " - module kan niet ge-evalueerd worden");
-  }
+// Doelpad = module-map of "." (repo-root: de infra-bestanden — CI, .editorconfig,
+// CONTRIBUTING, SECURITY.md, workflows — tellen dan mee; per-module mapjes niet).
+function evaluate(path) {
   const stdout = execFileSync(
     "npx",
-    ["--yes", "@kodus/agent-readiness", module, "--format", "json", "--no-color", "--no-web"],
+    ["--yes", "@kodus/agent-readiness", path, "--format", "json", "--no-color", "--no-web"],
     { cwd: repoRoot, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] },
   );
   return JSON.parse(stdout);
 }
+
 
 const median = (values) => {
   const sorted = [...values].sort((a, b) => a - b);
@@ -77,22 +76,43 @@ mkdirSync(outDir, { recursive: true });
 
 const summaries = MODULES.map((module) => {
   process.stdout.write("Evalueer " + module + "...\n");
-  const report = evaluateModule(module);
+  const report = evaluate(module);
   writeFileSync(join(outDir, `${module}.json`), JSON.stringify(report, null, 2));
   return moduleSummary(report);
 });
 
+// Root-meting (fase 6, gebruikersbeslissing): de infra-bestanden (CI-workflows,
+// .editorconfig, CONTRIBUTING, SECURITY.md, .env.example, workflows) staan op de
+// repo-ROOT en tellen daardoor niet mee in de per-module-evaluatie. De tool
+// eist per niveau >=80% van de criteria (cumulatief), dus per-module zit L2
+// structureel buiten bereik. De root-run meet de repo zoals hij is — en is de
+// gate-waarde (gebruikersbeslissing: gate op max(per-module-mediaan, root)).
+process.stdout.write("Evalueer root (repo-infra)...\n");
+const rootReport = evaluate(".");
+writeFileSync(join(outDir, "root.json"), JSON.stringify(rootReport, null, 2));
+const rootSummary = moduleSummary(rootReport);
+
 const levels = summaries.map((s) => s.level);
 const scores = summaries.map((s) => s.score);
+const moduleMedianLevel = median(levels);
+const moduleMedianScore = median(scores);
+const gateLevel = Math.max(moduleMedianLevel, rootSummary.level);
+
 const aggregate = {
   generatedAt: new Date().toISOString(),
-  tool: "@kodus/agent-readiness (per module; root = mediaan van module-uitkomsten)",
+  tool: "@kodus/agent-readiness (per module + root-run; gate = max(per-module-mediaan, root))",
   modules: summaries,
+  rootRun: rootSummary,
   root: {
-    level: median(levels),
-    score: median(scores),
+    level: moduleMedianLevel,
+    score: moduleMedianScore,
     levels,
     scores,
+  },
+  gate: {
+    level: gateLevel,
+    minLevel: 3,
+    passed: gateLevel >= 3,
   },
 };
 writeFileSync(join(outDir, "aggregate.json"), JSON.stringify(aggregate, null, 2));
@@ -107,23 +127,43 @@ writeFileSync(
 
 > Gegenereerd door \`tools/readiness/aggregate.mjs\` — **niet handmatig bewerken**.
 > Policy: per subfolder evalueren; de root-score is de **mediaan** van alle module-uitkomsten
-> (gebruikersbeslissing, zie het script-headercommentaar).
+> (gebruikersbeslissing, zie het script-headercommentaar). Fase 6: daarnaast een **root-run**
+> (repo-infra: CI, docs, security-bestanden tellen daar wel) — de **gate** is
+> max(per-module-mediaan, root-niveau), doel L3 (gebruikersbeslissing dec 2026).
 
 | Module | Niveau | Score |
 |---|---|---|
 ${rows}
 
-## Root (mediaan)
+## Root-run (repo-infra, fase 6)
+
+- **Niveau:** ${rootSummary.level}
+- **Score:** ${rootSummary.score}%
+
+## Per-module mediaan (historische meetwijze)
 
 - **Niveau:** ${aggregate.root.level}
 - **Score:** ${aggregate.root.score}%
 - Levels: ${levels.join(", ")} · Scores: ${scores.join(", ")}%
 
+## Gate
+
+- **Doel:** niveau >= ${aggregate.gate.minLevel}
+- **Behaald:** ${aggregate.gate.passed ? "JA" : "NEE"} (niveau ${aggregate.gate.level})
+
 Zie \`aggregate.json\` voor de volledige uitkomsten per module (incl. pillar-scores).
-De per-module ruwe evaluaties staan in \`<module>.json\`.
+De per-module ruwe evaluaties staan in \`<module>.json\`; de root-run in \`root.json\`.
 `,
 );
 
 process.stdout.write(
-  `\nKlaar. Root: niveau ${aggregate.root.level}, mediaan-score ${aggregate.root.score}%\n`,
+  `\nKlaar. Root-run: niveau ${rootSummary.level} (${rootSummary.score}%) · ` +
+    `mediaan: niveau ${aggregate.root.level} (${aggregate.root.score}%) · ` +
+    `gate (>= ${aggregate.gate.minLevel}): ${aggregate.gate.passed ? "GESLAAGD" : "GEFAALD"}\n`,
 );
+
+// Exit 1 op een gefaalde gate — zo wordt de workflow-readiness-gate een echte gate.
+if (!aggregate.gate.passed) {
+  process.exitCode = 1;
+}
+

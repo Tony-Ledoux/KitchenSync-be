@@ -426,8 +426,8 @@
       {
         "criterionId": "test-files-exist",
         "pass": true,
-        "message": "Found 1 test file(s)",
-        "details": "src/test/java/com/kitchensync/notification/NotificationServiceApplicationTests.java"
+        "message": "Found 4 test file(s)",
+        "details": "src/test/java/com/kitchensync/notification/NotificationServiceApplicationTests.java, src/test/java/com/kitchensync/notification/application/NotificationUseCasesTest.java, src/test/java/com/kitchensync/notification/adapter/in/InternalEmailApiTest.java, src/test/java/com/kitchensync/notification/adapter/out/ZxingQrCodeGeneratorTest.java"
       },
       {
         "criterionId": "test-script",

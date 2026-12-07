@@ -19,14 +19,14 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * Snapshot-test: haalt /v3/api-docs op uit de draaiende app en vergelijkt met de gecommitte
- * snapshot docs/openapi/auth-service.yaml (genormaliseerd: servers/info genegeerd). Afwijking =
- * rode test met regenerate-hint. Zie docs/openapi/README.md.
+ * snapshot docs/api/auth-service.yaml (genormaliseerd: servers/info genegeerd). Afwijking = rode
+ * test met regenerate-hint. Zie docs/api/README.md.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
 class OpenApiSnapshotTest {
 
-  private static final Path SNAPSHOT = Path.of("..", "docs", "openapi", "auth-service.yaml");
+  private static final Path SNAPSHOT = Path.of("..", "docs", "api", "auth-service.yaml");
 
   @SuppressWarnings("resource")
   static final PostgreSQLContainer<?> POSTGRES =

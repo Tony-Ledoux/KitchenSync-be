@@ -54,7 +54,7 @@ management:
       probes:
         enabled: true
 
-# OpenAPI (code-first, zie docs/openapi/README.md): docs zijn de bron van waarheid
+# OpenAPI (code-first, zie docs/api/README.md): docs zijn de bron van waarheid
 # voor het API-contract; gegenereerd uit controllers + @Schema-annotaties.
 springdoc:
   api-docs:

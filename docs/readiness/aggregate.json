@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-05T16:50:32.914Z",
-  "tool": "@kodus/agent-readiness (per module; root = mediaan van module-uitkomsten)",
+  "generatedAt": "2026-12-07T08:20:02.373Z",
+  "tool": "@kodus/agent-readiness (per module + root-run; gate = max(per-module-mediaan, root))",
   "modules": [
     {
       "module": "api-gateway",
@@ -353,6 +353,56 @@
       ]
     }
   ],
+  "rootRun": {
+    "module": "KitchenSync-be",
+    "level": 3,
+    "nextLevel": 4,
+    "score": 72,
+    "pillars": [
+      {
+        "pillarId": "style-linting",
+        "passed": 4,
+        "total": 5,
+        "percentage": 80
+      },
+      {
+        "pillarId": "testing",
+        "passed": 3,
+        "total": 5,
+        "percentage": 60
+      },
+      {
+        "pillarId": "documentation",
+        "passed": 5,
+        "total": 6,
+        "percentage": 83
+      },
+      {
+        "pillarId": "dev-environment",
+        "passed": 5,
+        "total": 5,
+        "percentage": 100
+      },
+      {
+        "pillarId": "ci-cd",
+        "passed": 3,
+        "total": 6,
+        "percentage": 50
+      },
+      {
+        "pillarId": "code-health",
+        "passed": 1,
+        "total": 3,
+        "percentage": 33
+      },
+      {
+        "pillarId": "security",
+        "passed": 5,
+        "total": 5,
+        "percentage": 100
+      }
+    ]
+  },
   "root": {
     "level": 1,
     "score": 17,
@@ -374,5 +424,10 @@
       17,
       14
     ]
+  },
+  "gate": {
+    "level": 3,
+    "minLevel": 3,
+    "passed": true
   }
 }

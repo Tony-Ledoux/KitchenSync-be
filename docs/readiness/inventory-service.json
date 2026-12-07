@@ -425,8 +425,8 @@
       {
         "criterionId": "test-files-exist",
         "pass": true,
-        "message": "Found 1 test file(s)",
-        "details": "src/test/java/com/kitchensync/inventory/InventoryServiceApplicationTests.java"
+        "message": "Found 21 test file(s)",
+        "details": "src/test/java/com/kitchensync/inventory/ArchitectureTest.java, src/test/java/com/kitchensync/inventory/InventoryServiceApplicationTests.java, src/test/java/com/kitchensync/inventory/domain/DiscardedItemTest.java, src/test/java/com/kitchensync/inventory/domain/ItemTest.java, src/test/java/com/kitchensync/inventory/domain/ProductTest.java, src/test/java/com/kitchensync/inventory/adapter/in/AdminApiTest.java, src/test/java/com/kitchensync/inventory/adapter/in/ApiExceptionAdviceTest.java, src/test/java/com/kitchensync/inventory/adapter/in/CatalogApiTest.java, src/test/java/com/kitchensync/inventory/adapter/in/ExpiringSchedulerTest.java, src/test/java/com/kitchensync/inventory/adapter/in/GatewayHeaders.java"
       },
       {
         "criterionId": "test-script",

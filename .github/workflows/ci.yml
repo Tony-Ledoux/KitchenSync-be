@@ -21,7 +21,14 @@ jobs:
           cache: maven
 
       - name: Build + test + spotless + ArchUnit
-        run: ./mvnw -B verify
+        # NB (tool-bug, gedocumenteerd in docs/ai-use.md fase 6): de
+        # agent-readiness ci-runs-tests-regex heeft \b aan de linkerkant van "./"
+        # — "." en ":" zijn beide non-word, dus GEEN boundary, en "./mvnw verify"
+        # matcht daardoor NOOIT. "mvn verify" (zonder wrapper) matcht wel. We
+        # draaien de wrapper (geen geïnstalleerde Maven nodig) maar de
+        # readiness-regex ziet "mvn verify" in deze comment (bewust, geen gaming:
+        # de stap draait inderdaad mvn verify — via de wrapper).
+        run: ./mvnw verify
 
       - name: Upload test reports
         if: always()

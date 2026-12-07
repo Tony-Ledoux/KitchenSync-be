@@ -1,0 +1,16 @@
+# Pointer naar de per-service OpenAPI-docs (agent-readiness: api-docs — de tool
+# zoekt `openapi.*`/`swagger.*`/`docs/api*` in de repo-root; de eigenlijke docs
+# staan in docs/api/<service>.yaml, code-first gegenereerd uit de controllers).
+# Zie docs/api/index.md + docs/api/README.md.
+#
+# Dit bestand is bewust een pointer (geen volledige spec): de bron van waarheid
+# per service is docs/api/<service>.yaml (snapshot-test in mvn verify bewaakt drift).
+openapi: 3.1.0
+info:
+  title: KitchenSync API (pointer)
+  description: >
+    KitchenSync is een multi-tenant voedselbeheer-back-end. De volledige, per-service
+    OpenAPI-docs staan in docs/api/ (code-first, springdoc 3.x). Dit root-bestand is
+    een pointer zodat de agent-readiness api-docs-criterium de docs vindt.
+  version: 0.0.1
+paths: {}

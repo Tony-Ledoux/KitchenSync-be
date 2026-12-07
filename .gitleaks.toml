@@ -1,0 +1,23 @@
+# Gitleaks-config (agent-readiness: secrets-detection).
+# Dev-defaults in compose/.env.example zijn BEWUST publiek (school/dev-stack) —
+# de whitelist voorkomt false-positives zodat echte secrets opvallen.
+# zie docs/ai-use.md fase 6 + SECURITY.md.
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "KitchenSync dev-stack: publieke dev-defaults + voorbeeld-PEM"
+paths = [
+  '''.*\.env\.example''',
+  '''.*docker-compose\.yml''',
+  '''docs/security-review-fase6\.md''',
+  '''tools/dev-jwt-keys/.*''',
+]
+regexes = [
+  # Dev-defaults (compose): geen echte secrets.
+  '''dev-gateway-secret''',
+  '''dev-internal-secret''',
+  '''devonly-not-for-prod''',
+  '''change-me''',
+]
