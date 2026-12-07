@@ -19,6 +19,12 @@ server:
 auth:
   cache:
     household-check-ttl-seconds: ${CACHE_TTL_SECONDS:300}
+  # Seed-admin (spec §3.2): ADMIN_EMAIL/ADMIN_PASSWORD uit .env (compose). Zonder deze
+  # mapping is de SeedAdminRunner stil geskipt (gemeten, fase 6 stack-test — de env staat
+  # er wel, de property-root ontbrak). NOOIT in prod: dev-defaults in compose.
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
   # Fase 5 (V12): notification-client voor invite-mails (best-effort; default UIT →
   # LoggingInviteMailer-stub; compose zet enabled=true).
   clients:

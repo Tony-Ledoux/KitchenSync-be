@@ -39,6 +39,14 @@ spring:
               uri: ${NOTIFICATION_SERVICE_BASEURL:http://notification-service:8086}
               predicates:
                 - Path=/api/notifications/**
+            - id: auth-admin
+              uri: ${AUTH_SERVICE_BASEURL:http://auth-service:8080}
+              predicates:
+                # Fase 6 (stack-test): de auth-AdminController dekt /admin/users +
+                # /admin/users/{id}/role. Zonder deze route viel /admin/users achter
+                # inventory-admin (/admin/** → 404) — de seed-admin-promotie was dus
+                # onbereikbaar via de gateway (gezien in de fase-6 stack-test).
+                - Path=/admin/users/**
             # Fase 4g: admin-recepten → recipe-service (spec §4.2). NB: DEZE route staat
             # VÓÓR inventory-admin — de gateway neemt de EERSTE matchende route (§8.22/#37).
             # Predicate ↔ controller letterlijk vergeleken: RecipeAdminController dekt

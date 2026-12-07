@@ -806,3 +806,26 @@ dat een review vangt en een groene test-suite niet:
 **Eerlijk**: de review is statisch (code + compose + tests) — geen pen-testing; de rest-risico's
 (dev-secrets, root-containers, rate-limits per instantie) staan expliciet in
 docs/security-review-fase6.md §4.
+
+
+### 10.1 Stack-test: wat end-to-end onthulde (na de 6a-commit)
+
+De gebruiker vroeg de stack te testen vóórdat we naar slice 6b (demo-script) gaan.
+Resultaat: de security-fix werkte end-to-end (USER op /admin/** → 403 via de gateway;
+spoof-headers dicht; fout-secret op de service-poort → 401), maar de stack-test vond
+**twee bugs die geen enkele test zag**:
+
+1. **Seed-admin werd al sinds fase 2 niet aangemaakt** (§8.63): SeedAdminRunner leest
+   `auth.admin.email`/`auth.admin.password`, maar die keys stonden niet in de auth-
+   application.yml — ADMIN_EMAIL/ADMIN_PASSWORD uit compose werden stilzwijgend genegeerd
+   (log: "Geen admin-seed geconfigureerd"). De seed-admin was dus nooit aangemaakt; de
+   admin-promotie-flow was onbereikbaar. Fix: `auth.admin.*`-mapping in de yml.
+2. **Auth-AdminController had geen gateway-route** (§8.64): /admin/users viel buiten alle
+   predicates (/admin/** → inventory-admin → 404). Fix: aparte auth-admin-route
+   (Path=/admin/users/**) vóór inventory-admin + GatewayRouteTest-dekking.
+
+Beide bugs zaten in config (yml/compose-predicates), niet in code — precies wat een
+stack-test vangt en een test-suite niet. Na de fixes: health 7/7 UP, seeds geladen
+(90 producten, 25 recepten), invite + QR-mail + accept-flow + admin-promotie end-to-end
+groen (demo-user USER → ADMIN via /admin/users/{id}/role). Lessie (→ ai-use-eerlijkheid):
+"tests groen" betekent niet "de stack werkt" — de compose-start is een aparte verificatie-laag.

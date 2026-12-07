@@ -44,6 +44,24 @@ Lessie (→ AGENTS §8.62): **de `/error`-permitAll hoort in ELKE chain** — ee
 uitzondering zonder matcher zit, is de bug. De bestaande §8.52-notitie ("ook in een chain zónder
 resource-server") dekte dit niet expliciet af voor auth ná de issuer-retrofit.
 
+### 2.1-bis GEVONDEN + GEFIXT (stack-test, na 6a): seed-admin + auth-admin-route
+
+Twee bugs die de statische review niet zag maar de **stack-test** wel (gezien in de
+compose-draai na de 6a-commit):
+
+1. **Seed-admin werd al sinds fase 2 niet aangemaakt** (§8.63): de `SeedAdminRunner` leest
+   `auth.admin.email`/`auth.admin.password`, maar die keys stonden niet in de auth-
+   application.yml → `ADMIN_EMAIL`/`ADMIN_PASSWORD` uit compose werden stilzwijgend
+   genegeerd (log: "Geen admin-seed geconfigureerd"). De admin-promotie-flow was daardoor
+   onbereikbaar. Fix: `auth.admin.*`-mapping in de yml.
+2. **Auth-AdminController had geen gateway-route** (§8.64): `/admin/users` viel buiten alle
+   predicates (`/admin/**` → inventory-admin → 404). Fix: aparte `auth-admin`-route
+   (`Path=/admin/users/**`) vóór inventory-admin + GatewayRouteTest-dekking.
+
+Beide zaten in config (yml/compose), niet in code. End-to-end naverifieerd: USER op
+`/admin/**` → 403, USER → ADMIN-promotie via `/admin/users/{id}/role` → 200, invite + QR +
+accept-flow groen.
+
 ### 2.2 Schoon (geen bevindingen)
 
 - **Header-spoofing dicht** (V8): de gateway stript `X-User-Id`/`X-Household-Id`/`X-Role`/

@@ -118,6 +118,14 @@ class GatewayRouteTest {
   }
 
   @Test
+  void adminUsersRouteToAuthService() {
+    // Fase 6 (stack-test): /admin/users was onbereikbaar (viel achter inventory-admin
+    // /admin/** → 404) — de auth-admin-route moet VÓÓR inventory-admin staan.
+    assertThat(uriFor("/admin/users")).contains("auth-service");
+    assertThat(uriFor("/admin/users/123/role")).contains("auth-service");
+  }
+
+  @Test
   void apiItemsStillRoutesToInventory() {
     assertThat(uriFor("/api/items")).contains("inventory-service");
   }
