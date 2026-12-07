@@ -44,6 +44,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # compose verwijst naar tools/dev-jwt-keys/dev-jwt.env (env_file) — dat
+      # bestand is gitignored (dev-only keypair, *.env/*.pem). Een verse checkout
+      # heeft het dus niet: genereer het dev-keypair vóór de config-check
+      # (gemeten: "env file ... not found" faalde de hele job, CI-run dec 2026).
+      - name: Generate dev JWT keys (compose env_file)
+        run: node tools/generate-dev-jwt-keys.mjs
+
       - name: Validate root compose
         run: docker compose -f docker-compose.yml config --quiet
 

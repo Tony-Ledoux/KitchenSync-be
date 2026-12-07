@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.kitchensync.recipe.MySqlTestSupport;
 import com.kitchensync.recipe.domain.Recipe;
 import com.kitchensync.recipe.domain.RecipeRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,6 +37,18 @@ class SeedRecipeRunnerTest {
   void clean() {
     // De gedeelde Testcontainers-MySQL overleeft testklassen (FK-volgorde: kind-tabellen
     // eerst) — schone slate vóór elke test.
+    jdbc.execute("DELETE FROM ratings");
+    jdbc.execute("DELETE FROM recipe_ingredients");
+    jdbc.execute("DELETE FROM recipe_tags");
+    jdbc.execute("DELETE FROM recipes");
+  }
+
+  @AfterEach
+  void cleanAfter() {
+    // OOK ná elke test opruimen (AGENTS §8.48): de seeds zijn COMMMITTED (geen
+    // rollback) en de container is gedeeld — zonder cleanup leken 25 GLOBAL
+    // recepten door naar RecipeRepositoryAdapterTest (CI-testorde verschild van
+    // lokaal; gemeten: "expected: 0L but was: 25L").
     jdbc.execute("DELETE FROM ratings");
     jdbc.execute("DELETE FROM recipe_ingredients");
     jdbc.execute("DELETE FROM recipe_tags");
