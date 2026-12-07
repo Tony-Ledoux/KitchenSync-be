@@ -747,10 +747,17 @@ De `LlmClient` is een **port** in de application-laag; de rule-based engine is d
 - De LLM-uitvoer (weekmenu-selectie) kan van run tot run verschillen; de rule-based engine is de reproduceerbare bron van waarheid.
 - Gegenereerde code is altijd gecommit na menselijke review; agents zijn versnellers, geen autoren van verantwoordelijkheid.
 - De AI-fallback is niet "AI-achtiger" dan rules — bewust gekozen: voorspelbaarheid wint van magie in dit domein.
-- **Agent-readiness is momenteel Level 1 (mediaan 17% over 7 modules)** — het
-  doel (L3+) wordt in fase 6 gehaald; de resterende gaps staan in
-  `docs/readiness/README.md` + §7.3. De meting zelf is een aggregaat: per
-  subfolder evalueren, root = mediaan (gebruikersbeslissing).
+- **Agent-readiness: root-run niveau 3 (72%, gate GESLAAGD, fase 6c)** — de
+  per-module mediaan blijft Level 1 (17%); dat is een meet-artefact (de tool
+  evalueert elk module-mapje geïsoleerd en root-infra telt daar niet mee).
+  De gate is max(per-module-mediaan, root-niveau) ≥ 3 (gebruikersbeslissing
+  dec 2026). Resterende L4/L5-gaps: `docs/readiness/README.md` + §10.
+- **Fase 6 (polish) is deels afgerond** (dec 2026): 6a security-review ✅
+  (`docs/security-review-fase6.md`, één échte bug + fix) · 6b demo-script
+  uitgebreid met QR-accept + admin-promotie ✅ · 6c readiness-L3-gate +
+  whitelabel-fix ✅ · 6d docs + OpenAPI-snapshots (7 services) 🟡 · 6e
+  fase-afsluiting ⬜. Stack-test leverde twee extra bugs op die geen test
+  zag (§10.1: seed-admin-property-mapping, auth-admin-route).
 - **Fase 2 is afgerond**: users/households/rollen, invites (incl. accept-flow),
   dependents, preferences, login met hh-selectie, token-tweeluik (§4.1.1:
   access 15m + refresh 30d met rotatie) en de auth-check-cache (laag 3) —
@@ -850,3 +857,55 @@ COMPLETED, rate-limit) groen op de draaiende stack.
 Eerlijk: het script blijft een demo, geen CI-gate (de stack moet draaien; CI-tests
 draaien op Testcontainers). De `single-use`-accept en de `403`-bewaking zijn nu
 ook in het script bewaking i.p.v. alleen handmatig.
+
+### 10.3 Slice 6c — readiness L3-gate + de whitelabel-bevinding
+
+De gebruiker vroeg of L5 haalbaar is; de analyse (tool-bron bekeken) toonde aan dat
+de per-module mediaan (17%, L1) een meet-artefact is: de tool evalueert elk module-mapje
+geïsoleerd en root-infra (CI, .editorconfig, CONTRIBUTING, SECURITY.md, workflows) telt
+daar niet mee — L2 per module is structureel buiten bereik. Gebruikersbeslissing:
+**gate op max(per-module-mediaan, root-niveau) >= L3**, aggregate.mjs meeting nu ook
+de root-run.
+
+Uitgevoerde root-fixes (commit b67eb77): LICENSE (MIT), .tool-versions (java 21 +
+node 22), .github/CODEOWNERS, .github/copilot-instructions.md, .pre-commit-config.yaml
++ .gitleaks.toml + secret-scan-workflow, package.json + package-lock.json (pint
+@kodus/agent-readiness 0.1.3 — de tool die het script al gebruikte; reproduceerbaarheid),
+docs/openapi -> docs/api + index.md, ci.yml-regex-fix.
+
+**Tool-bugs ontdekt onderweg (eerlijk gedocumenteerd, geen gaming)**:
+- ci-runs-tests-regex heeft \b aan de linkerkant van "./" — "." en ":" zijn beide
+  non-word, dus GEEN boundary: "./mvnw verify" matcht NOOIT; "mvn verify" (in de
+  comment-regel) matcht wel. De stap draait inderdaad mvn verify (via de wrapper).
+- api-docs-criterium: de "docs/api*"-glob matcht met fast-glob NOOIT (alleen bestanden,
+  niet de map) — een root-openapi.yaml-pointer deed het criterium passeren.
+- linter-criterium detecteert geen Java-linter in een pom (alleen ESLint/Biome/Gradle)
+  — Spotless telt dus niet mee; documenteel, niet fixbaar binnen de tool.
+
+Resultaat: root-run niveau 3 (72%), gate GESLAAGD. L5 is technisch haalbaar maar is
+bewust uitgesteld (gebruikerskeuze: "L3 nu, L5 later").
+
+**Whitelabel-bevinding** (gemeld door de gebruiker tijdens 6c): de gateway viel terug
+op de Spring-Boot-whitelabel-errorpage (text/html) op unmatched paden. Fix:
+GatewayErrorConfig (DefaultErrorWebExceptionHandler-erfing -> problem+json). Drie
+Boot-4/WebFlux-valkuilen gemeten (§8.65): ServerResponse.body(String) + problem+json
+-> UnsupportedMediaTypeException; Jackson2JsonEncoder faalt op Boot 4 (Jackson 3);
+setMessageWriters niet via varargs-injectie.
+
+### 10.4 Slice 6d — docs + OpenAPI-snapshots per service
+
+Gebruikersverzoek: "ververs voor elke service de api-documentatie". Uitgevoerd
+(commit 77a70ad): springdoc + security-permitAll + OpenApiSnapshotTest + -Popenapi-
+profile voor inventory, recipe, menu, shopping-list, notification EN api-gateway
+(WebFlux: webflux-artifact-families + WebTestClient-patroon, §8.66/§8.67). 7 snapshots
+in docs/api/ + index.md als entrypoint.
+
+**Gateway-probleempad-test** (gebruikersverzoek): alle unmatched paden + bestaande
+paden geaudit op de draaiende stack. Bevinding: notification-service (geen
+security-chain) toonde whitelabel op unmatched paden — gefixt met
+NotificationErrorAdvice + test (§8.68). Services met chain geven een 401 zonder body
+(acceptabel: geen leaking). De gateway geeft overal problem+json (code + detail).
+
+Docs (deze slice): README herschreven (status fase 1-6, caching-afweging §5.4
+expliciet, seed-data eerlijk = eigen sets, doc-index + e2e-commando), ai-use.md §6
+bijgewerkt (readiness-stand, fase-6-status), AGENTS §8.65-69 toegevoegd.
